@@ -38,7 +38,7 @@ export function deriveWorkflow(vehicle = {}) {
 
   let confirm = Boolean(has('complaint') || has('rpm'));
   let test = Boolean(has('dtc') && has('rpm') && proofCount === 4);
-  let repair = Number(vehicle.replacements || 0) > 0;
+  let repair = Number(vehicle.replacements || 0) > 0 && vehicle.components?.ckp?.installed === true && vehicle.components?.ckp?.condition === 'healthy' && vehicle.bolt === 3 && vehicle.connectors?.ckp?.connected === true;
   let verify = Boolean(vehicle.verified || vehicle.complete);
 
   if (vehicle.complete) confirm = test = repair = verify = true;

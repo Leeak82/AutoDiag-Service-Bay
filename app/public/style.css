@@ -6,3 +6,34 @@
 .pin-hit{pointer-events:none}.measuring .pin-hit{pointer-events:all}
 @media(max-width:800px){#helpButton{display:block;font-size:0;padding:6px;min-width:35px}#helpButton:before{content:'?';font-size:16px}}
 @media(max-width:800px){.views .notes{position:static;flex-shrink:0;margin-left:3px;min-width:48px}.views{scrollbar-width:none}.views::-webkit-scrollbar{display:none}}
+
+/* Persistent diagnostic workflow: complaint -> evidence -> repair -> verification. */
+.workflow-rail{flex-shrink:0;border-bottom:1px solid var(--line);background:#132025;padding:9px 24px 10px}
+.workflow-summary{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:7px}
+.workflow-summary>div{display:flex;align-items:baseline;gap:12px;min-width:0}
+.workflow-summary strong{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.workflow-summary>[data-workflow-progress]{font:9px var(--mono);letter-spacing:.7px;color:var(--muted);white-space:nowrap}
+.workflow-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.workflow-steps button{min-width:0;min-height:44px;padding:7px 10px;text-align:left;display:flex;align-items:center;gap:9px;background:#18262b;border-color:#2e3e44}
+.workflow-steps button>span:last-child{min-width:0;display:flex;flex-direction:column;gap:2px}
+.workflow-steps b{font:10px var(--mono);letter-spacing:.4px;white-space:nowrap}
+.workflow-steps small{font-size:9px;color:var(--muted);white-space:nowrap}
+.workflow-status{display:grid;place-items:center;width:22px;height:22px;border:1px solid #506168;border-radius:50%;font:12px var(--mono);color:#789096;flex:0 0 auto}
+.workflow-steps button.current{border-color:var(--orange);background:#332b22;color:#f4cf9e}
+.workflow-steps button.current .workflow-status{border-color:var(--orange);color:var(--orange)}
+.workflow-steps button.done{border-color:#516b46;background:#203025;color:var(--mint)}
+.workflow-steps button.done .workflow-status{border-color:#78995e;background:#2e432a;color:var(--mint)}
+.workflow-rail>[data-workflow-focus]{margin:7px 2px 0;font-size:10px;color:#aabbbd;line-height:1.35}
+@media(max-width:800px){
+  .workflow-rail{padding:8px 10px}
+  .workflow-summary{margin-bottom:6px}
+  .workflow-summary>div{gap:7px}
+  .workflow-summary strong{font-size:10px}
+  .workflow-summary .eyebrow{display:none}
+  .workflow-steps{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+  .workflow-steps button{min-height:40px;padding:6px 8px;gap:7px}
+  .workflow-steps b{font-size:9px}
+  .workflow-steps small{font-size:8px}
+  .workflow-status{width:20px;height:20px}
+  .workflow-rail>[data-workflow-focus]{font-size:9px;margin-top:5px}
+}

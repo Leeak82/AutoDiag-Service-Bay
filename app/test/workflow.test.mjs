@@ -29,13 +29,21 @@ test('requires diagnostic evidence before repair stage', () => {
   assert.equal(state.current, 'repair');
 });
 
-test('tracks physical replacement before verification', () => {
-  const state = deriveWorkflow({
+test('keeps repair active until replacement is fully reassembled', () => {
+  const base = {
     evidence:{complaint:'x',dtc:'x',rpm:'x',reference:'x',ground:'x',signal:'x',continuity:'x'},
-    replacements:1
-  });
-  assert.equal(state.repair, true);
-  assert.equal(state.current, 'verify');
+    replacements:1,
+    components:{ckp:{installed:true,condition:'healthy'}},
+    bolt:0,
+    connectors:{ckp:{connected:false}}
+  };
+  const incomplete = deriveWorkflow(base);
+  assert.equal(incomplete.repair, false);
+  assert.equal(incomplete.current, 'repair');
+
+  const complete = deriveWorkflow({...base,bolt:3,connectors:{ckp:{connected:true}}});
+  assert.equal(complete.repair, true);
+  assert.equal(complete.current, 'verify');
 });
 
 test('completed repair order closes every workflow stage', () => {

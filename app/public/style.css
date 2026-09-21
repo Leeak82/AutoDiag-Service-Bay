@@ -37,3 +37,16 @@
   .workflow-status{width:20px;height:20px}
   .workflow-rail>[data-workflow-focus]{font-size:9px;margin-top:5px}
 }
+
+@media(min-width:801px) and (max-height:850px){
+  main{min-height:0}
+  .workspace{min-height:300px}
+  .workflow-rail{padding:6px 18px}
+  .workflow-summary{margin-bottom:4px}
+  .workflow-rail>[data-workflow-focus]{display:none}
+  .workflow-steps button{min-height:36px;padding:4px 8px}
+  .workflow-status{width:18px;height:18px}
+  .tool-tray{padding:8px 16px 9px}
+  .tool{padding:6px;gap:4px}
+  .tool svg{height:26px}
+}

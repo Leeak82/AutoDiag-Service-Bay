@@ -128,18 +128,19 @@ export class Vehicle {
     if(target==='fuseCover'){if(tool!=='hand')return 'Use your hand to release the cover';this.fuseCover=!this.fuseCover;return this.log('Fuse box cover '+(this.fuseCover?'closed':'opened'));}
     if(['connector','pcmConnector','bolt','sensor','fuse','relay','battery','coilBody','plug'].includes(target)&&!off)return 'Turn ignition OFF before disconnecting or removing parts';
     if(['connector','bolt','sensor'].includes(target)&&(!this.hood||this.cover))return 'Open the hood and remove the access cover first';
-    if(target==='connector'||target==='pcmConnector'){if(tool!=='hand')return 'Use your hand to release the connector latch';const c=this.connectors[target==='connector'?'ckp':'pcm'];c.connected=!c.connected;return this.log(`${c.id} ${c.connected?'reconnected':'disconnected'}`);}
+    if(target==='connector'||target==='pcmConnector'){if(tool!=='hand')return 'Use your hand to release the connector latch';const c=this.connectors[target==='connector'?'ckp':'pcm'];c.connected=!c.connected;this.verified=false;return this.log(`${c.id} ${c.connected?'reconnected':'disconnected'}`);}
     if(target==='bolt'){
       if(tool!=='socket8')return 'The retaining bolt needs an 8 mm socket';
       if(this.connectors.ckp.connected)return 'Disconnect C101 before working on the retaining bolt';
       if(!this.components.ckp.installed)return 'Install the sensor before fitting its bolt';
       this.bolt=Math.max(0,Math.min(3,this.bolt+(this.boltDirection==='tighten'?1:-1)));
+      this.verified=false;
       return this.log(this.bolt===0?'Retaining bolt removed':this.bolt===3?'Retaining bolt seated':`Ratchet turned · ${this.boltDirection==='tighten'?this.bolt:3-this.bolt}/3`);
     }
     if(target==='sensor'){
       if(this.connectors.ckp.connected)return 'Release C101 connector first';
       if(this.bolt>0)return 'Remove retaining bolt with the 8 mm socket';
-      if(this.components.ckp.installed){if(tool!=='hand')return 'Pull the sensor out by hand';this.components.ckp.installed=false;return this.log('Sensor removed from bore');}
+      if(this.components.ckp.installed){if(tool!=='hand')return 'Pull the sensor out by hand';this.components.ckp.installed=false;this.verified=false;return this.log('Sensor removed from bore');}
       if(tool!=='replacement')return 'Choose a replacement sensor from the parts tray';
       const proof=['reference','ground','signal','continuity'].filter(x=>this.evidence[x]).length;
       if(proof<4)this.penalties+= (4-proof)*5;

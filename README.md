@@ -184,6 +184,21 @@ Scoring pays a bonus when confirm → scan → measure → repair happens in tha
 
 After adding a vehicle or scenario, run `npm test` from `app/`. The catalog tests require every vehicle to have at least five scenarios and at least one electrical, one mechanical, and one sensor job.
 
+## Playing the bay
+
+The shop meter above the workflow shows elapsed time, shop pay, customer satisfaction, and a measurement streak. Pay rises with the diagnostic score and with measurements taken in order. A wrong part breaks the streak and drops satisfaction. The clock trims pay on a long job. None of that changes the 0–100 diagnostic score.
+
+- Drag the hood, access cover, fuse lid, and loose parts. A tap still works.
+- Drag multimeter leads, the scope, the test light, the scan-tool cable, and gauge hoses onto the highlighted terminals.
+- Turn the KEY dial on a wide screen, or use OFF / ON / hold CRANK.
+- The digital meter needle, fuel and compression needles, scope trace, and live-data graph move with the vehicle.
+- Mute and Motion sit on the shop meter. Motion also follows the browser’s reduced-motion setting until you choose otherwise.
+- A first visit shows a four-step walkthrough: hood, key, scan tool, one measurement. Skip leaves it finished.
+- Garage lists badges and the daily challenge. Verifying that day’s job adds shop pay once.
+- Closing a verified order can show a level-up banner when workshop XP crosses a level.
+
+Vehicle pictures, customer portraits, and the sound cues are original. The pictures are SVG drawn for this bay. The sounds are short tones synthesized in the browser with the Web Audio API. No third-party trainer art or audio is included.
+
 ## Model and boundaries
 
 `app/public/simulation.js` implements Vehicle → Systems → Components → Connectors → Pins → Circuits. Scenarios inject faults; tools query the same model that determines starting, stalling, RPM, power and pressure. Conditions include healthy, failed, open circuit, short to ground, short to power, high resistance, intermittent and disconnected. Ignition states are KEY OFF, KEY ON, CRANKING, RUNNING and STALLED.

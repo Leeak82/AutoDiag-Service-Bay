@@ -18,11 +18,44 @@ const label=(x,y,s)=>`<text x="${x}" y="${y}" class="part-label">${s}</text>`;
 const hit=(id,label,body)=>`<g class="hit" data-part="${id}" tabindex="0" role="button" aria-label="${label}"><title>${label}</title>${body}</g>`;
 export const coords={bay:{'bat+':[269,263],'bat-':[214,267],ground:[356,430],cmp:[584,240],injector:[571,321],coil:[432,320]},under:{ref:[430,343],sig:[490,343],gnd:[550,343],ground:[300,450]},fuses:{fuseIn:[390,313],fuseOut:[390,403],'bat-':[231,468]},wiring:{ref:[320,270],sig:[320,345],gnd:[320,420],pcm:[745,345],ground:[740,470]}};
 function pin(id,x,y){return `<g class="pin-hit" data-pin="${id}" tabindex="0" role="button" aria-label="${id}"><circle class="halo" cx="${x}" cy="${y}" r="20"/><circle fill="transparent" cx="${x}" cy="${y}" r="27"/><circle class="tip" cx="${x}" cy="${y}" r="5"/></g>`;}
-function bay(v){const paint=paintOf(v);return `
+function bodyPath(id){
+  if(id==='civic')return 'M168 246Q148 292 174 468L228 552 308 492 692 492 792 552 832 468Q858 292 802 246Z';
+  if(id==='duramax')return 'M176 176H830L858 468L792 582H214L148 468Z';
+  if(id==='prius')return 'M214 230Q156 304 188 468L248 540 328 498 682 498 762 540 822 468Q856 286 786 214Q500 168 214 230Z';
+  return 'M204 211Q160 250 157 447L175 540 247 558 279 446 730 446 758 558 825 537 839 448Q833 250 791 211Z';
+}
+function glassPath(id){
+  if(id==='civic')return 'M250 246L286 188 714 188 752 246';
+  if(id==='duramax')return 'M230 196H770L748 248H252Z';
+  if(id==='prius')return 'M280 214L320 150 680 150 720 214';
+  return 'M260 216L280 156 711 156 742 216';
+}
+function hoodArt(v,paint){
+  const id=v.spec?.id||'f150';
+  if(id==='f150'||!['civic','duramax','prius'].includes(id)){
+    return v.hood?hit('hood','Lower hood',`<path class="outline" d="M261 215L249 125Q494 62 750 125L739 215Z" fill="${paint}" stroke="#73939b" stroke-width="2"/><path d="M279 190L279 140Q501 98 720 140L720 190Z" fill="#183540" stroke="#375968" stroke-width="4"/><path d="M320 149L375 183H620L680 149" stroke="#4f7480" stroke-width="8" fill="none"/>${label(437,152,lab(v,'hoodOpen','HOOD RAISED'))}`):hit('hood','Open hood latch',`<path class="outline" d="M253 218Q501 184 753 218L808 480Q502 557 191 480Z" fill="${paint}" stroke="#70959f" stroke-width="3"/><path d="M315 245L282 465M686 245L717 465" stroke="#628996" stroke-width="3"/><path d="M344 237Q500 215 657 237" fill="none" stroke="#71949c" stroke-width="2"/>${label(425,396,lab(v,'hood','PULL HOOD LATCH'))}<path d="M476 462H526V476H476Z" fill="#132d36" stroke="#abd58a" stroke-width="2"/>`);
+  }
+  if(v.hood){
+    const scoop=id==='duramax'?'<path d="M455 78H575V128H455Z" fill="#1c2a22" stroke="#d5e2c8" stroke-width="3"/>':'';
+    const leaf=id==='prius'?'<circle cx="500" cy="150" r="16" fill="none" stroke="#b7f0cf" stroke-width="4"/><path d="M500 138 V166 M490 150 H510" stroke="#b7f0cf" stroke-width="3"/>':'';
+    return hit('hood','Lower hood',`<path class="outline" d="M230 220 L210 90 Q500 40 790 90 L770 220Z" fill="${paint}" stroke="#73939b" stroke-width="2"/>${scoop}${leaf}${label(430,150,lab(v,'hoodOpen','HOOD RAISED'))}`);
+  }
+  if(id==='civic')return hit('hood','Open hood latch',`<path class="outline" d="M190 268 Q500 214 810 268 L790 470 Q500 520 210 470Z" fill="${paint}" stroke="#70959f" stroke-width="3"/><ellipse cx="250" cy="360" rx="42" ry="24" fill="#e7f2f6" stroke="#24343c"/><ellipse cx="750" cy="360" rx="42" ry="24" fill="#e7f2f6" stroke="#24343c"/>${label(430,400,lab(v,'hood','PULL HOOD LATCH'))}`);
+  if(id==='duramax')return hit('hood','Open hood latch',`<path class="outline" d="M170 210 H830 L850 480 H150Z" fill="${paint}" stroke="#70959f" stroke-width="3"/><path d="M470 230 H560 V280 H470Z" fill="#24382c" stroke="#d7e6c8"/><rect x="220" y="330" width="54" height="28" fill="#e1b15a"/>${label(400,400,lab(v,'hood','PULL HOOD LATCH'))}`);
+  return hit('hood','Open hood latch',`<path class="outline" d="M230 240 Q500 170 770 240 L800 460 Q500 510 200 460Z" fill="${paint}" stroke="#70959f" stroke-width="3"/><path d="M470 300 H530 L500 250Z" fill="none" stroke="#d9fff0" stroke-width="6"/><rect x="168" y="390" width="52" height="30" rx="8" fill="#102e32" stroke="#9fe"/>${label(430,390,lab(v,'hood','PULL HOOD LATCH'))}`);
+}
+function propArt(v){
+  const id=v.spec?.id||'f150';
+  if(id==='civic')return `<g class="deco" data-silhouette="sedan"><ellipse cx="210" cy="500" rx="48" ry="28" fill="#f4fbff" stroke="#1c2c34" stroke-width="4"/><ellipse cx="790" cy="500" rx="48" ry="28" fill="#f4fbff" stroke="#1c2c34" stroke-width="4"/><text x="390" y="545" fill="#e7eef0" font-size="28" font-family="monospace">CIVIC</text><path d="M688 292 C730 270 770 300 748 338" fill="none" stroke="#d5e2e6" stroke-width="7"/></g>`;
+  if(id==='duramax')return `<g class="deco" data-silhouette="diesel"><rect x="860" y="40" width="36" height="250" rx="10" fill="#1a140c" stroke="#e1b15a" stroke-width="4"/><ellipse cx="878" cy="36" rx="22" ry="10" fill="#2a2116" stroke="#e1b15a"/><circle cx="250" cy="200" r="14" fill="#e1b15a"/><circle cx="500" cy="188" r="14" fill="#e1b15a"/><circle cx="740" cy="200" r="14" fill="#e1b15a"/><text x="360" y="545" fill="#e7eef0" font-size="28" font-family="monospace">6.6 DIESEL</text></g>`;
+  if(id==='prius')return `<g class="deco" data-silhouette="hybrid"><circle cx="500" cy="520" r="34" fill="#123832" stroke="#b7f0cf" stroke-width="5"/><path d="M500 498 V542 M484 520 H516" stroke="#d9fff0" stroke-width="4"/><rect x="150" y="470" width="70" height="36" rx="10" fill="#0e2c30" stroke="#9fe" stroke-width="3"/><text x="620" y="500" fill="#e7eef0" font-size="28" font-family="monospace">HYBRID</text></g>`;
+  return `<g class="deco" data-silhouette="truck"><path d="M70 300 H170 V520 H70Z M830 300 H940 V520 H830Z" fill="#1b2a32" stroke="#d5dde0" stroke-width="4"/><path d="M70 360 H170 M70 420 H170 M830 360 H940 M830 420 H940" stroke="#8aa0a6" stroke-width="6"/><text x="430" y="545" fill="#e7eef0" font-size="28" font-family="monospace">F-150</text></g>`;
+}
+function bay(v){const paint=paintOf(v);const id=v.spec?.id||'f150';return `
 <ellipse cx="496" cy="430" rx="335" ry="172" fill="#081319" opacity=".6"/>
-<g filter="url(#shadow)"><path d="M204 211Q160 250 157 447L175 540 247 558 279 446 730 446 758 558 825 537 839 448Q833 250 791 211Z" fill="${paint}" stroke="#62828a" stroke-width="2"/>
+<g filter="url(#shadow)"><path d="${bodyPath(id)}" fill="${paint}" stroke="#62828a" stroke-width="2"/>
 <path d="M237 225L759 225 800 461 729 501H270L197 461Z" fill="#101e25" stroke="#385460" stroke-width="12"/>
-<path d="M260 216L280 156 711 156 742 216" fill="url(#black)" stroke="#5a7680" stroke-width="4"/>
+<path d="${glassPath(id)}" fill="url(#black)" stroke="#5a7680" stroke-width="4"/>
 <path d="M298 177H698" stroke="#728b95" stroke-width="3"/><path d="M290 193H713" stroke="#728b95" stroke-width="2"/>
 <path d="M265 237Q229 318 269 387L306 382Q278 286 316 240" fill="url(#steel)"/>
 <path d="M720 238Q763 303 741 386L698 380Q733 296 690 240" fill="url(#steel)"/>
@@ -33,6 +66,7 @@ ${[0,1,2].map(i=>`<path d="M403 ${280+i*37}L462 ${264+i*37}" stroke="#73898e" st
 <path d="M485 249C487 283 463 287 465 320L486 372Q500 392 520 372L540 320C539 285 515 281 516 249" fill="url(#aluminum)" stroke="#172f3a" stroke-width="4"/>
 ${[0,1,2,3,4].map(i=>`<path d="M477 ${290+i*16}Q502 ${309+i*16} 530 ${290+i*16}" fill="none" stroke="#243c47" stroke-width="5"/>`).join('')}
 <circle cx="502" cy="400" r="26" fill="url(#black)" stroke="#869a9f" stroke-width="4"/>
+${v.rotating()?'<g class="spark-flash"><circle cx="438" cy="304" r="8" fill="#f8e7a8"/><circle cx="438" cy="304" r="16" fill="#f8e7a8" opacity=".35"/></g>':''}
 <g transform="${v.coilOut?'translate(-60 -20)':''}">${hit('coilBody','Cylinder 1 ignition coil',`<path class="outline" d="M412 290L447 280 458 312 424 326Z" fill="#243239" stroke="#819294" stroke-width="2"/>${label(364,278,v.coilOut?'COIL LIFTED':lab(v,'coil','COIL 1'))}`)}</g>
 ${v.coilOut?hit('plug','Cylinder 1 spark plug',`<circle class="outline" cx="438" cy="311" r="15" fill="${v.plugOut?'#070e12':'#afb9ab'}" stroke="#789099"/>${label(378,345,'PLUG / BORE')}`):''}
 </g>
@@ -50,7 +84,8 @@ ${hit('cover','Lower engine access cover',`<path class="outline" d="M423 462L584
 <path d="M287 516H714V548H287Z" fill="#172a32" stroke="#597784" stroke-width="2"/><path d="M295 526H707M295 537H707" stroke="#9caaac" stroke-width="4"/>
 <path d="M197 475L252 496 256 523 207 503Z M801 475L746 496 742 523 791 503Z" fill="#e1dcaf" opacity=".65"/>
 ${v.repair?.procedure==='service-part'&&v.hood?hit('servicePart',v.repair.part||'Service part',`<rect class="outline" x="600" y="392" width="108" height="42" rx="6" fill="#31443c" stroke="#d5e2c4" stroke-width="2"/>${label(612,418,'SERVICE PART')}`):''}
-${v.hood?hit('hood','Lower hood',`<path class="outline" d="M261 215L249 125Q494 62 750 125L739 215Z" fill="${paint}" stroke="#73939b" stroke-width="2"/><path d="M279 190L279 140Q501 98 720 140L720 190Z" fill="#183540" stroke="#375968" stroke-width="4"/><path d="M320 149L375 183H620L680 149" stroke="#4f7480" stroke-width="8" fill="none"/>${label(437,152,lab(v,'hoodOpen','HOOD RAISED'))}`):hit('hood','Open hood latch',`<path class="outline" d="M253 218Q501 184 753 218L808 480Q502 557 191 480Z" fill="${paint}" stroke="#70959f" stroke-width="3"/><path d="M315 245L282 465M686 245L717 465" stroke="#628996" stroke-width="3"/><path d="M344 237Q500 215 657 237" fill="none" stroke="#71949c" stroke-width="2"/>${label(425,396,lab(v,'hood','PULL HOOD LATCH'))}<path d="M476 462H526V476H476Z" fill="#132d36" stroke="#abd58a" stroke-width="2"/>`)}
+${hoodArt(v,paint)}
+${propArt(v)}
 </g>`;}
 function under(v){return `<ellipse cx="497" cy="452" rx="306" ry="134" fill="#07131a" opacity=".6"/><g filter="url(#shadow)">
 <path d="M223 215L366 155 672 170 786 293 715 526 309 538 201 393Z" fill="url(#steel)" stroke="#728a92" stroke-width="3"/>
@@ -68,7 +103,7 @@ ${['1 REF','2 SIG','3 GND'].map((s,i)=>`<text x="${410+i*60}" y="389" class="sma
 ${bolt(300,450,13)}${label(227,492,'G101 GROUND')}
 ${v.cover?hit('cover','Remove lower access cover',`<path class="outline" d="M245 205L671 215 731 466 299 500 232 385Z" fill="url(#steel)" stroke="#8b9d9e" stroke-width="3"/>${[0,1,2,3,4].map(i=>`<path d="M308 ${265+i*34}L644 ${278+i*32}" stroke="#263e47" stroke-width="11"/>`).join('')}${label(353,439,'LIFT OFF ACCESS COVER')}`):''}
 ${!v.hood?`<rect x="205" y="170" width="580" height="360" rx="25" fill="#15262beb"/>${label(306,353,'OPEN HOOD FROM THE ENGINE BAY FIRST')}`:''}</g>`;}
-function interior(v){return `<g filter="url(#shadow)"><path d="M143 192Q500 72 857 192L820 395 173 394Z" fill="url(#black)" stroke="#5d747e" stroke-width="3"/><path d="M171 193Q500 100 829 193L813 248H190Z" fill="#0c2028" stroke="#3b626d" stroke-width="4"/><path d="M560 238H701L722 402H545Z" fill="#42555f" stroke="#859394" stroke-width="2"/><rect x="576" y="256" width="110" height="70" rx="6" fill="#0b1b22"/><text x="594" y="293" font-family="monospace" font-size="12" fill="#afc8b7">AUTO DIAG</text>${[0,1,2].map(i=>`<circle cx="${580+i*44}" cy="353" r="14" fill="#132b36" stroke="#9aa5a0" stroke-width="3"/>`).join('')}
+function interior(v){return `<g filter="url(#shadow)"><path d="M143 192Q500 72 857 192L820 395 173 394Z" fill="url(#black)" stroke="#5d747e" stroke-width="3"/><rect x="180" y="168" width="220" height="22" rx="6" fill="${paintOf(v)}"/><text x="192" y="184" class="part-label">${v.spec?.badge||''}</text><path d="M171 193Q500 100 829 193L813 248H190Z" fill="#0c2028" stroke="#3b626d" stroke-width="4"/><path d="M560 238H701L722 402H545Z" fill="#42555f" stroke="#859394" stroke-width="2"/><rect x="576" y="256" width="110" height="70" rx="6" fill="#0b1b22"/><text x="594" y="293" font-family="monospace" font-size="12" fill="#afc8b7">AUTO DIAG</text>${[0,1,2].map(i=>`<circle cx="${580+i*44}" cy="353" r="14" fill="#132b36" stroke="#9aa5a0" stroke-width="3"/>`).join('')}
 <path d="M214 263Q337 226 456 264L483 347 204 347Z" fill="#07161d" stroke="#516b76" stroke-width="5"/>
 ${[282,390].map(x=>`<circle cx="${x}" cy="296" r="31" fill="#172e38" stroke="#6e8490" stroke-width="2"/><path d="M${x-23} 300A24 24 0 1 1 ${x+23} 300" fill="none" stroke="#d2dcd4" stroke-width="2"/><path d="M${x} 296l${v.rotating()?18:-17} -15" stroke="#e9ac71" stroke-width="3"/>`).join('')}
 <circle cx="337" cy="360" r="105" fill="none" stroke="#081319" stroke-width="32"/><circle cx="337" cy="360" r="106" fill="none" stroke="#53616a" stroke-width="2"/><path d="M246 339L315 344 318 367 257 386M426 339L359 344 353 367 418 386M323 456L324 373H349L354 456" fill="#384d59" stroke="#6b7b7f" stroke-width="3"/><ellipse cx="337" cy="357" rx="42" ry="31" fill="url(#black)" stroke="#718387" stroke-width="3"/>
@@ -105,6 +140,7 @@ const extraPins={
 function bikeBay(v){
   const up=v.hood;
   return `<ellipse cx="480" cy="470" rx="340" ry="40" fill="#081319" opacity=".55"/>
+<g class="deco" data-silhouette="motorcycle"><path d="M300 430 Q420 470 560 430" fill="none" stroke="#2a241c" stroke-width="8"/><path d="M640 360 H760 L790 400" fill="none" stroke="#c46a32" stroke-width="10" stroke-linecap="round"/><text x="500" y="200" class="part-label">DR650</text></g>
 <g filter="url(#shadow)">
 <circle cx="230" cy="400" r="78" fill="url(#tire)" stroke="#1c2a30"/><circle cx="230" cy="400" r="34" fill="#9aa7a4" stroke="#24343a" stroke-width="6"/>
 <circle cx="760" cy="400" r="78" fill="url(#tire)" stroke="#1c2a30"/><circle cx="760" cy="400" r="34" fill="#9aa7a4" stroke="#24343a" stroke-width="6"/>

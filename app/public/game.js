@@ -1,0 +1,244 @@
+// Shop-floor game layer. Scoring in simulation.js is unchanged.
+// Sounds are cue recipes for the Web Audio API, synthesized in the page.
+// Art stays original SVG in scene.js. Nothing here is borrowed from another trainer.
+
+export const CUES = {
+  click: {freq: 240, dur: 0.045, type: 'square', gain: 0.04},
+  good: {freq: 680, dur: 0.09, type: 'sine', gain: 0.05},
+  deny: {freq: 130, dur: 0.14, type: 'sawtooth', gain: 0.03},
+  crank: {freq: 58, dur: 0.22, type: 'triangle', gain: 0.05},
+  start: {freq: 196, dur: 0.28, type: 'sine', gain: 0.05},
+  spark: {freq: 1480, dur: 0.03, type: 'square', gain: 0.03},
+  relay: {freq: 96, dur: 0.07, type: 'square', gain: 0.05},
+  level: {freq: 523, dur: 0.2, type: 'triangle', gain: 0.06}
+};
+
+export const BADGES = [
+  {id: 'walkthrough', name: 'First latch', detail: 'Finish the bay walkthrough.'},
+  {id: 'first-pay', name: 'Clocked out', detail: 'Verify a repair and close the order.'},
+  {id: 'clean-hands', name: 'Clean hands', detail: 'Verify a job without replacing the wrong part.'},
+  {id: 'quick-bay', name: 'Quick bay', detail: 'Verify a job in under eight minutes.'},
+  {id: 'streak-3', name: 'On a roll', detail: 'Land three correct measurements in a row.'},
+  {id: 'daily-done', name: 'Daily board', detail: 'Verify the daily challenge job.'},
+  {id: 'all-platforms', name: 'Five bays', detail: 'Verify a job on every platform.'}
+];
+
+export const TUTORIAL_STEPS = [
+  {id: 'hood', title: 'Open the hood', text: 'Drag the hood latch up, or tap it, and look into the bay.'},
+  {id: 'key', title: 'Turn the key', text: 'Switch the key on. Hold crank only when you mean to spin the engine.'},
+  {id: 'scan', title: 'Plug in the scan tool', text: 'Choose the scan tool, open the cabin, and connect the cable to the port.'},
+  {id: 'measure', title: 'Take a measurement', text: 'Drag a meter lead onto a terminal, or read live data. Only real measurements count.'}
+];
+
+export function blankPlay() {
+  return {
+    elapsedMs: 0,
+    satisfaction: 100,
+    purse: 0,
+    streak: 0,
+    bestStreak: 0,
+    evidenceSeen: 0,
+    penaltySeen: 0,
+    verifiedSeen: false,
+    dailyClaimed: '',
+    badges: [],
+    tutorial: {done: [], skipped: false},
+    muted: false,
+    motionChoice: null
+  };
+}
+
+export function normalizePlay(raw) {
+  const base = blankPlay();
+  if (!raw || typeof raw !== 'object') return base;
+  const tutorial = raw.tutorial && typeof raw.tutorial === 'object' ? raw.tutorial : {};
+  return {
+    ...base,
+    elapsedMs: Math.max(0, Math.floor(Number(raw.elapsedMs) || 0)),
+    satisfaction: clamp(raw.satisfaction, 0, 100, 100),
+    purse: Math.round(Number(raw.purse) || 0),
+    streak: Math.max(0, Math.floor(Number(raw.streak) || 0)),
+    bestStreak: Math.max(0, Math.floor(Number(raw.bestStreak) || 0)),
+    evidenceSeen: Math.max(0, Math.floor(Number(raw.evidenceSeen) || 0)),
+    penaltySeen: Math.max(0, Math.floor(Number(raw.penaltySeen) || 0)),
+    verifiedSeen: Boolean(raw.verifiedSeen),
+    dailyClaimed: typeof raw.dailyClaimed === 'string' ? raw.dailyClaimed : '',
+    badges: Array.isArray(raw.badges) ? raw.badges.filter(id => BADGES.some(b => b.id === id)) : [],
+    tutorial: {
+      done: Array.isArray(tutorial.done) ? tutorial.done.filter(id => TUTORIAL_STEPS.some(s => s.id === id)) : [],
+      skipped: Boolean(tutorial.skipped)
+    },
+    muted: Boolean(raw.muted),
+    motionChoice: raw.motionChoice === 'reduce' || raw.motionChoice === 'full' ? raw.motionChoice : null
+  };
+}
+
+function clamp(value, min, max, fallback) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, Math.round(n)));
+}
+
+export function noteAction(play, kind) {
+  const next = {...play};
+  if (kind === 'good') {
+    next.streak += 1;
+    next.bestStreak = Math.max(next.bestStreak, next.streak);
+    next.satisfaction = Math.min(100, next.satisfaction + 3);
+    next.purse += 6 + next.streak * 2;
+  } else if (kind === 'wrong') {
+    next.streak = 0;
+    next.satisfaction = Math.max(0, next.satisfaction - 14);
+    next.purse -= 10;
+  } else if (kind === 'verified') {
+    next.satisfaction = Math.min(100, next.satisfaction + 8);
+    next.purse += 50 + next.streak * 5;
+  }
+  return next;
+}
+
+export function tickPlay(play, ms) {
+  const add = Math.max(0, Math.floor(Number(ms) || 0));
+  const before = Math.floor(play.elapsedMs / 20000);
+  const elapsedMs = play.elapsedMs + add;
+  const drops = Math.max(0, Math.floor(elapsedMs / 20000) - before);
+  const satisfaction = play.verifiedSeen ? play.satisfaction : Math.max(0, play.satisfaction - drops);
+  return {...play, elapsedMs, satisfaction};
+}
+
+export function payout(play, score) {
+  const minutes = Math.floor(play.elapsedMs / 60000);
+  return Math.max(0, Math.round((Number(score) || 0) * 2 + play.purse - minutes * 3));
+}
+
+export function formatClock(ms) {
+  const total = Math.max(0, Math.floor((Number(ms) || 0) / 1000));
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+export function dailyChallenge(ids, dateStr) {
+  const list = Array.isArray(ids) ? ids.filter(Boolean) : [];
+  if (!list.length) return null;
+  const key = /^\d{4}-\d{2}-\d{2}$/.test(dateStr) ? dateStr : '1970-01-01';
+  let hash = 0;
+  for (const ch of key) hash = (Math.imul(hash, 33) + ch.charCodeAt(0)) >>> 0;
+  return {date: key, scenarioId: list[hash % list.length], bonus: 40};
+}
+
+export function primePlay(play, snap) {
+  return {
+    ...play,
+    evidenceSeen: Math.max(0, snap?.evidence | 0),
+    penaltySeen: Math.max(0, snap?.penalties | 0),
+    verifiedSeen: Boolean(snap?.verified)
+  };
+}
+
+function stepReady(id, world) {
+  if (id === 'hood') return Boolean(world?.hood);
+  if (id === 'key') return Boolean(world?.key && world.key !== 'KEY OFF');
+  if (id === 'scan') return Boolean(world?.obd);
+  if (id === 'measure') return (world?.evidence | 0) > 0;
+  return false;
+}
+
+export function tutorialView(progress, world) {
+  const skipped = Boolean(progress?.skipped);
+  const done = [];
+  if (!skipped) {
+    for (const step of TUTORIAL_STEPS) {
+      if ((progress?.done || []).includes(step.id) || stepReady(step.id, world)) done.push(step.id);
+      else break;
+    }
+  }
+  const step = skipped ? null : TUTORIAL_STEPS.find(item => !done.includes(item.id)) || null;
+  return {
+    done: skipped ? TUTORIAL_STEPS.map(item => item.id) : done,
+    step,
+    index: step ? TUTORIAL_STEPS.indexOf(step) : TUTORIAL_STEPS.length,
+    total: TUTORIAL_STEPS.length,
+    complete: skipped || !step
+  };
+}
+
+export function syncPlay(play, snap) {
+  let next = {...play, tutorial: {done: [...(play.tutorial?.done || [])], skipped: Boolean(play.tutorial?.skipped)}};
+  const events = [];
+  const evidence = Math.max(0, snap?.evidence | 0);
+  const penalties = Math.max(0, snap?.penalties | 0);
+  if (evidence > next.evidenceSeen) {
+    const gain = evidence - next.evidenceSeen;
+    for (let i = 0; i < gain; i++) next = noteAction(next, 'good');
+    next.evidenceSeen = evidence;
+    events.push(next.streak >= 3 ? 'streak' : 'good');
+  }
+  if (penalties > next.penaltySeen) {
+    next = noteAction(next, 'wrong');
+    next.penaltySeen = penalties;
+    events.push('wrong');
+  }
+  if (snap?.verified && !next.verifiedSeen) {
+    next = noteAction(next, 'verified');
+    next.verifiedSeen = true;
+    if (snap.dailyId && snap.scenarioId === snap.dailyId && next.dailyClaimed !== snap.dailyId) {
+      next.purse += 40;
+      next.dailyClaimed = snap.dailyId;
+      events.push('daily');
+    }
+    events.push('verified');
+  }
+  const tutorial = tutorialView(next.tutorial, snap);
+  if (!next.tutorial.skipped && tutorial.done.length > next.tutorial.done.length) events.push('tutorial');
+  next.tutorial = {done: tutorial.done, skipped: next.tutorial.skipped};
+  return {play: next, events, tutorial};
+}
+
+export function skipTutorial(play) {
+  return {...play, tutorial: {done: TUTORIAL_STEPS.map(step => step.id), skipped: true}};
+}
+
+export function awardBadges(play, ctx) {
+  const have = new Set(play.badges || []);
+  const unlocked = [];
+  const consider = (id, ok) => {
+    if (ok && !have.has(id)) {
+      have.add(id);
+      unlocked.push(id);
+    }
+  };
+  consider('walkthrough', ctx.tutorialComplete);
+  consider('first-pay', ctx.verified);
+  consider('clean-hands', ctx.verified && (ctx.wrongParts | 0) === 0);
+  consider('quick-bay', ctx.verified && ctx.elapsedMs > 0 && ctx.elapsedMs < 8 * 60 * 1000);
+  consider('streak-3', play.bestStreak >= 3);
+  consider('daily-done', ctx.verified && ctx.scenarioId && ctx.scenarioId === ctx.dailyId);
+  consider('all-platforms', (ctx.platforms | 0) >= 5);
+  return {badges: [...have], unlocked};
+}
+
+export function levelCelebration(beforeLevel, afterLevel, title) {
+  if (!(afterLevel > beforeLevel)) return null;
+  return {level: afterLevel, title: title || '', message: `Level ${afterLevel} · ${title || 'Tech'}`};
+}
+
+export function customerCard(scenario) {
+  const name = scenario?.customer || 'Customer';
+  let hash = 0;
+  for (const ch of name) hash = (Math.imul(hash, 31) + ch.charCodeAt(0)) >>> 0;
+  const complaint = scenario?.complaint || 'Something is wrong and I need it to run.';
+  const follow = scenario?.category === 'mechanical'
+    ? 'It feels mechanical to me, but I still want you to measure before you sell me a part.'
+    : scenario?.category === 'sensor'
+      ? 'The light is on. I need to know whether it is the sensor or the circuit around it.'
+      : 'Start with the electrical checks. I have already paid for a guess at another shop.';
+  const initials = name.split(/\s+/).filter(Boolean).map(word => word[0]).join('').slice(0, 2).toUpperCase() || 'C';
+  return {name, hue: hash % 360, initials, lines: [complaint, follow]};
+}
+
+export function motionReduced(play, prefersReduced) {
+  if (play?.motionChoice === 'reduce') return true;
+  if (play?.motionChoice === 'full') return false;
+  return Boolean(prefersReduced);
+}

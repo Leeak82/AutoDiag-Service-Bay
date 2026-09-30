@@ -58,7 +58,7 @@ The browser simulator is dependency-free at runtime apart from Node 18+ and can 
 - **Wiring:** touch a wire to trace it. C101 and C200 latches are interactive, with accessible harness terminals. Isolate both connectors and switch key OFF for signal-wire continuity.
 - Remove/install fuses and relays by hand after opening the fuse-box cover. Use the 10 mm wrench on the battery clamp.
 - Repair parts through their actual latch, retaining bolt and bore. The 8 mm socket has loosen/tighten directions. Three turns remove or seat the retaining bolt. Remove a released sensor by hand; choose the replacement part to install it.
-- After repair, start the engine, inspect live RPM, clear stored codes, let the engine run at least five seconds, and select DTCs to rescan. Then close the work order.
+- After repair, start the engine, inspect live RPM, clear stored codes, let the engine run at least five seconds, and select DTCs to rescan. Then close the work order. A correct repair still will not verify or pay until the job’s key tests (spark, fuel, compression, and the rest of `proof.test`) are on the notes. Closing without that proof is refused once and scores a deduction.
 
 Zoom with + / − and drag empty scene space to pan. Tool tray collapses. Service information and evidence live in drawers. The browser saves progress automatically. Export the service record from Field notes.
 
@@ -68,7 +68,7 @@ Zoom with + / − and drag empty scene space to pan. Tool tray collapses. Servic
 
 - **Self-study** starts at level 1 (Lot Porter). The F-150 and Civic are available immediately. The DR650 and the diesel pickup open at level 2. The Prius opens at level 3. Harder jobs on a vehicle wait for a higher level. The first verified pass of a job awards that job’s XP once. Later attempts keep the best score and still show up in result history.
 - **Instructor** unlocks every vehicle and job for assignment or practice. Results are still recorded. XP is still awarded only the first time a job is verified.
-- Progress for the open bay is stored in this browser under `autodiag-v1`. Career XP and history are stored separately under `autodiag-career-v1`, so a fresh practice session does not wipe the garage.
+- Progress for the open bay is stored in this browser under `autodiag-v1`. Career XP and history are stored separately under `autodiag-career-v1`. The shop wallet, owned tools, and tutorial live under `autodiag-play-v1`. A fresh practice session does not wipe the garage or the wallet.
 
 The XP curve (150, then +100 each level) and the idea of unlocking vehicles and jobs come from the user’s GearShift Garage project in the [Leeak82 profile repo](https://github.com/Leeak82/Leeak82). This app does not use that project’s windowed desktop, scripted step list, login, or novelty job. [MechanicSim](https://github.com/Leeak82/MechanicSim) is private and was not readable from this environment (`repository not found`), so nothing was copied from it. The bay’s existing tools, evidence, and repair choreography stayed the diagnostic system.
 
@@ -125,7 +125,7 @@ Every vehicle already includes battery, fuse, relay, CKP, CMP, coil, plug, and P
 | `carb` | Bowl feed drops to 0. |
 | `pickup` | Tach and spark both go away. |
 
-`labels` only replaces on-screen names (hood latch, connector, fuse, coil, schematic title). `pinLabels` replaces meter captions. `diagramPins` on a scenario (`glow`, `map`, `ect`, `interlock`, `resolver`, `pickup`) adds that test point to the wiring view. `stateLabels` can rename `RUNNING` — the Prius shows READY.
+`labels` only replaces on-screen names (hood latch, connector, fuse, coil, schematic title). `pinLabels` replaces meter captions. Extra test pins (`glow`, `map`, `ect`, `interlock`, `resolver`, `pickup`) appear on every job for a vehicle that has that component, so a pin is not a hint about the fault. `engineFamily` is `v6`, `i4`, `diesel`, `hybrid`, or `single` and picks the bay drawing and the synthesized engine sound. Diesel vehicles can set `railPrime`, `railCrank`, `railRun`, `railStuck`, and `railLow`; the lift-pump reading stays `fuelPsi`, and the rail gauge uses `fuelLabel: 'High-pressure rail'`. `stateLabels` can rename `RUNNING` — the Prius shows READY.
 
 Set `kind` to `motorcycle` for the side-view bay. Carbureted bikes use `obd: 'none'`, `fuelSystem: 'carburetor'`, and `rpmSource: 'pickup'`.
 
@@ -164,7 +164,7 @@ Add one object to `SCENARIOS` in the same file. Point `vehicleId` at the vehicle
 - `battery` — 10 mm wrench on the negative clamp, then the replacement battery.
 - `circuit` — wiring view, install the repair jumper. Use a `circuit` fault, not a component.
 
-`proof.test` lists evidence ids the workflow rail expects before it will leave the test step. The bay records those ids when the student actually measures:
+`proof.test` lists evidence ids the workflow rail expects before it will leave the test step. Closing the order also requires those ids, except `complaint`, `dtc`, and `rpm`, to already be on the notes. The bay records them when the student actually measures:
 
 | Evidence id | Recorded when |
 | --- | --- |
@@ -186,18 +186,20 @@ After adding a vehicle or scenario, run `npm test` from `app/`. The catalog test
 
 ## Playing the bay
 
-The shop meter above the workflow shows elapsed time, shop pay, customer satisfaction, and a measurement streak. Pay rises with the diagnostic score and with measurements taken in order. A wrong part breaks the streak and drops satisfaction. The clock trims pay on a long job. None of that changes the 0–100 diagnostic score.
+The shop meter above the workflow shows elapsed time, the shop wallet, customer satisfaction, and a measurement streak. A verified close banks `score × 2 − minutes × 3` into a wallet that stays across jobs and pays for the smoke machine in the garage. In-job measurements still add a small purse. Reading the complaint or a code does not count as a measurement and does not build the streak. A wrong part breaks the streak and drops satisfaction. The diagnostic score stays 0–100; the one-time missing-proof deduction is the only shop rule that changes it.
 
-- Drag the hood, access cover, fuse lid, and loose parts. A tap still works.
-- Drag multimeter leads, the scope, the test light, the scan-tool cable, and gauge hoses onto the highlighted terminals.
-- Turn the KEY dial on a wide screen, or use OFF / ON / hold CRANK.
-- The digital meter needle, fuel and compression needles, scope trace, and live-data graph move with the vehicle.
-- Mute and Motion sit on the shop meter. Motion also follows the browser’s reduced-motion setting until you choose otherwise.
-- A first visit shows a four-step walkthrough: hood, key, scan tool, one measurement. Skip leaves it finished.
-- Garage lists badges and the daily challenge. Verifying that day’s job adds shop pay once.
+- Drag the hood upward to open it and downward to close it. The access cover and fuse lid follow the same direction. A tap still works, and a drag uses the hand even if the meter is selected.
+- Drag multimeter leads, the scope, the test light, the scan-tool cable, and gauge hoses onto the highlighted terminals. A lead that was parked on another view stops reading until you go back.
+- Turn the KEY dial: left is OFF, a short right is ON, and a far right is a spring-loaded START that returns when you let go. OFF / ON / hold CRANK do the same thing.
+- The meter has a dial face. Fuel, compression, the diesel rail, the scope trace, and live data move with the vehicle.
+- Mute and Motion sit on the shop meter. Motion also follows the browser’s reduced-motion setting until you choose otherwise. Engine crank, idle, starter, and shop noise are layered oscillators, not recordings.
+- A first visit shows a four-step walkthrough: hood, key, scan tool, one real measurement. Skip leaves it finished.
+- Garage lists badges, best scores, and the daily challenge. The daily job uses the browser’s local date. Verifying it adds wallet pay once. Several badges announce one after another.
+- Orange hybrid parts stay locked until the gloves go on and the service plug is pulled with the key off. The Prius 12V battery is in the trunk. The motorcycle cabin, underside, and wiring views are the bike, not the car dash.
 - Closing a verified order can show a level-up banner when workshop XP crosses a level.
+- Garage can export and import a progress file. That file is this browser’s save. A real account would need sign-in and a database, which this bay does not have.
 
-Vehicle pictures, customer portraits, and the sound cues are original. The pictures are SVG drawn for this bay. The sounds are short tones synthesized in the browser with the Web Audio API. No third-party trainer art or audio is included.
+Vehicle pictures and customer portraits are original SVG. The F-150 bay is the catalog 3.5L V6. The diesel Silverado is the V8. Car cabin, fuse, and lower-engine views still share one service layout. The scope stays in the starter kit; the paid tool is the smoke machine.
 
 ## Model and boundaries
 

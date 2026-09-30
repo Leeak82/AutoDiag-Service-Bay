@@ -11,6 +11,7 @@ const server=http.createServer(async(req,res)=>{
  if(url.pathname==='/api/vehicles'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify(publicCatalog()));return;}
  if(url.pathname==='/api/scenario'){const view=publicScenarioView(url.searchParams.get('id'));if(!view){res.writeHead(404,{'Content-Type':'application/json'});res.end(JSON.stringify({error:'Unknown scenario'}));return;}res.setHeader('Content-Type','application/json');res.end(JSON.stringify({id:view.id,vehicle:view.vehicle,engine:view.engine,complaint:view.complaint,platform:view.platform,title:view.title,category:view.category,kind:view.kind}));return;}
  if(url.pathname==='/api/health'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({ok:true,app:'AutoDiag Service Bay'}));return;}
+ if(url.pathname==='/favicon.ico'){url.pathname='/favicon.svg';}
  // Stateless replay API uses the same model as the browser. No shared user state.
  if(url.pathname==='/api/replay'&&req.method==='POST'){
   try{let body='';for await(const chunk of req){body+=chunk;if(body.length>100000)throw Error('Request too large');}const parsed=JSON.parse(body);const {actions=[]}=parsed;if(!Array.isArray(actions)||actions.length>1000)throw Error('Invalid action list');const v=new Vehicle(null,parsed.scenarioId);let results=[];

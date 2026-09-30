@@ -1,3 +1,4 @@
+import {drawBay, bayPins} from './bays.js';
 const defs=`<defs>
 <linearGradient id="steel" x2=".8" y2="1"><stop stop-color="#788c93"/><stop offset=".45" stop-color="#485c66"/><stop offset="1" stop-color="#263940"/></linearGradient>
 <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#528390"/><stop offset=".5" stop-color="#2e5a69"/><stop offset="1" stop-color="#193d4b"/></linearGradient>
@@ -96,11 +97,11 @@ ${[0,1,2,3,4,5].map(i=>`<path d="M350 ${220+i*43}L609 ${233+i*42}" stroke="#4761
 <path d="M346 184L335 134 640 134 669 199" fill="none" stroke="#12222b" stroke-width="30"/>
 <path d="M490 280Q490 224 583 238L744 211" fill="none" stroke="#14202a" stroke-width="23"/>
 <path d="M488 279Q488 222 583 236L744 209" fill="none" stroke="#697269" stroke-width="3" stroke-dasharray="3 5"/>
-${hit('sensor','Crankshaft position sensor body',v.components.ckp.installed?`<path class="outline" d="M474 371L528 371 541 407 519 454 482 454 463 413Z" fill="url(#black)" stroke="#869798" stroke-width="3"/><path d="M487 443V468H514V443" fill="#777e6c" stroke="#a5ac94"/><path d="M513 401H567V426H525" fill="url(#steel)"/>${label(394,506,lab(v,'sensor','CRANKSHAFT POSITION SENSOR'))}`:`<ellipse class="outline" cx="500" cy="431" rx="30" ry="24" fill="#060c10" stroke="#86908a" stroke-width="4"/>${label(399,506,lab(v,'sensorEmpty','SENSOR BORE · EMPTY'))}`)}
-${hit('bolt','CKP retaining bolt',`<circle class="outline" cx="554" cy="414" r="23" fill="#445964" stroke="#536e76"/>${v.bolt>0?bolt(554,414,13):'<circle cx="554" cy="414" r="8" fill="#0a1922"/>'}<text x="583" y="420" class="part-label">${v.bolt===0?'BOLT OUT':v.bolt===3?'8 mm':`${v.bolt}/3`}</text>`)}
-${hit('connector','C101 connector latch',`<path class="outline" d="M397 283H582L589 ${v.connectors.ckp.connected?'369':'333'}H390Z" fill="url(#black)" stroke="#82958e" stroke-width="3"/><path d="M453 285V271H522V285" fill="#bf996d" stroke="#e0bd83" stroke-width="2"/><path d="M401 308H578" stroke="#687e78" stroke-width="3"/>${label(398,258,`${lab(v,'connector','C101')} · ${v.connectors.ckp.connected?'CONNECTED / BACKPROBE':'UNPLUGGED / HARNESS'}`)}`)}
-${['1 REF','2 SIG','3 GND'].map((s,i)=>`<text x="${410+i*60}" y="389" class="small-label">${s}</text>`).join('')}
-${bolt(300,450,13)}${label(227,492,'G101 GROUND')}
+${v.cover?'':hit('sensor','Crankshaft position sensor body',v.components.ckp.installed?`<path class="outline" d="M474 371L528 371 541 407 519 454 482 454 463 413Z" fill="url(#black)" stroke="#869798" stroke-width="3"/><path d="M487 443V468H514V443" fill="#777e6c" stroke="#a5ac94"/><path d="M513 401H567V426H525" fill="url(#steel)"/>${label(394,506,lab(v,'sensor','CRANKSHAFT POSITION SENSOR'))}`:`<ellipse class="outline" cx="500" cy="431" rx="30" ry="24" fill="#060c10" stroke="#86908a" stroke-width="4"/>${label(399,506,lab(v,'sensorEmpty','SENSOR BORE · EMPTY'))}`)}
+${v.cover?'':hit('bolt','CKP retaining bolt',`<circle class="outline" cx="554" cy="414" r="23" fill="#445964" stroke="#536e76"/>${v.bolt>0?bolt(554,414,13):'<circle cx="554" cy="414" r="8" fill="#0a1922"/>'}<text x="583" y="420" class="part-label">${v.bolt===0?'BOLT OUT':v.bolt===3?'8 mm':`${v.bolt}/3`}</text>`)}
+${v.cover?'':hit('connector','C101 connector latch',`<path class="outline" d="M397 283H582L589 ${v.connectors.ckp.connected?'369':'333'}H390Z" fill="url(#black)" stroke="#82958e" stroke-width="3"/><path d="M453 285V271H522V285" fill="#bf996d" stroke="#e0bd83" stroke-width="2"/><path d="M401 308H578" stroke="#687e78" stroke-width="3"/>${label(398,258,`${lab(v,'connector','C101')} · ${v.connectors.ckp.connected?'CONNECTED / BACKPROBE':'UNPLUGGED / HARNESS'}`)}`)}
+${v.cover?'':['1 REF','2 SIG','3 GND'].map((s,i)=>`<text x="${410+i*60}" y="389" class="small-label">${s}</text>`).join('')}
+${v.cover?'':`${bolt(300,450,13)}${label(227,492,'G101 GROUND')}`}
 ${v.cover?hit('cover','Remove lower access cover',`<path class="outline" d="M245 205L671 215 731 466 299 500 232 385Z" fill="url(#steel)" stroke="#8b9d9e" stroke-width="3"/>${[0,1,2,3,4].map(i=>`<path d="M308 ${265+i*34}L644 ${278+i*32}" stroke="#263e47" stroke-width="11"/>`).join('')}${label(353,439,'LIFT OFF ACCESS COVER')}`):''}
 ${!v.hood?`<rect x="205" y="170" width="580" height="360" rx="25" fill="#15262beb"/>${label(306,353,'OPEN HOOD FROM THE ENGINE BAY FIRST')}`:''}</g>`;}
 function interior(v){return `<g filter="url(#shadow)"><path d="M143 192Q500 72 857 192L820 395 173 394Z" fill="url(#black)" stroke="#5d747e" stroke-width="3"/><rect x="180" y="168" width="220" height="22" rx="6" fill="${paintOf(v)}"/><text x="192" y="184" class="part-label">${v.spec?.badge||''}</text><path d="M171 193Q500 100 829 193L813 248H190Z" fill="#0c2028" stroke="#3b626d" stroke-width="4"/><path d="M560 238H701L722 402H545Z" fill="#42555f" stroke="#859394" stroke-width="2"/><rect x="576" y="256" width="110" height="70" rx="6" fill="#0b1b22"/><text x="594" y="293" font-family="monospace" font-size="12" fill="#afc8b7">AUTO DIAG</text>${[0,1,2].map(i=>`<circle cx="${580+i*44}" cy="353" r="14" fill="#132b36" stroke="#9aa5a0" stroke-width="3"/>`).join('')}
@@ -129,9 +130,44 @@ ${hit('pcmConnector','C200 PCM connector latch',`<path class="outline" d="M780 2
 ${label(404,250,'1 · 5V REFERENCE')}${label(404,325,'2 · CKP SIGNAL → PCM 21')}${label(404,401,'3 · LOW REFERENCE')}
 <path d="M719 482H761M725 491H755M732 499H748" stroke="#bdc8b9" stroke-width="3"/>
 <text x="211" y="532" class="small-label">Trace a wire to select it. Place probes on the actual terminal circles.</text><text x="211" y="551" class="small-label">Resistance: KEY OFF, ${lab(v,'connector','C101')} and C200 disconnected. No automatic fault highlighting.</text>
-${v.repair?.procedure==='circuit'?hit('wireRepair','Repair the damaged wire',`<rect class="outline" x="420" y="318" width="160" height="44" rx="6" fill="#6b442c" stroke="#efc7a0" stroke-width="2"/>${label(444,346,'REPAIR JUMPER')}`):''}
+${hit('wireRepair','Harness repair',`<rect class="outline" x="420" y="250" width="150" height="36" rx="6" fill="#6b442c" stroke="#efc7a0" stroke-width="2"/>${label(436,273,'HARNESS REPAIR')}`)}
 </g>`;}
-const bikePins={bay:{'bat+':[188,318],'bat-':[230,318],ground:[430,390],coil:[560,300],cmp:[500,250],injector:[620,330]}};
+const bikeCoords={
+  under:{pickup:[500,400],ground:[280,470],coil:[620,280]},
+  interior:{},
+  wiring:{pickup:[360,320],ground:[360,450],coil:[620,320],sig:[360,320]},
+  fuses:{fuseIn:[390,313],fuseOut:[390,403],'bat-':[231,468]}
+};
+function bikeInterior(v){return `<g data-cockpit="motorcycle" filter="url(#shadow)">
+<path d="M180 220 H820 L860 520 H140 Z" fill="#1a120e" stroke="#c9a27a" stroke-width="3"/>
+<path d="M260 250 H740" stroke="#3a2a22" stroke-width="18" stroke-linecap="round"/>
+<circle cx="300" cy="250" r="28" fill="#111" stroke="#d7c4a4"/><circle cx="700" cy="250" r="28" fill="#111" stroke="#d7c4a4"/>
+<rect x="430" y="300" width="140" height="80" rx="10" fill="#0c1612" stroke="#d7e6c8"/>
+<text x="452" y="348" fill="#c3ee89" font-family="monospace" font-size="18">${v.rpm()} </text>
+<text x="470" y="368" fill="#9ab" font-family="monospace" font-size="11">TACH</text>
+${hit('obd', lab(v,'obd','Tach test lead'), `<rect class="outline" x="455" y="400" width="90" height="36" rx="6" fill="${v.obd?'#536965':'#080f15'}" stroke="#e6d7a4"/>${label(448,456,v.obd?lab(v,'obdOn','TACH LEAD ON'):'TACH LEAD')}`)}
+${label(360,500,'NO CAR DASH · BARS AND POD')}
+</g>`;}
+function bikeUnder(v){const open=!v.cover&&v.hood;return `<g data-underside="motorcycle" filter="url(#shadow)">
+<ellipse cx="500" cy="430" rx="280" ry="120" fill="#24180f" stroke="#c9a27a" stroke-width="3"/>
+<ellipse cx="500" cy="390" rx="70" ry="100" fill="url(#steel)" stroke="#eee"/>
+${label(450,390,'SINGLE')}
+${open?hit('sensor', lab(v,'sensor','Pickup coil'), `<circle class="outline" cx="500" cy="400" r="22" fill="#1a140c" stroke="#e1b15a"/>${label(430,450,'PICKUP')}`):''}
+${open?hit('bolt','Pickup fastener', `<circle class="outline" cx="560" cy="360" r="16" fill="#445964"/>${label(580,366,'FASTENER')}`):''}
+${open?`${bolt(280,470,12)}${label(200,490,'FRAME GROUND')}`:''}
+${v.cover?hit('cover','Remove side cover', `<ellipse class="outline" cx="500" cy="400" rx="200" ry="90" fill="#3a2418" stroke="#e7c49a"/>${label(430,400,'SIDE COVER')}`):hit('cover','Fit side cover', `<rect class="outline" x="760" y="300" width="40" height="80" fill="#3a2418" stroke="#e7c49a"/>${label(740,420,'COVER OFF')}`)}
+${!v.hood?`<rect x="180" y="200" width="640" height="320" rx="20" fill="#15262beb"/>${label(300,360,'LIFT THE SEAT FROM THE SIDE VIEW')}`:''}
+</g>`;}
+function bikeWiring(v){return `<g data-schematic="motorcycle">
+<text x="180" y="160" class="part-label">${lab(v,'schematic','MAGNETO IGNITION / TRAINING SCHEMATIC')}</text>
+<text x="180" y="184" class="small-label">Pickup, kill switch, and coil. No cam sensor and no injector driver.</text>
+${hit('connector','Pickup plug', `<rect class="outline" x="240" y="280" width="50" height="90" fill="#526569" stroke="#e6d7a4"/>${label(220,260,'PICKUP PLUG')}`)}
+<path class="wire" data-wire="pickup" d="M300 320 H700" stroke="#e1b15a" stroke-width="6"/>
+<path class="wire" data-wire="kill" d="M300 400 H700" stroke="#c46a32" stroke-width="6"/>
+${label(400,300,'PICKUP PULSE')}${label(400,380,'KILL SWITCH')}
+${hit('wireRepair','Harness repair', `<rect class="outline" x="420" y="430" width="160" height="40" rx="6" fill="#6b442c" stroke="#efc7a0"/>${label(440,455,'HARNESS REPAIR')}`)}
+${hit('cdi','CDI module', `<rect class="outline" x="700" y="290" width="80" height="70" fill="#1a140c" stroke="#e1b15a"/>${label(716,330,'CDI')}`)}
+</g>`;}
 const extraPins={
   bay:{glow:[640,250],pickup:[600,340],ect:[660,360],map:[620,360],interlock:[600,200],resolver:[660,210]},
   wiring:{ect:[320,510],map:[450,510],glow:[560,510],interlock:[320,510],resolver:[450,510],pickup:[560,510]},
@@ -157,14 +193,27 @@ ${up?hit('fuelPort',lab(v,'fuel','CARB DRAIN'),`<circle class="outline" cx="470"
 ${v.repair?.procedure==='service-part'&&up?hit('servicePart',v.repair.part||'Service part',`<rect class="outline" x="640" y="250" width="120" height="40" rx="6" fill="#31443c" stroke="#d7e6c8" stroke-width="2"/>${label(652,275,'SERVICE PART')}`):''}
 </g>`;
 }
+function componentPins(v){
+  const ids=[];
+  if(v.components?.glowRelay) ids.push('glow');
+  if(v.components?.map) ids.push('map');
+  if(v.components?.ect) ids.push('ect');
+  if(v.components?.interlock) ids.push('interlock');
+  if(v.components?.resolver) ids.push('resolver');
+  if(v.components?.pickup) ids.push('pickup');
+  return ids;
+}
 export function drawScene(view,v){
   const bike=v.spec?.kind==='motorcycle';
-  let body=(view==='bay'&&bike?bikeBay:{bay,under,interior,fuses,wiring}[view])(v);
-  let points=(bike&&view==='bay'?bikePins.bay:coords[view])||{};
+  const body=view==='bay'?drawBay(v):bike&&view==='interior'?bikeInterior(v):bike&&view==='under'?bikeUnder(v):bike&&view==='wiring'?bikeWiring(v):{under,interior,fuses,wiring}[view](v);
+  let points=view==='bay'?(bayPins[v.spec?.id]||bayPins.f150):bike?(bikeCoords[view]||{}):(coords[view]||{});
   if(view==='bay'&&!v.hood||view==='under'&&(!v.hood||v.cover)||view==='fuses'&&v.fuseCover)points={};
   const hidden=view==='bay'&&!v.hood||view==='under'&&(!v.hood||v.cover)||view==='fuses'&&v.fuseCover;
   let extra='';
-  if(!hidden){const table=extraPins[view]||{}; for(const id of v.scenario?.diagramPins||[]) if(table[id]&&!points[id]) extra+=pin(id,...table[id]);}
-  const fuel=view==='bay'&&v.hood&&!bike?hit('fuelPort','Fuel rail service connection',`<g transform="translate(565 384)"><circle class="outline" r="17" fill="#536666" stroke="#c7dba6" stroke-width="2"/><circle r="6" fill="#c5b779"/></g>${label(579,397,lab(v,'fuel','FUEL PORT'))}`):'';
+  if(!hidden){
+    const table=extraPins[view]||{};
+    for(const id of componentPins(v)) if(table[id]&&!points[id]) extra+=pin(id,...table[id]);
+  }
+  const fuel=view==='bay'&&v.hood&&!String(body).includes('data-part="fuelPort"')?hit('fuelPort','Fuel rail service connection',`<g transform="translate(565 384)"><circle class="outline" r="17" fill="#536666" stroke="#c7dba6" stroke-width="2"/><circle r="6" fill="#c5b779"/></g>${label(579,397,lab(v,'fuel','FUEL PORT'))}`):'';
   return defs+`<rect width="1000" height="650" fill="url(#floor)"/><path d="M121 574H831M146 588H859" stroke="#b5af7330" stroke-width="2"/><text x="170" y="601" font-size="10" letter-spacing="4" fill="#7e959b66" font-family="monospace">AUTO DIAG / SERVICE BAY 01</text>`+body+Object.entries(points).map(([id,p])=>pin(id,...p)).join('')+extra+fuel;
 }

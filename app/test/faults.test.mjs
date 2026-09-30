@@ -74,6 +74,39 @@ function repair(v) {
   }
 }
 
+function gatherProof(v) {
+  const need = new Set((v.proof?.test || []).filter(key => !['complaint', 'dtc', 'rpm'].includes(key)));
+  if (!need.size) return;
+  if (!v.hood) v.act('hood', 'hand');
+  if (!v.obd) v.act('obd', 'scanner');
+  v.ignition('KEY ON');
+  if (need.has('reference') || need.has('refMissing')) v.measure('dc', 'ref', 'ground');
+  if (need.has('ground')) v.measure('dc', 'gnd', 'ground');
+  if (need.has('battery')) v.measure('dc', 'bat+', 'bat-');
+  for (const pin of ['glow', 'map', 'ect', 'interlock', 'resolver', 'pickup']) {
+    if (need.has(pin)) v.measure('dc', pin, 'ground');
+  }
+  if (need.has('fuel')) v.pressure('fuel', true);
+  if (need.has('spark') || need.has('signal')) {
+    v.ignition('CRANKING');
+    v.tick(300);
+    if (need.has('spark')) v.spark(true, 'ground');
+    if (need.has('signal')) v.waveform('sig', 'ground');
+    v.release();
+  }
+  if (need.has('continuity')) {
+    v.ignition('KEY OFF');
+    if (v.cover) v.act('cover', 'hand');
+    if (v.connectors.ckp.connected) v.act('connector', 'hand');
+    if (v.connectors.pcm.connected) v.act('pcmConnector', 'hand');
+    v.measure('ohm', 'sig', 'pcm');
+    if (!v.connectors.ckp.connected) v.act('connector', 'hand');
+    if (!v.connectors.pcm.connected) v.act('pcmConnector', 'hand');
+    if (!v.cover) v.act('cover', 'hand');
+  }
+  v.ignition('KEY OFF');
+}
+
 function closeJob(v) {
   if (!v.obd) v.act('obd', 'scanner');
   v.ignition('KEY ON');
@@ -124,6 +157,7 @@ test('repair procedures clear the fault and verify on every scenario', () => {
       assert.ok(v.evidence.compression, job.id);
       assert.ok(v.compressionAvailable() < v.num('compressionMin', 120), job.id);
     }
+    gatherProof(v);
     repair(v);
     assert.equal(v.faultsCleared(), true, job.id);
     closeJob(v);

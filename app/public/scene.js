@@ -1,17 +1,5 @@
 import {drawBay, bayPins} from './bays.js';
-const defs=`<defs>
-<linearGradient id="steel" x2=".8" y2="1"><stop stop-color="#788c93"/><stop offset=".45" stop-color="#485c66"/><stop offset="1" stop-color="#263940"/></linearGradient>
-<linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#528390"/><stop offset=".5" stop-color="#2e5a69"/><stop offset="1" stop-color="#193d4b"/></linearGradient>
-<linearGradient id="black" x2="0" y2="1"><stop stop-color="#34464d"/><stop offset="1" stop-color="#0d191e"/></linearGradient>
-<linearGradient id="aluminum" x2="1" y2="1"><stop stop-color="#b7c3c4"/><stop offset=".3" stop-color="#6e868e"/><stop offset=".6" stop-color="#889c9f"/><stop offset="1" stop-color="#3a525b"/></linearGradient>
-<radialGradient id="tire"><stop stop-color="#26343a"/><stop offset=".7" stop-color="#0a1418"/><stop offset="1" stop-color="#263139"/></radialGradient>
-<pattern id="floor" width="85" height="85" patternUnits="userSpaceOnUse" patternTransform="skewX(-25)"><path d="M85 0H0V85" fill="none" stroke="#7b939a" stroke-opacity=".08"/></pattern>
-<pattern id="mesh" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M0 0H7V7" fill="none" stroke="#6b8389" stroke-opacity=".4"/></pattern>
-<filter id="shadow" x="-30%" y="-30%" width="170%" height="180%"><feDropShadow dx="0" dy="14" stdDeviation="15" flood-opacity=".45"/></filter>
-<linearGradient id="silver" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d5dee1"/><stop offset=".45" stop-color="#8b9ca2"/><stop offset="1" stop-color="#3c4e55"/></linearGradient>
-<linearGradient id="green" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7ea36a"/><stop offset=".5" stop-color="#3e6240"/><stop offset="1" stop-color="#1a3324"/></linearGradient>
-<linearGradient id="teal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#79c0b6"/><stop offset=".5" stop-color="#2f7574"/><stop offset="1" stop-color="#14383c"/></linearGradient>
-<linearGradient id="orange" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e2a45a"/><stop offset=".5" stop-color="#a85b30"/><stop offset="1" stop-color="#3a2418"/></linearGradient></defs>`;
+import {hose, materialDefs, radiator} from './materials.js';
 const paintOf=v=>v.spec?.theme==='silver'?'url(#silver)':v.spec?.theme==='green'?'url(#green)':v.spec?.theme==='teal'?'url(#teal)':v.spec?.theme==='orange'?'url(#orange)':'url(#blue)';
 const lab=(v,key,fallback)=>v.spec?.labels?.[key]||fallback;
 const bolt=(x,y,r=8)=>`<g transform="translate(${x} ${y})"><path d="M${-r} 0L${-r/2} ${-r*.86}H${r/2}L${r} 0 ${r/2} ${r*.86}H${-r/2}Z" fill="url(#aluminum)" stroke="#14272e" stroke-width="2"/><circle r="${r/3}" fill="#293d45"/></g>`;
@@ -88,7 +76,29 @@ ${v.repair?.procedure==='service-part'&&v.hood?hit('servicePart',v.repair.part||
 ${hoodArt(v,paint)}
 ${propArt(v)}
 </g>`;}
+function ticks(cx, cy, r0, r1, n = 9, start = -210, sweep = 240) {
+  return Array.from({length: n}, (_, i) => {
+    const a = (start + i * sweep / (n - 1)) * Math.PI / 180;
+    return `<path d="M${cx + Math.cos(a) * r0} ${cy + Math.sin(a) * r0} L${cx + Math.cos(a) * r1} ${cy + Math.sin(a) * r1}" stroke="#e7f0ea" stroke-width="1.4"/>`;
+  }).join('');
+}
+function cabinRoom(id) {
+  const seat = id === 'duramax' ? '#1a2418' : id === 'prius' ? '#10241c' : id === 'civic' ? '#243038' : '#1a2428';
+  return `<g class="decor">
+    <path d="M90 70 H910 L880 210 H120 Z" fill="#0c1418"/>
+    <path d="M150 130 Q500 36 850 130 L830 214 H170 Z" fill="url(#glass)" stroke="#9ab4bc" stroke-width="3"/>
+    <path d="M220 92 Q500 52 780 92" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="7"/>
+    <path d="M118 150 L168 540" stroke="#2a3840" stroke-width="26" stroke-linecap="round"/>
+    <path d="M882 150 L832 540" stroke="#2a3840" stroke-width="26" stroke-linecap="round"/>
+    <path d="M150 500 Q280 575 380 505" fill="${seat}" stroke="#3a4a50" stroke-width="2"/>
+    <path d="M620 500 Q730 575 850 505" fill="${seat}" stroke="#3a4a50" stroke-width="2"/>
+    <rect x="455" y="470" width="90" height="100" rx="10" fill="#12181c" stroke="#3a4a50"/>
+    <ellipse cx="230" cy="575" rx="30" ry="14" fill="#1a140c" stroke="#6a5848"/>
+    <ellipse cx="310" cy="588" rx="22" ry="11" fill="#2a2018"/>
+  </g>`;
+}
 function under(v){const id=v.spec?.id||'f150';const title={f150:'F-150 BELLHOUSING',civic:'CIVIC TRANSAXLE END',duramax:'DURAMAX BELLHOUSING',prius:'PRIUS TRANSAXLE'}[id]||'LOWER ENGINE';const block={f150:'M223 215L366 155 672 170 786 293 715 526 309 538 201 393Z',civic:'M180 230 H820 L790 540 H210 Z',duramax:'M150 190 H860 L830 540 H180 Z',prius:'M210 210 Q500 150 800 210 L820 530 Q500 580 190 530 Z'}[id];const accent={f150:'#528390',civic:'#d5dee1',duramax:'#7ea36a',prius:'#79c0b6'}[id]||'#528390';return `<ellipse cx="497" cy="452" rx="306" ry="134" fill="#07131a" opacity=".6"/><g data-under="${id}" filter="url(#shadow)">
+<g class="decor">${hose('M160 520 C320 590 680 590 860 500', '#1a140c', 18)}<path d="M200 548 H800" stroke="#2a241c" stroke-width="16" stroke-linecap="round"/><path d="M230 548 H770" stroke="#5a4030" stroke-width="3"/>${id==='f150'?radiator(150,220,80,200):''}${id==='duramax'?hose('M140 280 C180 400 220 480 280 530','#14100c',16):''}<ellipse cx="500" cy="470" rx="120" ry="36" fill="url(#black)" stroke="#3a4a50"/></g>
 <text x="180" y="148" class="part-label">${title}</text>
 <path d="${block}" fill="${id==='civic'?'url(#aluminum)':id==='duramax'?'#243028':id==='prius'?'#14383c':'url(#steel)'}" stroke="${accent}" stroke-width="4"/>
 ${id==='civic'?`<g data-assembly="transaxle"><rect x="720" y="250" width="120" height="200" rx="16" fill="#d5dee1" stroke="#1c2c34" stroke-width="3"/><ellipse cx="780" cy="340" rx="36" ry="50" fill="#2a3840" stroke="#9ab"/><path d="M740 470 H820" stroke="#c46a32" stroke-width="8"/>${label(730,240,'TRANSAXLE')}</g>`:''}
@@ -110,23 +120,27 @@ ${v.cover?'':`${bolt(300,450,13)}${label(227,492,'G101 GROUND')}`}
 ${v.cover?hit('cover','Remove lower access cover',`<path class="outline" d="M245 205L671 215 731 466 299 500 232 385Z" fill="url(#steel)" stroke="#8b9d9e" stroke-width="3"/>${[0,1,2,3,4].map(i=>`<path d="M308 ${265+i*34}L644 ${278+i*32}" stroke="#263e47" stroke-width="11"/>`).join('')}${label(353,439,'LIFT OFF ACCESS COVER')}`):''}
 ${!v.hood?`<rect x="205" y="170" width="580" height="360" rx="25" fill="#15262beb"/>${label(306,353,'OPEN HOOD FROM THE ENGINE BAY FIRST')}`:''}</g>`;}
 function cabinCluster(v,id){
-  if(id==='civic')return `<g data-dash="civic"><rect x="220" y="250" width="520" height="150" rx="18" fill="#101820" stroke="#d5dee1" stroke-width="3"/><rect x="250" y="270" width="200" height="110" rx="8" fill="#0b1b22" stroke="#9ab"/><text x="270" y="330" fill="#d5dee1" font-family="monospace" font-size="18">CIVIC</text><rect x="480" y="270" width="220" height="110" rx="10" fill="#0b1b22" stroke="#d5dee1"/>${label(500,330,'CENTER STACK')}<circle cx="700" cy="320" r="28" fill="#172e38" stroke="#d5dee1"/></g>`;
-  if(id==='duramax')return `<g data-dash="duramax"><rect x="180" y="220" width="640" height="180" rx="8" fill="#142018" stroke="#7ea36a" stroke-width="4"/>${[0,1,2,3].map(i=>`<circle cx="${280+i*140}" cy="310" r="48" fill="#0b1b22" stroke="#e1b15a" stroke-width="4"/><path d="M${280+i*140} 310 l${v.rotating()?20:-16} -22" stroke="#e1b15a" stroke-width="3"/>`).join('')}${label(250,430,'DIESEL CLUSTER')}</g>`;
-  if(id==='prius')return `<g data-dash="prius"><path d="M200 240 H800 L760 420 H240 Z" fill="#071612" stroke="#79c0b6" stroke-width="4"/><rect x="360" y="260" width="280" height="120" rx="16" fill="#0c2420" stroke="#9fe" stroke-width="3"/><text x="430" y="330" fill="#c3ee89" font-family="monospace" font-size="28">${v.key==='RUNNING'?'READY':'— —'}</text>${label(430,400,'CENTER DISPLAY')}</g>`;
-  return `<g data-dash="f150"><path d="M214 263Q337 226 456 264L483 347 204 347Z" fill="#07161d" stroke="#516b76" stroke-width="5"/>${[282,390].map(x=>`<circle cx="${x}" cy="296" r="31" fill="#172e38" stroke="#6e8490" stroke-width="2"/><path d="M${x-23} 300A24 24 0 1 1 ${x+23} 300" fill="none" stroke="#d2dcd4" stroke-width="2"/><path d="M${x} 296l${v.rotating()?18:-17} -15" stroke="#e9ac71" stroke-width="3"/>`).join('')}<circle cx="337" cy="360" r="105" fill="none" stroke="#081319" stroke-width="32"/><circle cx="337" cy="360" r="106" fill="none" stroke="#53616a" stroke-width="2"/><path d="M246 339L315 344 318 367 257 386M426 339L359 344 353 367 418 386M323 456L324 373H349L354 456" fill="#384d59" stroke="#6b7b7f" stroke-width="3"/><ellipse cx="337" cy="357" rx="42" ry="31" fill="url(#black)" stroke="#718387" stroke-width="3"/><rect x="500" y="280" width="36" height="110" rx="8" fill="#243038" stroke="#9ab"/>${label(480,420,'COLUMN')}</g>`;
+  if(id==='civic')return `<g data-dash="civic"><rect x="220" y="250" width="520" height="150" rx="18" fill="#101820" stroke="#d5dee1" stroke-width="3"/><circle cx="340" cy="325" r="48" fill="#0b1b22" stroke="#d5dee1" stroke-width="4"/>${ticks(340,325,34,44)}<path d="M340 325 l${v.rotating()?22:-18} -16" stroke="#e9ac71" stroke-width="3"/><text x="318" y="360" fill="#d5dee1" font-family="monospace" font-size="11">CIVIC</text><rect x="420" y="278" width="180" height="90" rx="8" fill="url(#lcd)" stroke="#9ab"/><text x="450" y="330" fill="#9fe6c8" font-family="monospace" font-size="16">${v.rotating()?Math.round(v.rpm()):'— —'}</text>${label(430,400,'CENTER STACK')}<circle cx="700" cy="320" r="28" fill="#172e38" stroke="#d5dee1"/>${ticks(700,320,18,26,7)}</g>`;
+  if(id==='duramax')return `<g data-dash="duramax"><rect x="180" y="220" width="640" height="180" rx="8" fill="#142018" stroke="#7ea36a" stroke-width="4"/>${[0,1,2,3].map(i=>`<circle cx="${280+i*140}" cy="310" r="52" fill="#1a140c" stroke="#6a5840" stroke-width="6"/><circle cx="${280+i*140}" cy="310" r="44" fill="#0b1b22" stroke="#e1b15a" stroke-width="3"/>${ticks(280+i*140,310,30,40)}<path d="M${280+i*140} 310 l${v.rotating()?20:-16} -22" stroke="#e1b15a" stroke-width="3"/>`).join('')}${label(250,430,'DIESEL CLUSTER')}</g>`;
+  if(id==='prius')return `<g data-dash="prius"><path d="M200 240 H800 L760 420 H240 Z" fill="#071612" stroke="#79c0b6" stroke-width="4"/><rect x="360" y="260" width="280" height="120" rx="16" fill="url(#lcd)" stroke="#9fe" stroke-width="3"/><path d="M400 350 A80 40 0 0 1 600 350" fill="none" stroke="#1a4a40" stroke-width="8"/><path d="M400 350 A80 40 0 0 1 ${v.key==='RUNNING'?560:430} ${v.key==='RUNNING'?330:348}" fill="none" stroke="#c3ee89" stroke-width="4"/><text x="430" y="330" fill="#c3ee89" font-family="monospace" font-size="28">${v.key==='RUNNING'?'READY':'— —'}</text>${label(430,400,'CENTER DISPLAY')}</g>`;
+  return `<g data-dash="f150"><path d="M214 263Q337 226 456 264L483 347 204 347Z" fill="#07161d" stroke="#516b76" stroke-width="5"/>${[282,390].map(x=>`<circle cx="${x}" cy="296" r="36" fill="#0c1418" stroke="#3a4a50" stroke-width="4"/><circle cx="${x}" cy="296" r="31" fill="#172e38" stroke="#d2dcd4" stroke-width="2"/>${ticks(x,296,22,29)}<path d="M${x} 296l${v.rotating()?18:-17} -15" stroke="#e9ac71" stroke-width="3"/><ellipse cx="${x-6}" cy="${296-8}" rx="12" ry="6" fill="#fff" opacity=".12"/>`).join('')}<circle cx="337" cy="360" r="105" fill="none" stroke="#081319" stroke-width="32"/><circle cx="337" cy="360" r="106" fill="none" stroke="#53616a" stroke-width="2"/><path d="M246 339L315 344 318 367 257 386M426 339L359 344 353 367 418 386M323 456L324 373H349L354 456" fill="#384d59" stroke="#6b7b7f" stroke-width="3"/><ellipse cx="337" cy="357" rx="42" ry="31" fill="url(#black)" stroke="#718387" stroke-width="3"/><rect x="500" y="280" width="36" height="110" rx="8" fill="#243038" stroke="#9ab"/>${label(480,420,'COLUMN')}</g>`;
 }
-function interior(v){const id=v.spec?.id||'f150';const dash={f150:'M120 210 H880 L840 430 H160 Z',civic:'M160 250 Q500 180 840 250 L800 420 H200 Z',duramax:'M100 180 H900 L860 450 H140 Z',prius:'M180 230 Q500 160 820 230 L790 430 H210 Z'}[id];return `<g data-cabin="${id}" filter="url(#shadow)"><path d="${dash}" fill="${id==='duramax'?'#1a241c':id==='prius'?'#10241f':id==='civic'?'#1c2830':'url(#black)'}" stroke="${id==='civic'?'#d5dee1':id==='duramax'?'#7ea36a':id==='prius'?'#79c0b6':'#5d747e'}" stroke-width="4"/><rect x="180" y="168" width="240" height="22" rx="6" fill="${paintOf(v)}"/><text x="192" y="184" class="part-label">${v.spec?.badge||''}</text><path d="M171 193Q500 100 829 193L813 248H190Z" fill="#0c2028" stroke="#3b626d" stroke-width="4"/>
+function interior(v){const id=v.spec?.id||'f150';const dash={f150:'M120 210 H880 L840 430 H160 Z',civic:'M160 250 Q500 180 840 250 L800 420 H200 Z',duramax:'M100 180 H900 L860 450 H140 Z',prius:'M180 230 Q500 160 820 230 L790 430 H210 Z'}[id];return `<g data-cabin="${id}" filter="url(#shadow)">${cabinRoom(id)}<path d="${dash}" fill="${id==='duramax'?'#1a241c':id==='prius'?'#10241f':id==='civic'?'#1c2830':'url(#black)'}" stroke="${id==='civic'?'#d5dee1':id==='duramax'?'#7ea36a':id==='prius'?'#79c0b6':'#5d747e'}" stroke-width="4"/><rect x="180" y="168" width="240" height="22" rx="6" fill="${paintOf(v)}"/><text x="192" y="184" class="part-label">${v.spec?.badge||''}</text><path d="M171 193Q500 100 829 193L813 248H190Z" fill="url(#glass)" stroke="#3b626d" stroke-width="4"/>
 ${cabinCluster(v,id)}
 <path d="M180 430 L820 430 L800 560 H200 Z" fill="${id==='prius'?'#0c2420':id==='duramax'?'#142018':'#182931'}" stroke="#3c535d" stroke-width="3"/>
 ${hit('obd','OBD-II diagnostic port',`<path class="outline" d="M283 472H410L399 520H294Z" fill="${v.obd?'#536965':'#080f15'}" stroke="${v.obd?'#bddf99':'#a8b6a3'}" stroke-width="4"/>${Array.from({length:16},(_,i)=>`<rect x="${299+(i%8)*12}" y="${483+Math.floor(i/8)*16}" width="5" height="7" fill="#bdc090"/>`).join('')}${v.obd?'<path d="M346 517Q323 558 449 603" fill="none" stroke="#0a141a" stroke-width="16"/><path d="M346 517Q323 558 449 603" fill="none" stroke="#425961" stroke-width="3"/>':''}${label(286,552,v.obd?lab(v,'obdOn','OBD-II · CONNECTED'):lab(v,'obd','OBD-II · 16 PIN'))}`)}
 </g>`;}
-function fuseGrid(id){
-  if(id==='civic')return Array.from({length:10},(_,i)=>`<rect x="${250}" y="${200+i*28}" width="54" height="18" rx="3" fill="${['#a37949','#55799c','#748651'][i%3]}" stroke="#d5dee1"/>`).join('');
-  if(id==='duramax')return Array.from({length:8},(_,i)=>`<rect x="${200+(i%2)*70}" y="${200+Math.floor(i/2)*70}" width="48" height="48" rx="4" fill="#1a140c" stroke="#e1b15a" stroke-width="3"/>`).join('');
-  if(id==='prius')return Array.from({length:8},(_,i)=>`<rect x="${520+(i%4)*40}" y="${210+Math.floor(i/4)*50}" width="28" height="36" rx="8" fill="#10241f" stroke="#79c0b6"/>`).join('');
-  return Array.from({length:12},(_,i)=>{const x=320+i%4*57,y=235+Math.floor(i/4)*66;return `<rect x="${x}" y="${y}" width="30" height="40" rx="4" fill="${['#a37949','#785d72','#55799c','#748651'][i%4]}" stroke="#9aab9b"/><text x="${x+7}" y="${y+25}" font-size="10" fill="#ddd9b6">${[10,15,20][i%3]}</text>`;}).join('');
+function blade(x, y, w, h, color) {
+  return `<g class="decor"><rect x="${x}" y="${y + 6}" width="${w}" height="${h - 6}" rx="3" fill="${color}" stroke="#1a140c"/><rect x="${x + 3}" y="${y + 10}" width="${w - 6}" height="${h * .35}" rx="1" fill="#fff" opacity=".18"/><path d="M${x + 4} ${y + h} v8 M${x + w - 4} ${y + h} v8" stroke="#c5ccd0" stroke-width="3"/></g>`;
 }
-function fuses(v){const id=v.spec?.id||'f150';const box={f150:'M261 167H731L764 491 246 509Z',civic:'M220 150 H780 L760 520 H200 Z',duramax:'M140 150 H860 L840 530 H160 Z',prius:'M200 170 Q500 120 800 170 L780 520 H220 Z'}[id];const title={f150:'F-150 POWER CENTER',civic:'CIVIC UNDER-DASH BOX',duramax:'DURAMAX UNDER-HOOD BOX',prius:'PRIUS CABIN FUSE PANEL'}[id];return `<g data-fusebox="${id}" filter="url(#shadow)"><text x="180" y="130" class="part-label">${title}</text><path d="${box}" fill="${id==='duramax'?'#1c2a22':id==='prius'?'#10241f':id==='civic'?'#1a242c':'url(#black)'}" stroke="${id==='civic'?'#d5dee1':id==='duramax'?'#7ea36a':id==='prius'?'#79c0b6':'#7b8d91'}" stroke-width="4"/>
+function fuseGrid(id){
+  if(id==='civic')return Array.from({length:10},(_,i)=>blade(250, 200 + i * 28, 54, 18, ['#c48a3a','#4a78b0','#6a8a48'][i % 3])).join('');
+  if(id==='duramax')return Array.from({length:8},(_,i)=>blade(200 + (i % 2) * 70, 200 + Math.floor(i / 2) * 70, 48, 40, '#c48a3a')).join('');
+  if(id==='prius')return Array.from({length:8},(_,i)=>blade(520 + (i % 4) * 40, 210 + Math.floor(i / 4) * 50, 28, 32, '#3a8a78')).join('');
+  return Array.from({length:12},(_,i)=>{const x=320+i%4*57,y=235+Math.floor(i/4)*66;return `${blade(x,y,30,40,['#c48a3a','#8a6080','#4a78b0','#6a8a48'][i%4])}<text x="${x+6}" y="${y+28}" font-size="10" fill="#f4ecd0">${[10,15,20][i%3]}</text>`;}).join('');
+}
+function fuses(v){const id=v.spec?.id||'f150';const box={f150:'M261 167H731L764 491 246 509Z',civic:'M220 150 H780 L760 520 H200 Z',duramax:'M140 150 H860 L840 530 H160 Z',prius:'M200 170 Q500 120 800 170 L780 520 H220 Z'}[id];const title={f150:'F-150 POWER CENTER',civic:'CIVIC UNDER-DASH BOX',duramax:'DURAMAX UNDER-HOOD BOX',prius:'PRIUS CABIN FUSE PANEL'}[id];return `<g data-fusebox="${id}" filter="url(#shadow)"><text x="180" y="130" class="part-label">${title}</text><path d="${box}" fill="${id==='duramax'?'#1c2a22':id==='prius'?'#10241f':id==='civic'?'#1a242c':'url(#plastic)'}" stroke="${id==='civic'?'#d5dee1':id==='duramax'?'#7ea36a':id==='prius'?'#79c0b6':'#7b8d91'}" stroke-width="4"/>
+<g class="decor"><rect x="300" y="188" width="240" height="10" rx="2" fill="url(#aluminum)"/><rect x="300" y="455" width="240" height="8" rx="2" fill="url(#aluminum)"/>${bolt(290,200,6)}${bolt(700,200,6)}${bolt(290,470,6)}${bolt(700,470,6)}</g>
 ${fuseGrid(id)}
 ${hit('fuse','F27 engine management fuse',`<rect class="outline" x="364" y="336" width="53" height="46" rx="5" fill="${v.components.fuse.installed?'#be9560':'#050e13'}" stroke="#c7c2a1" stroke-width="2"/><text x="374" y="365" font-size="14" fill="#f5e5ae">${v.components.fuse.installed?'15A':'OUT'}</text>${label(355,437,lab(v,'fuse','F27 / PCM'))}`)}
 ${hit('relay','Fuel pump relay',`<rect class="outline" x="573" y="310" width="113" height="100" rx="8" fill="${v.components.relay.installed?'url(#steel)':'#050e13'}" stroke="#a5b3a5" stroke-width="2"/><path d="M599 332H658V375H599Z" fill="none" stroke="#a1b0a4"/><text x="611" y="360" fill="#bdcbb7" font-size="13">${v.components.relay.installed?'R07':'OUT'}</text>${label(566,437,lab(v,'relay','FUEL PUMP'))}`)}
@@ -136,13 +150,17 @@ ${bolt(231,468,12)}${label(159,501,'GROUND')}
 </g>`;}
 function bikeFuses(v){return `<g data-panel="motorcycle" data-fusebox="dr650" filter="url(#shadow)">
 <path d="M220 180 H780 L760 520 H240 Z" fill="#24180f" stroke="#e7c49a" stroke-width="4"/>
+<path d="M250 200 H740 L728 500 H262 Z" fill="#1a140c" stroke="#3a2a22"/>
 <text x="250" y="160" class="part-label">FUSE AND RELAY PANEL · UNDER THE SEAT</text>
+<g class="decor">${[0,1,2,3].map(i=>blade(280+i*40,230,28,36,'#c48a3a')).join('')}${bolt(260,210,5)}${bolt(740,210,5)}${bolt(260,490,5)}${bolt(740,490,5)}</g>
 <rect x="280" y="220" width="180" height="90" rx="8" fill="#1a140c" stroke="#e1b15a"/>
+<path d="M300 280 H440" stroke="#c5ccd0" stroke-width="3"/>
 ${label(300,250,'STARTER RELAY')}
 <rect x="500" y="220" width="180" height="90" rx="8" fill="#1a140c" stroke="#c46a32"/>
+<path d="M520 280 H660" stroke="#c5ccd0" stroke-width="3"/>
 ${label(520,250,'FAN RELAY')}
-${hit('fuse','Main fuse',`<rect class="outline" x="360" y="340" width="70" height="50" rx="6" fill="${v.components.fuse.installed?'#be9560':'#050e13'}" stroke="#e6d7a4"/><text x="372" y="370" font-size="14" fill="#f5e5ae">${v.components.fuse.installed?'30A':'OUT'}</text>${label(350,420,lab(v,'fuse','MAIN FUSE'))}`)}
-${hit('relay','Starter relay',`<rect class="outline" x="520" y="340" width="120" height="70" rx="8" fill="${v.components.relay.installed?'url(#steel)':'#050e13'}" stroke="#e7c49a"/>${label(540,380,v.components.relay.installed?'RELAY':'OUT')}`)}
+${hit('fuse','Main fuse',`<rect class="outline" x="360" y="340" width="70" height="50" rx="6" fill="${v.components.fuse.installed?'#be9560':'#050e13'}" stroke="#e6d7a4"/><rect x="372" y="348" width="46" height="10" fill="#fff" opacity=".2"/><text x="372" y="378" font-size="14" fill="#f5e5ae">${v.components.fuse.installed?'30A':'OUT'}</text>${label(350,420,lab(v,'fuse','MAIN FUSE'))}`)}
+${hit('relay','Starter relay',`<rect class="outline" x="520" y="340" width="120" height="70" rx="8" fill="${v.components.relay.installed?'url(#steel)':'#050e13'}" stroke="#e7c49a"/><path d="M540 390 H620 M540 400 H620" stroke="#1a140c" stroke-width="3"/>${label(540,380,v.components.relay.installed?'RELAY':'OUT')}`)}
 ${hit('fuseCover','Seat panel lid',v.fuseCover?`<path class="outline" d="M220 180 H780 L760 520 H240 Z" fill="#3a2418" stroke="#e7c49a" stroke-width="3"/>${label(360,360,'LIFT THE SEAT LID')}`:`<rect class="outline" x="800" y="200" width="40" height="200" fill="#3a2418" stroke="#e7c49a"/>${label(790,430,'LID')}`)}
 ${label(250,500,'NO CAR FUSE BOX')}
 </g>`;}
@@ -167,17 +185,34 @@ const bikeCoords={
 };
 function bikeInterior(v){return `<g data-cockpit="motorcycle" filter="url(#shadow)">
 <path d="M180 220 H820 L860 520 H140 Z" fill="#1a120e" stroke="#c9a27a" stroke-width="3"/>
-<path d="M260 250 H740" stroke="#3a2a22" stroke-width="18" stroke-linecap="round"/>
-<circle cx="300" cy="250" r="28" fill="#111" stroke="#d7c4a4"/><circle cx="700" cy="250" r="28" fill="#111" stroke="#d7c4a4"/>
-<rect x="430" y="300" width="140" height="80" rx="10" fill="#0c1612" stroke="#d7e6c8"/>
-<text x="452" y="348" fill="#c3ee89" font-family="monospace" font-size="18">${v.rpm()} </text>
-<text x="470" y="368" fill="#9ab" font-family="monospace" font-size="11">TACH</text>
+<g class="decor">
+<path d="M220 250 H780" stroke="#1a120e" stroke-width="28" stroke-linecap="round"/>
+<path d="M220 250 H780" stroke="#5a4030" stroke-width="8" stroke-linecap="round"/>
+<path d="M300 250 Q280 180 340 160" fill="none" stroke="#c5ccd0" stroke-width="4"/>
+<path d="M700 250 Q730 170 680 150" fill="none" stroke="#1a140c" stroke-width="6"/>
+</g>
+<circle cx="300" cy="250" r="34" fill="#1a120e" stroke="#d7c4a4" stroke-width="6"/><circle cx="300" cy="250" r="14" fill="#3a2a22"/>
+<circle cx="700" cy="250" r="34" fill="#1a120e" stroke="#d7c4a4" stroke-width="6"/><circle cx="700" cy="250" r="14" fill="#3a2a22"/>
+<circle cx="500" cy="330" r="70" fill="#0c1410" stroke="#d7e6c8" stroke-width="6"/>
+${ticks(500,330,48,62,11)}
+<path d="M500 330 l${v.rotating()?28:-24} -20" stroke="#e9ac71" stroke-width="3"/>
+<circle cx="500" cy="330" r="8" fill="#c5ccd0"/>
+<text x="470" y="360" fill="#c3ee89" font-family="monospace" font-size="16">${v.rpm()}</text>
+<text x="478" y="378" fill="#9ab" font-family="monospace" font-size="11">TACH</text>
 ${hit('obd', lab(v,'obd','Tach test lead'), `<rect class="outline" x="455" y="400" width="90" height="36" rx="6" fill="${v.obd?'#536965':'#080f15'}" stroke="#e6d7a4"/>${label(448,456,v.obd?lab(v,'obdOn','TACH LEAD ON'):'TACH LEAD')}`)}
 ${label(360,500,'NO CAR DASH · BARS AND POD')}
 </g>`;}
 function bikeUnder(v){const open=!v.cover&&v.hood;return `<g data-underside="motorcycle" filter="url(#shadow)">
+<g class="decor">
+<path d="M180 430 H340" stroke="#3a2a22" stroke-width="16" stroke-linecap="round"/>
+<path d="M660 430 H840" stroke="#3a2a22" stroke-width="16" stroke-linecap="round"/>
+${hose('M620 360 C700 400 760 420 840 400', '#c46a32', 12)}
+<path d="M360 470 H640" stroke="#1a140c" stroke-width="8"/>
+${[0,1,2,3,4].map(i=>`<circle cx="${400+i*48}" cy="470" r="6" fill="#2a241c" stroke="#8a8070"/>`).join('')}
+</g>
 <ellipse cx="500" cy="430" rx="280" ry="120" fill="#24180f" stroke="#c9a27a" stroke-width="3"/>
-<ellipse cx="500" cy="390" rx="70" ry="100" fill="url(#steel)" stroke="#eee"/>
+<ellipse cx="500" cy="390" rx="70" ry="100" fill="url(#steel)" stroke="#9ab"/>
+${[0,1,2,3,4,5].map(i=>`<path class="decor" d="M440 ${340+i*16} H560" stroke="#3a4a50" stroke-width="3"/>`).join('')}
 ${label(450,390,'SINGLE')}
 ${open?hit('sensor', lab(v,'sensor','Pickup coil'), `<circle class="outline" cx="500" cy="400" r="22" fill="#1a140c" stroke="#e1b15a"/>${label(430,450,'PICKUP')}`):''}
 ${open?hit('bolt','Pickup fastener', `<circle class="outline" cx="560" cy="360" r="16" fill="#445964"/>${label(580,366,'FASTENER')}`):''}
@@ -242,5 +277,5 @@ export function drawScene(view,v){
     for(const id of componentPins(v)) if(table[id]&&!points[id]) extra+=pin(id,...table[id]);
   }
   const fuel=view==='bay'&&v.hood&&!String(body).includes('data-part="fuelPort"')?hit('fuelPort','Fuel rail service connection',`<g transform="translate(565 384)"><circle class="outline" r="17" fill="#536666" stroke="#c7dba6" stroke-width="2"/><circle r="6" fill="#c5b779"/></g>${label(579,397,lab(v,'fuel','FUEL PORT'))}`):'';
-  return defs+`<rect width="1000" height="650" fill="url(#floor)"/><path d="M121 574H831M146 588H859" stroke="#b5af7330" stroke-width="2"/><text x="170" y="601" font-size="10" letter-spacing="4" fill="#7e959b66" font-family="monospace">AUTO DIAG / SERVICE BAY 01</text>`+body+Object.entries(points).map(([id,p])=>pin(id,...p)).join('')+extra+fuel;
+  return materialDefs+`<rect width="1000" height="650" fill="url(#floor)"/><path d="M121 574H831M146 588H859" stroke="#b5af7330" stroke-width="2"/><text x="170" y="601" font-size="10" letter-spacing="4" fill="#7e959b66" font-family="monospace">AUTO DIAG / SERVICE BAY 01</text>`+body+Object.entries(points).map(([id,p])=>pin(id,...p)).join('')+extra+fuel;
 }

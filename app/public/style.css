@@ -207,6 +207,23 @@ body.bay-shake #sceneWrap{animation:bayShake .32s cubic-bezier(.2,.8,.2,1)}
   #playHud{flex-wrap:nowrap;gap:4px;overflow:auto}
   #tutorial{min-height:0;padding:4px 8px}
 }
+@media(min-width:801px){
+  .workflow-rail{padding:4px 16px 6px}
+  .workflow-summary{margin-bottom:4px}
+  .workflow-steps button{min-height:36px;padding:4px 8px}
+  #tutorial:not([hidden]){margin-top:4px;padding:4px 8px}
+  #tutorial p{display:none}
+  .scene-heading{align-items:center;gap:12px;padding:4px 18px 2px}
+  .scene-heading>div{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+  .scene-heading h1{margin:0;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .customer-chip{margin-top:0}
+  .customer-chip .face,.customer-chip .face svg{width:44px;height:52px;flex-basis:44px}
+  .scene-controls{top:10px}
+  .control-bar{padding:6px 18px}
+  .tool-tray{padding:6px 14px 8px}
+  .tool{padding:4px 6px;gap:3px}
+  .tool svg{width:28px;height:24px}
+}
 #instrument canvas{background:#061410;border-radius:4px}
 @media(min-width:801px){
   #instrument{background:linear-gradient(180deg,#4a5c64 0%,#2a363c 16%,#1a2428 100%);border:1px solid #8aa0a6;box-shadow:0 18px 40px #000a,inset 0 1px 0 #ffffff33,inset 0 0 0 3px #12181c,inset 0 0 0 6px #5a6c72}

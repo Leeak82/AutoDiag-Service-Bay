@@ -124,8 +124,8 @@
 .badge-row span.on{color:#102016;background:var(--mint);border-color:var(--mint)}
 .job-list article.daily{border-color:#e1b15a}
 body.reduce-motion .spark-flash,body.reduce-motion .moving-engine,body.reduce-motion .rotor,body.reduce-motion .needle,body.reduce-motion .meter-needle,body.reduce-motion .particle,body.reduce-motion #sceneWrap{animation:none!important;transition:none!important}
-.face{width:84px;height:104px;flex:0 0 84px;display:block}
-.face svg{display:block;width:84px;height:104px}
+.face{width:128px;height:176px;flex:0 0 128px;display:block}
+.face svg{display:block;width:128px;height:176px}
 .decor{pointer-events:none}
 .customer-chip .face,.customer-line .face{width:64px;height:80px;flex-basis:64px}
 .customer-chip .face svg,.customer-line .face svg{width:64px;height:80px}
@@ -167,8 +167,9 @@ body.bay-shake #sceneWrap{animation:bayShake .32s cubic-bezier(.2,.8,.2,1)}
 .meter-face .meter-needle{left:50%;bottom:16px;height:48px;z-index:1}
 @media(max-width:800px){
   main{height:calc(100dvh - 58px);min-height:0;overflow:hidden}
-  .workflow-steps{grid-template-columns:repeat(4,minmax(0,1fr))}
-  .workflow-steps small,.workflow-rail>[data-workflow-focus]{display:none}
+  .workflow-steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .workflow-rail>[data-workflow-focus]{display:none}
+  .workflow-steps small{display:block;white-space:normal}
   #tutorial p{display:none}
   .workspace{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column}
   #sceneWrap{position:relative;inset:auto;flex:1;min-height:0;height:auto;width:100%}
@@ -184,12 +185,12 @@ body.bay-shake #sceneWrap{animation:bayShake .32s cubic-bezier(.2,.8,.2,1)}
   h1{font-size:13px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:none;flex:1}
   .customer-chip{margin-top:0;max-width:none;padding:2px 8px 2px 2px;pointer-events:auto;flex:0 0 auto}
   .customer-chip .face,.customer-chip .face svg{width:48px;height:56px;flex-basis:48px}
-  .scene-controls{top:auto;bottom:8px;left:auto;right:8px;flex-direction:row}
+  .scene-controls{top:8px;bottom:auto;left:auto;right:8px;flex-direction:row}
   .control-bar,.tool-tray{flex-shrink:0}
   #toast{bottom:18px;top:auto}
   #scene{overflow:hidden;height:100%}
   #sceneWrap{min-height:128px;flex:1 1 auto}
-  #sceneWrap > .scene-controls{top:auto;bottom:8px;left:auto;right:8px;flex-direction:row}
+  #sceneWrap > .scene-controls{top:8px;bottom:auto;left:auto;right:8px;flex-direction:row}
   #sceneWrap > .scene-controls button{width:36px;min-width:36px;min-height:36px}
   .scene-foot{margin:0 8px 2px}
   .scene-foot>span:first-child{padding:2px 6px}
@@ -236,3 +237,18 @@ body.bay-shake #sceneWrap{animation:bayShake .32s cubic-bezier(.2,.8,.2,1)}
   .meter-dial{border-color:#e7f0e4;background:radial-gradient(circle at 50% 100%,#1a3028,#070e0c 72%)}
   .meter-needle,.gauge .needle{background:linear-gradient(#f8e7c0,#c46a32);box-shadow:0 0 6px #f1ad6088}
 }
+#bay3d{position:absolute;inset:0;width:100%;height:100%;z-index:0;display:block}
+#scene,#leads,#fx{position:relative;z-index:1}
+.tool-need{margin:4px 0 0;color:var(--orange);font-size:12px}
+.asset-credit{display:block;margin-top:4px;color:var(--muted);font-size:11px}
+.customer-line .face,.customer-line .face svg{width:120px;height:164px;flex-basis:120px}
+body.webgl #scene{background:transparent}
+body.webgl #scene rect:not(.outline),
+body.webgl #scene path:not(.outline),
+body.webgl #scene polygon:not(.outline),
+body.webgl #scene ellipse:not(.outline):not(.halo):not(.tip),
+body.webgl #scene circle:not(.outline):not(.halo):not(.tip),
+body.webgl #scene text{opacity:0;pointer-events:none}
+body.webgl #scene .outline{fill:rgba(0,0,0,.02);stroke:rgba(255,255,255,.04)}
+body.webgl.orbiting #scene{opacity:0;pointer-events:none}
+body.webgl.orbiting #bay3d{pointer-events:auto;z-index:2}

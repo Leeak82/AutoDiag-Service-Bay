@@ -98,8 +98,9 @@ test('an intermittent MAP still has to be replaced, and the customer can say it 
   const civic = new Vehicle(null, 'civic-map-04');
   civic.ignition('KEY ON');
   assert.equal(civic.mapKpa(), 102);
-  civic.tick(4000);
-  assert.equal(civic.mapKpa(), 34);
+  const profile = civic.faultProfile('map');
+  civic.tick(profile.period + profile.offset + 200);
+  assert.ok(civic.mapKpa() < 50);
   assert.equal(civic.faultsCleared(), false);
   assert.equal(comebackLine(job, 8000), null);
   assert.match(comebackLine(job, 15000), /comes and goes/);
@@ -247,6 +248,7 @@ test('every job repair, test point, and required proof is reachable in a rendere
     battery: 'data-pin="bat+"',
     compression: 'data-part="plug"',
     insulation: 'data-part="hvCable"',
+    cam: 'data-pin="cmp"',
     refMissing: 'data-pin="ref"'
   };
   assert.equal(SCENARIOS.length >= 25, true);
@@ -426,4 +428,75 @@ test('engine recipes differ by family and stay synthetic descriptions', () => {
   assert.ok(ENGINE_RECIPES.hybrid.whine > ENGINE_RECIPES.i4.whine);
   assert.ok(ENGINE_RECIPES.single.thump >= ENGINE_RECIPES.v6.thump);
   assert.ok(ENGINE_RECIPES.diesel.idleHz < ENGINE_RECIPES.i4.idleHz);
+});
+
+test('insulation retest, cam proof, and a one-time HV skip', () => {
+  const hv = new Vehicle(null, 'prius-isolation-06');
+  assert.equal(hv.worked(), false);
+  hv.act('hood', 'hand');
+  hv.act('obd', 'scanner');
+  hv.ignition('KEY ON');
+  hv.scan('codes');
+  hv.ignition('KEY OFF');
+  hv.act('ppe', 'hand');
+  hv.act('lockout', 'hand');
+  assert.match(hv.shopTool('hvTester'), /0\.2 MΩ/);
+  const before = hv.penalties;
+  hv.act('isolation', 'hand');
+  hv.act('isolation', 'replacement');
+  assert.equal(hv.penalties, before);
+  assert.match(hv.shopTool('hvTester'), /450 MΩ/);
+  assert.match(hv.evidence.insulation, /450 MΩ/);
+  const skipped = new Vehicle(null, 'prius-isolation-06');
+  skipped.act('hood', 'hand');
+  assert.match(skipped.act('isolation', 'hand'), /gloves/);
+  assert.equal(skipped.penalties, 15);
+  assert.match(skipped.act('isolation', 'hand'), /already on this job/);
+  assert.equal(skipped.penalties, 15);
+  const restored = new Vehicle(JSON.parse(JSON.stringify(skipped)));
+  assert.match(restored.act('isolation', 'hand'), /already on this job/);
+  assert.equal(restored.penalties, 15);
+  const early = new Vehicle(null, 'f150-cmp-04');
+  early.act('hood', 'hand');
+  early.act('obd', 'scanner');
+  early.ignition('KEY ON');
+  early.scan('codes');
+  early.ignition('KEY OFF');
+  early.act('cmp', 'hand');
+  early.act('cmp', 'replacement');
+  assert.equal(early.penalties, 12);
+  const metered = new Vehicle(null, 'f150-cmp-04');
+  metered.act('hood', 'hand');
+  metered.act('obd', 'scanner');
+  metered.ignition('KEY ON');
+  metered.scan('codes');
+  metered.measure('dc', 'cmp', 'ground');
+  metered.ignition('KEY OFF');
+  metered.act('cmp', 'hand');
+  metered.act('cmp', 'replacement');
+  assert.equal(metered.penalties, 0);
+  assert.match(getScenario('f150-cmp-04').complaint, /stalls/);
+  assert.equal(/never fires/i.test(getScenario('f150-cmp-04').complaint), false);
+  const livePrius = new Vehicle(null, 'prius-isolation-06');
+  livePrius.act('hood', 'hand');
+  const live = drawScene('bay', livePrius);
+  assert.match(live, /LOCKOUT OPEN/);
+  assert.equal(live.includes('HV LOCKED'), false);
+  const locked = new Vehicle(null, 'prius-isolation-06');
+  locked.act('hood', 'hand');
+  locked.act('ppe', 'hand');
+  locked.act('lockout', 'hand');
+  assert.match(drawScene('bay', locked), /HV LOCKED/);
+  const board = freshBoard(SCENARIOS, 0);
+  assert.ok(board.queue[0].patience >= 600000);
+  assert.ok(board.queue[0].maxPatience >= board.queue[0].patience);
+  const offer = offerFor(getScenario('f150-filter-03'));
+  const paid = bankJob({...blankPlay(), jobOffer: Math.round(offer * 0.6), jobComeback: true, elapsedMs: 0}, 100);
+  assert.equal(paid.lastPayout.comeback, true);
+  assert.ok(paid.lastPayout.paid < offer);
+  assert.equal(paid.wallet, paid.lastPayout.paid);
+  const angry = portraitSvg('D. Okonkwo', 'angry');
+  assert.match(angry, /data-mood="angry"/);
+  assert.match(drawScene('bay', new Vehicle(null, 'dr650-kill-01')), /Open the fuse panel/);
+  assert.equal(drawScene('fuses', new Vehicle(null, 'dr650-carb-02')).includes('Focus fuse box'), false);
 });

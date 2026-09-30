@@ -94,7 +94,7 @@ function f150(v, paint) {
   ${v.coilOut ? hit('plug', 'Cylinder 1 spark plug', `<circle class="outline" cx="430" cy="340" r="12" fill="${v.plugOut ? '#071016' : '#d9d4c4'}" stroke="#8a8070"/>${text(448, 346, 'PLUG', 11)}`) : ''}
   ${hit('battery', 'Battery negative clamp', `${batteryCase(180, 240, 110, 70)}<rect class="outline" x="180" y="240" width="110" height="70" rx="6" fill="transparent" stroke="#9ab"/><text x="200" y="278" fill="#d5e4c8" font-size="13">12V</text>${text(180, 230, 'BATTERY', 12)}`)}
   ${hose('M230 310 C200 340 190 380 210 410', '#14181c', 8)}
-  ${hit('goFuses', 'Focus fuse box', `<rect class="outline" x="190" y="360" width="90" height="48" rx="4" fill="url(#plastic)" stroke="#9ab"/>${text(198, 388, 'FUSES', 11)}${text(190, 428, 'FUSE BOX', 11)}`)}
+  ${hit('goFuses', 'Open the fuse panel', `<rect class="outline" x="190" y="360" width="90" height="48" rx="4" fill="url(#plastic)" stroke="#9ab"/>${text(198, 388, 'FUSES', 11)}${text(190, 428, 'FUSE BOX', 11)}`)}
   ${hit('cover', 'Lower engine access cover', `<path class="outline" d="M400 460 H580 Q590 478 570 496 H410 Q390 478 400 460Z" fill="${v.cover ? 'url(#steel)' : '#071217'}" stroke="#9ab"/>${text(430, 484, v.cover ? 'ACCESS COVER' : 'ACCESS OPEN', 11)}`)}
   ${up ? hit('fuelPort', 'Fuel rail service connection', `<circle class="outline" cx="590" cy="360" r="16" fill="#3a4444" stroke="#c7dba6" stroke-width="3"/><circle cx="590" cy="360" r="6" fill="#c5b779"/>${text(612, 366, 'RAIL TAP', 11)}`) : ''}
   ${up ? intakeAt(150, 150) : ''}${partsShelf(v)}`;
@@ -127,7 +127,7 @@ function civic(v, paint) {
   ${hit('coilBody', 'Cylinder 1 coil-on-plug', `<g transform="${v.coilOut ? 'translate(0,-30)' : ''}">${cop(300, 252, false)}<rect class="outline" x="300" y="268" width="48" height="26" rx="4" fill="#241c18" fill-opacity=".2" stroke="#e7c8a4"/>${text(300, 258, v.coilOut ? 'COIL LIFTED' : 'COP 1', 11)}</g>`)}
   ${v.coilOut ? hit('plug', 'Cylinder 1 spark plug', `<circle class="outline" cx="324" cy="310" r="11" fill="${v.plugOut ? '#071016' : '#ddd'}" stroke="#8a8070"/>`) : ''}
   ${hit('battery', 'Battery negative clamp', `${batteryCase(700, 240, 100, 64)}<rect class="outline" x="700" y="240" width="100" height="64" rx="6" fill="transparent" stroke="#9ab"/>${text(724, 276, '12V', 14)}`)}
-  ${hit('goFuses', 'Focus fuse box', `<rect class="outline" x="160" y="360" width="80" height="44" rx="5" fill="url(#plastic)" stroke="#9ab"/>${text(172, 386, 'FUSES', 11)}${text(160, 424, 'FUSES', 11)}`)}
+  ${hit('goFuses', 'Open the fuse panel', `<rect class="outline" x="160" y="360" width="80" height="44" rx="5" fill="url(#plastic)" stroke="#9ab"/>${text(172, 386, 'FUSES', 11)}${text(160, 424, 'FUSES', 11)}`)}
   ${hit('cover', 'Lower engine access cover', `<rect class="outline" x="300" y="470" width="200" height="32" rx="6" fill="${v.cover ? 'url(#steel)' : '#071217'}" stroke="#9ab"/>${text(330, 492, v.cover ? 'TIMING COVER' : 'COVER OFF', 11)}`)}
   ${up ? hit('fuelPort', 'Fuel rail service connection', `<rect class="outline" x="520" y="286" width="70" height="18" rx="6" fill="#3a4444" stroke="#c7dba6"/>${text(536, 300, 'RAIL', 11)}${text(520, 280, 'RAIL', 11)}`) : ''}`;
   const closed = hit('hood', 'Open hood latch', `<path class="outline" d="M190 268 Q500 214 810 268 L790 470 Q500 520 210 470Z" fill="${paint}" stroke="#9ab" stroke-width="3"/>
@@ -165,7 +165,7 @@ function duramax(v, paint) {
   ${hit('coilBody', 'Cylinder 1 injector', `<g transform="${v.coilOut ? 'translate(0,-40)' : ''}"><rect class="outline" x="340" y="292" width="28" height="48" rx="3" fill="#2a2014" stroke="#e1b15a"/>${text(300, 280, v.coilOut ? 'INJ LIFTED' : 'INJ 1', 11)}</g>`)}
   ${v.coilOut ? hit('plug', 'Cylinder 1 bore', `<circle class="outline" cx="354" cy="360" r="12" fill="${v.plugOut ? '#071016' : '#c7c3a4'}" stroke="#e1b15a"/>${text(372, 366, 'BORE', 11)}`) : ''}
   ${hit('battery', 'Battery negative clamp', `${batteryCase(140, 300, 120, 80)}<rect class="outline" x="140" y="300" width="120" height="80" rx="6" fill="transparent" stroke="#c5b48a"/>${text(168, 348, '12V', 16)}`)}
-  ${hit('goFuses', 'Focus fuse box', `<rect class="outline" x="150" y="420" width="100" height="40" rx="4" fill="url(#plastic)" stroke="#c5b48a"/>${text(168, 444, 'ECM', 11)}${text(150, 480, 'ECM FUSES', 11)}`)}
+  ${hit('goFuses', 'Open the fuse panel', `<rect class="outline" x="150" y="420" width="100" height="40" rx="4" fill="url(#plastic)" stroke="#c5b48a"/>${text(168, 444, 'ECM', 11)}${text(150, 480, 'ECM FUSES', 11)}`)}
   ${hit('cover', 'Lower engine access cover', `<rect class="outline" x="400" y="470" width="220" height="34" rx="4" fill="${v.cover ? 'url(#steel)' : '#071217'}" stroke="#c5b48a"/>${text(440, 492, v.cover ? 'VALLEY COVER' : 'VALLEY OPEN', 11)}`)}
   ${up ? hit('fuelPort', 'High-pressure rail gauge port', `<circle class="outline" cx="640" cy="341" r="14" fill="#3a2a14" stroke="#e1b15a" stroke-width="3"/><circle cx="640" cy="341" r="5" fill="#e1b15a"/>${text(600, 380, 'RAIL GAUGE', 11)}`) : ''}
   ${up ? hit('injectorBank', 'Injector line', `<rect class="outline" x="400" y="300" width="20" height="30" fill="transparent" stroke="transparent"/>`) : ''}
@@ -194,19 +194,19 @@ function prius(v, paint) {
     ${hit('inverter', 'Inverter assembly', `<rect class="outline" x="480" y="250" width="200" height="110" rx="12" fill="#102e32" stroke="${edge}" stroke-width="4"/><g class="decor">${[0, 1, 2, 3, 4].map(i => `<path d="M500 ${268 + i * 14} H660" stroke="#1a4a48" stroke-width="6"/>`).join('')}</g>${text(520, 310, 'INVERTER', 16)}`)}
     ${hit('hvPack', 'HV battery service plug area', `<rect class="outline" x="700" y="400" width="160" height="70" rx="10" fill="#102018" stroke="${edge}" stroke-width="4"/>${text(730, 440, 'HV PACK', 14)}`)}
     ${hose('M580 360 H760 V400', 'url(#hv)', 12)}
-    ${hit('hvCable', 'Orange HV cable', `<path class="outline" d="M560 350 H760" stroke="#e07040" stroke-width="16" fill="none" stroke-linecap="round"/>${text(580, 340, locked ? 'HV LOCKED' : 'LOCKOUT OPEN', 12)}`)}
+    ${hit('hvCable', 'Orange HV cable', `<rect class="outline" x="540" y="328" width="230" height="36" rx="8"/><path class="outline" d="M560 350 H760" stroke="#e07040" stroke-width="16" fill="none" stroke-linecap="round"/>${text(580, 340, v.lockedOut ? 'HV LOCKED' : 'LOCKOUT OPEN', 12)}`)}
     ${hit('ppe', 'HV gloves and face shield', `<rect class="outline" x="160" y="460" width="120" height="40" rx="8" fill="${v.ppe ? '#245c40' : '#3a2418'}" stroke="#f0d7a4"/>${text(178, 486, v.ppe ? 'PPE ON' : 'PUT PPE ON', 12)}`)}
     ${hit('lockout', 'Service plug lockout', `<rect class="outline" x="300" y="460" width="140" height="40" rx="8" fill="${v.lockedOut ? '#245c40' : '#3a2418'}" stroke="#f0d7a4"/>${text(318, 486, v.lockedOut ? 'LOCKED OUT' : 'SERVICE PLUG', 12)}`)}
     ${text(700, 250, 'NO 12V IN BAY', 10)}
     ${hit('coilBody', 'Cylinder 1 coil', `<g transform="${v.coilOut ? 'translate(0,-28)' : ''}">${cop(198, 286, false)}<rect class="outline" x="200" y="300" width="40" height="22" rx="3" fill="#241c18" fill-opacity=".2" stroke="#e7c8a4"/>${text(200, 292, v.coilOut ? 'COIL LIFTED' : 'COP', 10)}</g>`)}
     ${v.coilOut ? hit('plug', 'Cylinder 1 spark plug', `<circle class="outline" cx="220" cy="336" r="11" fill="${v.plugOut ? '#071016' : '#ddd'}"/>${text(236, 340, 'PLUG', 10)}`) : ''}
-    ${hit('goFuses', 'Focus fuse box', `<rect class="outline" x="160" y="240" width="70" height="36" rx="4" fill="url(#plastic)" stroke="#9ab"/>`)}
+    ${hit('goFuses', 'Open the fuse panel', `<rect class="outline" x="160" y="240" width="70" height="36" rx="4" fill="url(#plastic)" stroke="#9ab"/>`)}
     ${hit('cover', 'Lower engine access cover', `<rect class="outline" x="200" y="430" width="140" height="24" rx="4" fill="${v.cover ? 'url(#steel)' : '#071217'}" stroke="#9ab"/>`)}
     ${up ? hit('fuelPort', 'Fuel rail service connection', `<circle class="outline" cx="400" cy="340" r="12" fill="#3a4444" stroke="#c7dba6"/>${text(416, 344, 'FUEL', 10)}`) : ''}
     ${up ? intakeAt(150, 200) : ''}
     ${text(160, 530, 'ORANGE = HV. PPE AND LOCKOUT BEFORE YOU TOUCH IT.', 11)}
   </g>`;
-  const trunk = hit('battery', '12V auxiliary battery in the trunk', `${batteryCase(790, 500, 130, 64)}<rect class="outline" x="790" y="500" width="130" height="64" rx="8" fill="transparent" stroke="#9fe" stroke-width="3"/>${text(806, 524, 'TRUNK', 11)}${text(806, 544, '12V AUX', 13)}`);
+  const trunk = hit('battery', '12V auxiliary battery in the trunk', `${batteryCase(640, 430, 130, 64)}<rect class="outline" x="640" y="430" width="130" height="64" rx="8" fill="transparent" stroke="#9fe" stroke-width="3"/>${text(656, 454, 'TRUNK', 11)}${text(656, 474, '12V AUX', 13)}`);
   const closed = hit('hood', 'Open hood latch', `<path class="outline" d="M230 240 Q500 170 770 240 L800 460 Q500 510 200 460Z" fill="${paint}" stroke="#9fe" stroke-width="3"/>
     <path d="M280 280 Q500 220 720 280" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="8"/>
     <circle cx="500" cy="360" r="36" fill="none" stroke="#d9fff0" stroke-width="5"/>
@@ -249,7 +249,7 @@ function dr650(v, paint) {
     ${hit('battery', 'Battery negative clamp', `${batteryCase(140, 250, 80, 50)}<rect class="outline" x="140" y="250" width="80" height="50" rx="4" fill="transparent" stroke="#9ab"/>${text(156, 280, '12V', 12)}`)}
     ${hit('coilBody', 'Spark plug cap', `<g><rect class="outline" x="500" y="250" width="36" height="24" rx="6" fill="#2a2018" stroke="#e7c8a4"/>${text(480, 246, v.coilOut ? 'CAP OFF' : 'PLUG CAP', 11)}</g>`)}
     ${v.coilOut ? hit('plug', 'Spark plug', `<circle class="outline" cx="518" cy="290" r="10" fill="${v.plugOut ? '#071016' : '#ddd'}" stroke="#8a8070"/>`) : ''}
-    ${hit('goFuses', 'Focus fuse box', `<rect class="outline" x="340" y="400" width="60" height="28" rx="4" fill="url(#plastic)" stroke="#9ab"/>${text(330, 448, 'MAIN FUSE', 11)}`)}
+    ${hit('goFuses', 'Open the fuse panel', `<rect class="outline" x="340" y="400" width="60" height="28" rx="4" fill="url(#plastic)" stroke="#9ab"/>${text(330, 448, 'MAIN FUSE', 11)}`)}
     ${hit('cover', 'Side cover', `<rect class="outline" x="400" y="400" width="70" height="28" rx="4" fill="${v.cover ? '#3a2418' : '#071217'}" stroke="#e7c49a"/>`)}
     ${up ? hit('fuelPort', 'Carburetor drain', `<circle class="outline" cx="635" cy="400" r="12" fill="#5c5344" stroke="#e6d7a4"/>${text(600, 430, 'DRAIN', 11)}`) : ''}
     ${up ? intakeAt(680, 250, 'AIRBOX') : ''}
@@ -261,6 +261,6 @@ export const bayPins = {
   f150: {'bat+': [230, 270], 'bat-': [200, 300], ground: [360, 500], cmp: [560, 420], injector: [640, 300], coil: [470, 360]},
   civic: {'bat+': [760, 250], 'bat-': [790, 300], ground: [140, 500], cmp: [250, 470], injector: [560, 248], coil: [360, 330]},
   duramax: {'bat+': [170, 320], 'bat-': [140, 380], ground: [220, 540], cmp: [760, 240], injector: [360, 248], coil: [354, 400], glow: [180, 198]},
-  prius: {'bat+': [820, 530], 'bat-': [900, 560], ground: [140, 520], cmp: [420, 430], injector: [450, 380], coil: [250, 360], interlock: [520, 220], resolver: [640, 360]},
+  prius: {'bat+': [670, 458], 'bat-': [748, 478], ground: [140, 520], cmp: [420, 430], injector: [450, 380], coil: [250, 360], interlock: [520, 220], resolver: [640, 360]},
   dr650: {'bat+': [150, 248], 'bat-': [210, 310], ground: [280, 450], coil: [470, 220], pickup: [220, 360]}
 };

@@ -217,7 +217,12 @@ export const VEHICLES = [
     pinLabels: {
       ground: 'Frame ground',
       coil: 'Plug cap backprobe',
-      pickup: 'Pickup coil'
+      pickup: 'Pickup coil',
+      sig: 'CDI · SIG',
+      ref: 'CDI · REF',
+      gnd: 'CDI · LOW',
+      pcm: 'CDI input',
+      cmp: 'Pickup sense'
     }
   }
 ];
@@ -275,14 +280,14 @@ export const SCENARIOS = [
     id: 'f150-cmp-04', vehicleId: 'f150', category: 'sensor', minLevel: 2, xp: 160,
     title: 'RPM present, still no start',
     customer: 'D. Okonkwo', mileage: 87330, difficulty: 'Technician',
-    complaint: 'Truck cranks and the tach flickers, but it never fires. The light came on during the last stall.',
+    complaint: 'Truck cranks, sometimes catches, then stalls. The tach moves when it fires. The light came on during the last stall.',
     comeback: true,
     faults: [{component: 'cmp', condition: 'intermittent'}],
     codes: [{code: 'P0340', description: 'Camshaft position sensor circuit'}],
     freeze: {dtc: 'P0340', rpm: '210 RPM', coolant: '70 °C', note: 'Cranking snapshot. Crank speed was present.'},
     repair: {procedure: 'service-part', component: 'cmp', part: 'CMP sensor'},
-    proof: {confirm: ['complaint'], test: ['complaint', 'dtc', 'rpm']},
-    cause: 'The camshaft position sensor had failed. Crank speed was real, which cleared the CKP circuit, and the cam sensor was the missing sync signal.'
+    proof: {confirm: ['complaint'], test: ['complaint', 'dtc', 'rpm', 'cam']},
+    cause: 'The camshaft position sensor dropped out with vibration. Crank speed was real, so the engine could catch, then the missing cam sync stalled it.'
   }),
   job({
     id: 'f150-ground-05', vehicleId: 'f150', category: 'electrical', minLevel: 2, xp: 160,

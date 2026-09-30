@@ -6,7 +6,7 @@ const bolt=(x,y,r=8)=>`<g transform="translate(${x} ${y})"><path d="M${-r} 0L${-
 const label=(x,y,s)=>`<text x="${x}" y="${y}" class="part-label">${s}</text>`;
 const hit=(id,label,body)=>`<g class="hit" data-part="${id}" tabindex="0" role="button" aria-label="${label}">${body}</g>`;
 export const coords={bay:{'bat+':[269,263],'bat-':[214,267],ground:[356,430],cmp:[584,240],injector:[571,321],coil:[432,320]},under:{ref:[430,343],sig:[490,343],gnd:[550,343],ground:[300,450]},fuses:{fuseIn:[390,313],fuseOut:[390,403],'bat-':[231,468]},wiring:{ref:[320,270],sig:[320,345],gnd:[320,420],pcm:[745,345],ground:[740,470]}};
-function pin(id,x,y){return `<g class="pin-hit" data-pin="${id}" tabindex="0" role="button" aria-label="${id}"><circle class="halo" cx="${x}" cy="${y}" r="20"/><circle fill="transparent" cx="${x}" cy="${y}" r="27"/><circle class="tip" cx="${x}" cy="${y}" r="5"/></g>`;}
+function pin(id,x,y){return `<g class="pin-hit" data-pin="${id}" tabindex="0" role="button" aria-label="${id}"><circle class="halo" cx="${x}" cy="${y}" r="11"/><circle fill="transparent" cx="${x}" cy="${y}" r="27"/><circle class="tip" cx="${x}" cy="${y}" r="5"/></g>`;}
 function bodyPath(id){
   if(id==='civic')return 'M168 246Q148 292 174 468L228 552 308 492 692 492 792 552 832 468Q858 292 802 246Z';
   if(id==='duramax')return 'M176 176H830L858 468L792 582H214L148 468Z';
@@ -65,7 +65,7 @@ ${hit('battery','Battery negative clamp',`<path class="outline" d="M194 250L275 
 ${[0,1,2,3,4,5].map(i=>`<path d="M640 ${289+i*8}L676 ${289+i*8}" stroke="#415159" stroke-width="3"/>`).join('')}
 <path d="M682 240L749 256 764 327 687 319Z" fill="url(#black)" stroke="#62767f" stroke-width="2"/><path d="M696 260L737 269 745 300 700 297Z" fill="url(#mesh)"/>
 ${label(679,231,'AIR BOX')}
-${hit('goFuses','Focus fuse box',`<path class="outline" d="M211 352L288 337 298 394 219 412Z" fill="#283943" stroke="#64777d" stroke-width="2"/><path d="M228 359L271 351 278 380 234 390Z" fill="none" stroke="#506b70"/>${label(188,435,'FUSE BOX')}`)}
+${hit('goFuses','Open the fuse panel',`<path class="outline" d="M211 352L288 337 298 394 219 412Z" fill="#283943" stroke="#64777d" stroke-width="2"/><path d="M228 359L271 351 278 380 234 390Z" fill="none" stroke="#506b70"/>${label(188,435,'FUSE BOX')}`)}
 <path d="M716 375L758 377 771 435 719 439Z" fill="#819b9477" stroke="#a6bcb5" stroke-width="2"/><ellipse cx="739" cy="374" rx="14" ry="6" fill="#bfbd73"/>
 <path d="M308 448Q340 414 389 437L431 464 663 451" fill="none" stroke="#151f25" stroke-width="19"/><path d="M310 444Q340 410 389 433L431 460 663 447" fill="none" stroke="#49616b" stroke-width="3"/>
 ${hit('cover','Lower engine access cover',`<path class="outline" d="M423 462L584 455 604 491 413 498Z" fill="${v.cover?'url(#steel)':'#071217'}" stroke="#708990" stroke-width="2"/>${label(427,483,v.cover?lab(v,'access','ACCESS COVER'):lab(v,'accessOpen','ACCESS OPEN'))}`)}
@@ -250,7 +250,7 @@ ${up?hit('hood','Lower the seat',`<path class="outline" d="M500 150 H700 L720 20
 ${hit('battery','Battery negative clamp',`<rect class="outline" x="150" y="250" width="92" height="58" rx="6" fill="url(#black)" stroke="#8ea0a4"/><text x="168" y="284" fill="#d5e4c8" font-size="12">12V</text>${label(150,242,'BATTERY')}`)}
 ${hit('coilBody','Spark plug cap',`<g transform="${v.coilOut?'translate(-30 -24)':''}"><rect class="outline" x="530" y="268" width="46" height="28" rx="4" fill="#2a2018" stroke="#d9c2a4"/>${label(520,262,v.coilOut?'CAP OFF':lab(v,'coil','PLUG CAP'))}</g>`)}
 ${v.coilOut?hit('plug','Spark plug',`<circle class="outline" cx="552" cy="300" r="14" fill="${v.plugOut?'#070e12':'#c7c3a4'}" stroke="#eee"/>${label(570,306,'PLUG')}`):''}
-${hit('goFuses','Focus fuse box',`<rect class="outline" x="300" y="300" width="70" height="40" rx="4" fill="#243038" stroke="#9ab"/>${label(292,356,lab(v,'fuse','MAIN FUSE'))}`)}
+${hit('goFuses','Open the fuse panel',`<rect class="outline" x="300" y="300" width="70" height="40" rx="4" fill="#243038" stroke="#9ab"/>${label(292,356,lab(v,'fuse','MAIN FUSE'))}`)}
 ${up?hit('fuelPort',lab(v,'fuel','CARB DRAIN'),`<circle class="outline" cx="470" cy="330" r="16" fill="#5c5344" stroke="#e6d7a4" stroke-width="2"/>${label(430,360,lab(v,'fuel','CARB DRAIN'))}`):''}
 ${v.repair?.procedure==='service-part'&&up?hit('servicePart',v.repair.part||'Service part',`<rect class="outline" x="640" y="250" width="120" height="40" rx="6" fill="#31443c" stroke="#d7e6c8" stroke-width="2"/>${label(652,275,'SERVICE PART')}`):''}
 </g>`;

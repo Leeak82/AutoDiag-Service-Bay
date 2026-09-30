@@ -65,7 +65,9 @@ export function blankPlay() {
     comebackHeard: '',
     volume: 0.7,
     board: null,
-    returnId: ''
+    returnId: '',
+    jobOffer: 0,
+    jobComeback: false
   };
 }
 
@@ -96,7 +98,9 @@ export function normalizePlay(raw) {
     comebackHeard: typeof raw.comebackHeard === 'string' ? raw.comebackHeard : '',
     volume: clamp(Math.round((Number(raw.volume) || 0.7) * 100), 0, 100, 70) / 100,
     board: normalizeBoard(raw.board),
-    returnId: typeof raw.returnId === 'string' ? raw.returnId : ''
+    returnId: typeof raw.returnId === 'string' ? raw.returnId : '',
+    jobOffer: Math.max(0, Math.round(Number(raw.jobOffer) || 0)),
+    jobComeback: Boolean(raw.jobComeback)
   };
 }
 
@@ -111,6 +115,8 @@ function normalizeBoard(raw) {
     pay: Math.max(0, Math.round(Number(card.pay) || 0)),
     arrived: Math.max(0, Math.round(Number(card.arrived) || 0)),
     patience: Math.max(0, Math.round(Number(card.patience) || 0)),
+    maxPatience: Math.max(1, Math.round(Number(card.maxPatience) || Number(card.patience) || 1)),
+    list: Math.max(0, Math.round(Number(card.list) || Number(card.pay) || 0)),
     comeback: Boolean(card.comeback),
     mood: card.comeback ? 'angry' : 'neutral'
   })) : [];
@@ -160,8 +166,26 @@ export function spendable(play) {
 
 export function bankJob(play, score) {
   const minutes = Math.floor((Number(play?.elapsedMs) || 0) / 60000);
-  const bonus = Math.round((Number(score) || 0) * 2 - minutes * 3);
-  return {...play, wallet: Math.max(0, (Number(play.wallet) || 0) + bonus)};
+  const offer = Math.round(Number(play?.jobOffer) || 0);
+  const numericScore = Number(score) || 0;
+  const timeCut = minutes * 3;
+  const scoreBump = Math.round((numericScore - 70) * 0.4);
+  const paid = offer > 0
+    ? Math.max(0, offer + scoreBump - timeCut)
+    : Math.max(0, Math.round(numericScore * 2 - timeCut));
+  return {
+    ...play,
+    wallet: Math.max(0, (Number(play.wallet) || 0) + paid),
+    lastPayout: {
+      offer,
+      score: numericScore,
+      scoreBump: offer > 0 ? scoreBump : 0,
+      minutes,
+      timeCut,
+      paid,
+      comeback: Boolean(play?.jobComeback)
+    }
+  };
 }
 
 export function localDateId(date = new Date()) {
@@ -311,17 +335,24 @@ export function offerFor(job) {
   return base + Math.round((Number(job?.xp) || 100) / 10);
 }
 
+const BOARD_PATIENCE = 1200000;
+const COMEBACK_PATIENCE = 720000;
+
 function boardCard(job, arrived, comeback) {
   const tier = difficultyTier(job);
+  const list = offerFor(job);
+  const patience = comeback ? COMEBACK_PATIENCE : BOARD_PATIENCE;
   return {
     scenarioId: job.id,
     customer: job.customer || 'Customer',
     title: job.title || 'Waiting job',
     vehicleId: job.vehicleId || '',
     tier,
-    pay: comeback ? Math.round(offerFor(job) * 0.6) : offerFor(job),
+    list,
+    pay: comeback ? Math.round(list * 0.6) : list,
     arrived,
-    patience: comeback ? 50000 : 90000,
+    patience,
+    maxPatience: patience,
     comeback: Boolean(comeback),
     mood: comeback ? 'angry' : 'neutral'
   };

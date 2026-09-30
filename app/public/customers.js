@@ -18,27 +18,31 @@ function hueOf(name) {
 export function portraitSvg(name, expression) {
   const hue = hueOf(name);
   const mood = ['smile', 'worried', 'angry', 'neutral', 'talk'].includes(expression) ? expression : 'neutral';
-  const mouth = {
-    smile: 'M38 78 Q48 90 58 78',
-    angry: 'M38 86 Q48 76 58 86',
-    worried: 'M38 84 Q48 80 58 86',
-    talk: 'M40 80 Q48 88 56 80 Q48 84 40 80',
-    neutral: 'M40 82 H56'
-  }[mood];
-  const brow = mood === 'angry'
-    ? 'M30 48 L40 54 M66 48 L56 54'
+  const browWide = mood === 'angry'
+    ? 'M34 58 L48 66 M86 58 L72 66'
     : mood === 'worried'
-      ? 'M28 56 Q36 46 46 54 M50 54 Q60 46 68 56'
-      : 'M32 50 H44 M52 50 H64';
-  const eyes = mood === 'angry' ? 'M36 62 H42 M54 62 H60' : 'M36 60 H42 M54 60 H60';
-  return `<span class="face" data-mood="${mood}" aria-hidden="true"><svg viewBox="0 0 96 120" width="84" height="104">
-    <path d="M18 78 Q16 112 48 116 Q80 112 78 78 Q70 96 48 98 Q26 96 18 78Z" fill="hsl(${hue} 28% 28%)"/>
-    <circle cx="48" cy="58" r="28" fill="hsl(${hue} 36% 46%)" stroke="hsl(${hue} 24% 72%)" stroke-width="2"/>
-    <path d="M24 50 Q48 18 72 50 Q64 36 48 34 Q32 36 24 50Z" fill="hsl(${hue} 22% 18%)"/>
-    <circle cx="48" cy="62" r="20" fill="hsl(${hue} 32% 74%)"/>
-    <path d="${brow}" fill="none" stroke="#1c2428" stroke-width="2" stroke-linecap="round"/>
-    <path d="${eyes}" fill="none" stroke="#1c2428" stroke-width="2.4" stroke-linecap="round"/>
-    <path d="${mouth}" fill="none" stroke="#1c2428" stroke-width="2" stroke-linecap="round"/>
+      ? 'M32 68 Q44 54 56 66 M64 66 Q78 54 90 68'
+      : 'M38 60 H54 M66 60 H82';
+  const eyesWide = mood === 'angry' ? 'M42 74 H50 M70 74 H78' : 'M42 72 H50 M70 72 H78';
+  const mouthWide = {
+    smile: 'M46 92 Q60 108 74 92',
+    angry: 'M46 102 Q60 88 74 102',
+    worried: 'M46 100 Q60 94 74 102',
+    talk: 'M48 94 Q60 106 72 94 Q60 100 48 94',
+    neutral: 'M48 98 H72'
+  }[mood];
+  return `<span class="face" data-mood="${mood}" aria-hidden="true"><svg viewBox="0 0 120 200" width="128" height="176">
+    <path d="M22 118 Q8 158 24 196 H96 Q112 158 98 118 Q84 138 60 140 Q36 138 22 118Z" fill="hsl(${hue} 28% 28%)"/>
+    <path d="M22 124 Q6 156 18 184" fill="none" stroke="hsl(${hue} 32% 62%)" stroke-width="12" stroke-linecap="round"/>
+    <path d="M98 124 Q114 156 102 184" fill="none" stroke="hsl(${hue} 32% 62%)" stroke-width="12" stroke-linecap="round"/>
+    <path d="M36 196 H52 L48 176 H40Z" fill="hsl(${hue} 18% 16%)"/>
+    <path d="M68 196 H84 L80 176 H72Z" fill="hsl(${hue} 18% 16%)"/>
+    <circle cx="60" cy="72" r="34" fill="hsl(${hue} 36% 46%)" stroke="hsl(${hue} 24% 72%)" stroke-width="2"/>
+    <path d="M30 62 Q60 22 90 62 Q80 42 60 40 Q40 42 30 62Z" fill="hsl(${hue} 22% 18%)"/>
+    <circle cx="60" cy="78" r="24" fill="hsl(${hue} 32% 74%)"/>
+    <path d="${browWide}" fill="none" stroke="#1c2428" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="${eyesWide}" fill="none" stroke="#1c2428" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="${mouthWide}" fill="none" stroke="#1c2428" stroke-width="2.2" stroke-linecap="round"/>
   </svg></span>`;
 }
 
@@ -62,10 +66,10 @@ const DIALOGUE = {
     again: 'It got steadily worse. It is not a now-and-then thing.'
   },
   'f150-cmp-04': {
-    when: 'The light came on during the last stall. Since then it cranks and never fires.',
+    when: 'The light came on during a stall. Since then it catches, runs a moment, and dies.',
     light: 'Yes. A light came on. I did not write the code down.',
-    crank: 'The tach flickers while it turns, then nothing. It never stays running.',
-    again: 'It comes and goes. Once it almost fired, then it was dead again.'
+    crank: 'About half the time it fires and then stalls. The tach moves when it catches.',
+    again: 'It is not dead on every try. It starts, shudders, and quits.'
   },
   'f150-ground-05': {
     when: 'It has been a few days. A parts store said the battery was fine.',

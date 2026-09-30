@@ -86,6 +86,7 @@ function gatherProof(v) {
   if (!v.hood) v.act('hood', 'hand');
   if (!v.obd) v.act('obd', 'scanner');
   v.ignition('KEY ON');
+  if (need.has('cam')) v.measure('dc', 'cmp', 'ground');
   if (need.has('reference') || need.has('refMissing')) v.measure('dc', 'ref', 'ground');
   if (need.has('ground')) v.measure('dc', 'gnd', 'ground');
   if (need.has('battery')) v.measure('dc', 'bat+', 'bat-');

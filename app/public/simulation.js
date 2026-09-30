@@ -123,19 +123,51 @@ export class Vehicle {
       this.evidence[id] = text;
       this.history.push(text);
       if(id === 'complaint') this.mark('confirm');
-      if(MEASURE_IDS.has(id)) this.mark('measure');
+      if(MEASURE_IDS.has(id) || id === 'insulation' || id === 'cam') this.mark('measure');
+    }else if(id === 'insulation' || id === 'cam'){
+      this.evidence[id] = text;
+      this.history.push(text);
     }
   }
   log(text){this.history.push(text); this.history = this.history.slice(-80); return text;}
   componentBad(id){const c = this.components[id]; return Boolean(c && c.installed && c.condition !== 'healthy');}
   partDown(id){const c = this.components[id]; return Boolean(c && (!c.installed || c.condition !== 'healthy'));}
+  faultProfile(id){
+    if(!this._faultProfiles) this._faultProfiles = {};
+    if(this._faultProfiles[id]) return this._faultProfiles[id];
+    let hash = 0;
+    const seed = `${this.scenarioId}:${id}`;
+    for(const ch of seed) hash = (Math.imul(hash, 33) + ch.charCodeAt(0)) >>> 0;
+    const trigger = {cmp:'vibration', killSwitch:'vibration', map:'heat', ect:'heat', glowRelay:'heat'}[id] || 'rpm';
+    this._faultProfiles[id] = {period: 4500 + (hash % 5) * 900, offset: (hash % 3) * 180, trigger};
+    return this._faultProfiles[id];
+  }
+  intermittentActive(id){
+    const profile = this.faultProfile(id);
+    const phaseBad = Math.floor((this.time + profile.offset) / profile.period) % 2 === 0;
+    const hot = this.runTime > 4000;
+    const spinning = this.rotating() || this.rpm() > 400;
+    if(profile.trigger === 'heat'){
+      if(!hot && this.time < profile.period) return true;
+      return phaseBad;
+    }
+    if(profile.trigger === 'vibration'){
+      if(this.time < profile.period) return phaseBad;
+      return spinning && phaseBad;
+    }
+    if(this.key === 'CRANKING' || this.rpm() > 500) return phaseBad;
+    return this.time < profile.period ? phaseBad : false;
+  }
   symptomNow(id){
     const c = this.components[id];
     if(!c) return false;
     if(!c.installed) return true;
     if(c.condition === 'healthy') return false;
-    if(c.condition === 'intermittent') return Math.floor(this.time / 4000) % 2 === 0;
+    if(c.condition === 'intermittent') return this.intermittentActive(id);
     return true;
+  }
+  worked(){
+    return Boolean(this.hood || this.obd || this.key !== 'KEY OFF' || this.replacements || this.ppe || this.lockedOut || this.coilOut || Object.keys(this.evidence || {}).length);
   }
   hybridLocked(){return (this.spec?.platform === 'hybrid' || this.spec?.engineFamily === 'hybrid') && this.lockedOut;}
   groundFaulty(){
@@ -158,8 +190,12 @@ export class Vehicle {
     return (this.proof?.test || []).filter(key => !skip.has(key) && !this.evidence[key]);
   }
   hvSkip(message){
-    if(!this.hvSkipPenalty){this.penalties += 15; this.hvSkipPenalty = true;}
-    return message;
+    if(!this.hvSkipPenalty){
+      this.penalties += 15;
+      this.hvSkipPenalty = true;
+      return message;
+    }
+    return 'HV safety stop is already on this job. Gloves and the service plug are still required. The −15 applies once.';
   }
   readInsulation(){
     if(this.spec?.platform !== 'hybrid' && this.spec?.engineFamily !== 'hybrid') return 'The insulation tester belongs on an orange HV system.';
@@ -296,10 +332,14 @@ export class Vehicle {
     if(['fuseIn','fuseOut'].includes(a) && ['fuseIn','fuseOut'].includes(b)) return this.components.fuse.installed && this.components.fuse.condition === 'healthy' ? 0.1 : Infinity;
     return Infinity;
   }
+  measurementRequired(){
+    const skip = new Set(['complaint', 'dtc', 'rpm', 'rpmRestored', 'verified', 'noEcm']);
+    return (this.proof?.test || []).some(key => !skip.has(key) && (MEASURE_IDS.has(key) || key === 'insulation' || key === 'cam'));
+  }
   penalizeEarlyReplacement(){
     const needsScan = this.spec?.obd !== 'none';
     if(needsScan && !this.sequence?.includes('scan')) this.penalties += 20;
-    else if(!this.sequence?.includes('measure')) this.penalties += 12;
+    else if(this.measurementRequired() && !this.sequence?.includes('measure')) this.penalties += 12;
   }
   finishReplacement(id){
     const correct = this.isFaultTarget(id);
@@ -337,7 +377,7 @@ export class Vehicle {
       unit = 'Ω';
       if(this.key !== 'KEY OFF') return {text:'LIVE', value:null, unit, detail:'Switch KEY OFF before resistance testing'};
       value = this.resistance(red, black);
-      if(value === null) return {text:'ISOLATE', value:null, unit, detail:'Disconnect C101 and C200 to isolate the signal wire'};
+      if(value === null) return {text:'ISOLATE', value:null, unit, detail:this.spec?.kind === 'motorcycle' ? 'Disconnect the CDI plug to isolate the pickup wire' : 'Disconnect C101 and C200 to isolate the signal wire'};
       if(value < 1 && [red,black].includes('sig') && [red,black].includes('pcm') && record) this.note('continuity', `C101/2 → C200/21: ${value.toFixed(1)} Ω, isolated signal wire`);
       detail = mode === 'continuity' && value < 10 ? 'Continuous tone' : 'Resistance';
     }else{
@@ -361,6 +401,7 @@ export class Vehicle {
           if(red === 'interlock') this.note('interlock', `Interlock sense: ${value.toFixed(2)} V`);
           if(red === 'resolver') this.note('resolver', `Resolver signal: ${value.toFixed(2)} V`);
           if(red === 'pickup') this.note('pickup', `Pickup coil: ${value.toFixed(2)} V`);
+          if(red === 'cmp') this.note('cam', `Cam sensor: ${value.toFixed(2)} V${this.symptomNow('cmp') ? ' · signal drops out' : ''}`);
         }
       }
     }

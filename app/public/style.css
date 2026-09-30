@@ -41,7 +41,7 @@
 #garage[hidden]{display:none}
 #garage:not([hidden]){position:fixed;inset:0;z-index:40;overflow:auto;background:#0c1418f2;color:var(--text)}
 .garage-panel{max-width:1180px;margin:0 auto;padding:28px 22px 48px}
-.garage-head{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(180px,.7fr) auto;gap:18px;align-items:end;margin-bottom:18px}
+.garage-head{height:auto;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(180px,.7fr) auto;gap:18px;align-items:end;margin-bottom:18px;padding:0;border:0;background:transparent}
 .garage-head h2{margin:6px 0 8px;font-size:32px;font-weight:500;letter-spacing:-.6px}
 .garage-head p{margin:0;color:#b7c6c8;font-size:14px;line-height:1.5;max-width:46ch}
 .career-card{background:#172328;border:1px solid var(--line);border-radius:12px;padding:12px 14px}

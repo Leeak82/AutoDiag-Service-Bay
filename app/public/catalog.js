@@ -155,8 +155,8 @@ export const VEHICLES = [
     blurb: 'Hybrid sedan. A healthy 12V battery wakes the car. READY waits on the 12V wake-up, the motor position signal, and the gas engine.',
     systems: [
       {name: '12V aux', detail: 'Auxiliary battery in the trunk'},
-      {name: 'High voltage', detail: 'Orange cables stay closed until gloves and the service plug are on'},
-      {name: 'Motor position', detail: 'Signal the car needs before it will READY'},
+      {name: 'High voltage', detail: 'Inverter, battery, and orange cables'},
+      {name: 'Drive signals', detail: 'What the car checks before it moves'},
       {name: 'Gas engine', detail: 'Compression and coolant'}
     ],
     components: [['interlock', 'interlock'], ['resolver', 'resolver'], ['ect', 'temp-sensor'], ['rings', 'rings'], ['isolation', 'isolation']],
@@ -347,7 +347,7 @@ export const SCENARIOS = [
   }),
   job({
     id: 'civic-ground-05', vehicleId: 'civic', category: 'electrical', minLevel: 3, xp: 170,
-    title: 'Sensor code, harness fault',
+    title: 'Sensor code, still no start',
     customer: 'E. Clark', mileage: 128440, difficulty: 'Lead',
     complaint: 'Car cranks, no start, crank-sensor code. A sensor was already replaced at another shop and it still will not start.',
     faults: [{circuit: 'sensorGround', condition: 'high resistance'}],
@@ -396,7 +396,7 @@ export const SCENARIOS = [
   }),
   job({
     id: 'duramax-frp-04', vehicleId: 'duramax', category: 'sensor', minLevel: 3, xp: 170,
-    title: 'Lift pump is up, still no start',
+    title: 'Still no start after a pump job',
     customer: 'N. Fischer', mileage: 132040, difficulty: 'Lead',
     complaint: 'Diesel cranks, no start. Another shop already replaced the lift pump. The light is on.',
     faults: [{component: 'frp', condition: 'failed'}],
@@ -431,7 +431,7 @@ export const SCENARIOS = [
   }),
   job({
     id: 'prius-interlock-02', vehicleId: 'prius', category: 'electrical', minLevel: 3, xp: 160,
-    title: 'READY refused, interlock code',
+    title: 'No READY after the body shop',
     customer: 'Fleet 12', mileage: 86040, difficulty: 'Lead',
     complaint: 'Car will not READY after a body shop visit. The hybrid warning is on. Nobody opened the high-voltage battery.',
     faults: [{component: 'interlock', condition: 'failed'}],
@@ -454,7 +454,7 @@ export const SCENARIOS = [
   }),
   job({
     id: 'prius-resolver-04', vehicleId: 'prius', category: 'sensor', minLevel: 4, xp: 180,
-    title: 'No READY, motor sensor code',
+    title: 'No READY, warning at a light',
     customer: 'L. Grant', mileage: 94080, difficulty: 'Lead',
     complaint: 'Hybrid warning came on at a light and the car will not READY. The gas engine does not crank.',
     faults: [{component: 'resolver', condition: 'failed'}],
@@ -494,7 +494,7 @@ export const SCENARIOS = [
 
   job({
     id: 'dr650-kill-01', vehicleId: 'dr650', category: 'electrical', minLevel: 2, xp: 120,
-    title: 'Bike cranks, no spark',
+    title: 'Bike cranks, will not fire',
     customer: 'T. Rivera', mileage: 18420, difficulty: 'Apprentice',
     complaint: 'Motorcycle cranks on the button and will not fire. The rider dropped it on the right side last weekend.',
     comeback: true,
@@ -505,9 +505,9 @@ export const SCENARIOS = [
   }),
   job({
     id: 'dr650-carb-02', vehicleId: 'dr650', category: 'mechanical', minLevel: 2, xp: 140,
-    title: 'Spark, no fuel, sat all winter',
+    title: 'Sat all winter, will not run',
     customer: 'Camp fleet', mileage: 22110, difficulty: 'Technician',
-    complaint: 'Carbureted single sat with fuel in it all winter. It has spark and still will not run. The bowl smells like varnish.',
+    complaint: 'Carbureted single sat all winter. It cranks and will not run.',
     faults: [{component: 'carb', condition: 'failed'}],
     repair: {procedure: 'service-part', component: 'carb', part: 'Carburetor jet service'},
     proof: {confirm: ['complaint'], test: ['complaint', 'spark', 'fuel']},
@@ -515,9 +515,9 @@ export const SCENARIOS = [
   }),
   job({
     id: 'dr650-pickup-03', vehicleId: 'dr650', category: 'sensor', minLevel: 3, xp: 150,
-    title: 'No tach flick, no spark',
+    title: 'Bike cranks, tach stays still',
     customer: 'J. Cole', mileage: 31004, difficulty: 'Technician',
-    complaint: 'Bike cranks, the tach never flicks, and a plug-out test shows no spark. It died on a washboard road.',
+    complaint: 'Bike cranks and will not fire. It died on a washboard road. The tach does not move.',
     faults: [{component: 'pickup', condition: 'failed'}],
     diagramPins: ['pickup'],
     repair: {procedure: 'service-part', component: 'pickup', part: 'Pickup coil'},
@@ -526,9 +526,9 @@ export const SCENARIOS = [
   }),
   job({
     id: 'dr650-rings-04', vehicleId: 'dr650', category: 'mechanical', minLevel: 3, xp: 160,
-    title: 'Spark and fuel, still no run',
+    title: 'Coughs, will not keep running',
     customer: 'D. Singh', mileage: 40220, difficulty: 'Technician',
-    complaint: 'Single has a strong spark and fresh fuel after a carb cleaning, but it only coughs. A previous owner said it “uses a little oil.”',
+    complaint: 'Single cranks and only coughs. A previous owner said it uses a little oil.',
     faults: [{component: 'rings', condition: 'failed'}],
     repair: {procedure: 'service-part', component: 'rings', part: 'Piston ring service'},
     proof: {confirm: ['complaint'], test: ['complaint', 'compression', 'spark']},

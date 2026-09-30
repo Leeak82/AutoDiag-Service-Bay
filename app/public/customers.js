@@ -98,7 +98,7 @@ const DIALOGUE = {
     again: 'It comes and goes. One minute it feels fine, then the surge is back.'
   },
   'civic-ground-05': {
-    when: 'Another shop already sold me a sensor. It still will not start.',
+    when: 'Another shop already tried a part. It still will not start.',
     light: 'Yes. A light came on. The other shop said the code was still there.',
     crank: 'It cranks. It will not fire, same as before the other shop touched it.',
     again: 'No. It has not started since the first stall.'
@@ -173,24 +173,24 @@ const DIALOGUE = {
     when: 'After I dropped it on the right side last weekend.',
     light: 'It has a carburetor. There is no warning lamp to read.',
     crank: 'It cranks on the button and will not fire.',
-    again: 'It comes and goes. Once it coughed, then the spark felt gone again.'
+    again: 'It comes and goes. Once it coughed, then it would not fire again.'
   },
   'dr650-carb-02': {
-    when: 'It sat with fuel in it all winter. The bowl smells like varnish.',
+    when: 'It sat all winter. I tried it this spring and it will not run.',
     light: 'No lamp. It is a carbureted single.',
-    crank: 'It cranks and it has spark. It still will not run.',
+    crank: 'It cranks. It never catches.',
     again: 'It has not run since I tried it this spring.'
   },
   'dr650-pickup-03': {
     when: 'It died on a washboard road.',
     light: 'No warning lamp on this bike.',
-    crank: 'It cranks. The tach never flicks, and a plug-out test showed no spark.',
-    again: 'It died on the road and has not sparked since.'
+    crank: 'It cranks. The tach needle stays still.',
+    again: 'It died on the road and has not fired since.'
   },
   'dr650-rings-04': {
-    when: 'After a carb cleaning. It still only coughs. The last owner said it uses a little oil.',
+    when: 'It only coughs. The last owner said it uses a little oil.',
     light: 'No lamp.',
-    crank: 'Spark is strong and the fuel is fresh. It coughs and quits.',
+    crank: 'It turns over and coughs once, then quits.',
     again: 'Every start ends in the same cough.'
   },
   'dr650-battery-05': {

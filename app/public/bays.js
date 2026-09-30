@@ -21,12 +21,56 @@ function partsShelf(v) {
 }
 const intakeAt = (x, y, label = 'INTAKE') => hit('intake', 'Air intake', `<path class="outline" d="M${x} ${y} H${x + 120} L${x + 140} ${y + 40} H${x + 10} Z" fill="#243038" stroke="#9ab"/>${text(x + 8, y + 28, label, 11)}`);
 const camSensor = (x, y) => hit('cmp', 'Camshaft position sensor', `<rect class="outline" x="${x}" y="${y}" width="46" height="24" rx="4" fill="#1c2428" stroke="#d7e6c8" stroke-width="2"/><circle cx="${x + 34}" cy="${y + 12}" r="5" fill="#c3ee89"/>${text(x, y - 6, 'CAM', 10)}`);
+const bolts = (pts) => pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" fill="#1a140c" stroke="#c5b48a" stroke-width="1.4"/><circle cx="${x}" cy="${y}" r="1.4" fill="#e7e2c8"/>`).join('');
+const fins = (x, y, w, h, n, color) => Array.from({length: n}, (_, i) => `<path d="M${x} ${y + i * (h / n)} H${x + w}" stroke="${color}" stroke-width="2"/>`).join('');
 const bayDetail = (kind) => {
-  if (kind === 'v6') return `<path d="M250 300 H390 V430 H250 Z" fill="#1a2830" stroke="#6d868e"/><path d="M270 320 H370 M270 345 H370 M270 370 H370" stroke="#3e5862" stroke-width="6"/><ellipse cx="510" cy="250" rx="70" ry="16" fill="none" stroke="#c5d0d4" stroke-width="6"/><circle cx="455" cy="268" r="8" fill="#2a2018" stroke="#e7c8a4"/><path d="M180 200 H320 V250 H180 Z" fill="#243038" stroke="#7f949c"/><path d="M200 430 C240 470 300 470 340 430" fill="none" stroke="#1a140c" stroke-width="8"/><path d="M390 280 C430 240 470 240 500 270" fill="none" stroke="#c46a32" stroke-width="7"/><rect x="620" y="250" width="36" height="70" rx="4" fill="#243038" stroke="#9ab"/><path d="M638 250 V220 H700" stroke="#1a140c" stroke-width="6"/>`;
-  if (kind === 'i4') return `<path d="M160 250 H250 V420 H160 Z" fill="#243038" stroke="#9ab"/><path d="M175 280 H235 M175 310 H235 M175 340 H235" stroke="#5c7278" stroke-width="5"/><path d="M640 250 C720 230 760 280 730 330" fill="none" stroke="#d5e2e6" stroke-width="10"/><circle cx="680" cy="300" r="16" fill="#2a3840" stroke="#d5e2e6"/><path d="M250 470 H620" stroke="#1a140c" stroke-width="8"/><rect x="250" y="200" width="90" height="40" rx="6" fill="#2a3840" stroke="#d5e2e6"/><path d="M340 220 H520" stroke="#8ea0a4" stroke-width="5"/><circle cx="560" cy="360" r="10" fill="#1a140c" stroke="#c46a32"/>`;
-  if (kind === 'diesel') return `<rect x="120" y="180" width="70" height="160" rx="8" fill="#1a2830" stroke="#c5b48a"/><path d="M190 220 H300" stroke="#c46a32" stroke-width="8"/><path d="M300 470 H760" stroke="#1a140c" stroke-width="10"/><circle cx="760" cy="250" r="18" fill="#243028" stroke="#e1b15a" stroke-width="3"/><path d="M760 268 V420" stroke="#e1b15a" stroke-width="4"/><rect x="800" y="300" width="40" height="80" rx="4" fill="#1a140c" stroke="#c5b48a"/><path d="M200 400 H280" stroke="#3a2a14" stroke-width="8"/>`;
-  if (kind === 'hybrid') return `<path d="M150 250 H190 V340 H150 Z" fill="#102018" stroke="#9fe"/><path d="M190 280 H250" stroke="#9fe" stroke-width="6"/><circle cx="430" cy="250" r="14" fill="#102e32" stroke="#9fe"/><rect x="430" y="200" width="80" height="28" rx="6" fill="#102018" stroke="#9fe"/><path d="M250 320 H360" stroke="#9fe" stroke-width="5"/>`;
-  return `<path d="M360 250 H430" stroke="#c46a32" stroke-width="8"/><circle cx="360" cy="250" r="10" fill="#5c5344" stroke="#e6d7a4"/><path d="M430 250 C470 220 520 230 540 270" fill="none" stroke="#1a120e" stroke-width="6"/><rect x="700" y="280" width="50" height="36" rx="4" fill="#24180f" stroke="#e7c49a"/>`;
+  const wrap = body => `<g class="decor">${body}</g>`;
+  if (kind === 'v6') return wrap(`${fins(250, 300, 140, 120, 8, '#3e5862')}<rect x="250" y="300" width="140" height="130" fill="none" stroke="#6d868e" stroke-width="3"/>
+    <ellipse cx="510" cy="250" rx="70" ry="16" fill="none" stroke="#c5d0d4" stroke-width="6"/>
+    <circle cx="455" cy="268" r="8" fill="#2a2018" stroke="#e7c8a4"/>
+    <rect x="180" y="188" width="140" height="58" rx="6" fill="#243038" stroke="#7f949c"/>
+    ${fins(188, 198, 124, 40, 6, '#4c646c')}
+    <path d="M200 430 C240 478 300 478 340 430" fill="none" stroke="#1a140c" stroke-width="8"/>
+    <path d="M390 280 C430 236 470 236 500 270" fill="none" stroke="#c46a32" stroke-width="7"/>
+    <rect x="620" y="250" width="36" height="70" rx="4" fill="#243038" stroke="#9ab"/>
+    <path d="M638 250 V214 H710" stroke="#1a140c" stroke-width="6"/>
+    <path d="M430 400 H600" stroke="#243038" stroke-width="5"/>
+    ${bolts([[420, 270], [600, 270], [410, 410], [630, 410], [320, 210]])}
+    <path d="M700 300 C760 280 800 320 780 370" fill="none" stroke="#8ea0a4" stroke-width="5"/>`);
+  if (kind === 'i4') return wrap(`<rect x="150" y="240" width="100" height="190" rx="6" fill="#1c2a30" stroke="#9ab"/>
+    ${fins(160, 252, 80, 160, 10, '#5c7278')}
+    <path d="M640 250 C720 226 770 280 736 336" fill="none" stroke="#d5e2e6" stroke-width="10"/>
+    <circle cx="680" cy="300" r="16" fill="#2a3840" stroke="#d5e2e6"/>
+    <path d="M250 470 H640" stroke="#1a140c" stroke-width="8"/>
+    <rect x="250" y="188" width="110" height="46" rx="6" fill="#2a3840" stroke="#d5e2e6"/>
+    <path d="M360 210 H540" stroke="#8ea0a4" stroke-width="5"/>
+    <circle cx="560" cy="360" r="10" fill="#1a140c" stroke="#c46a32"/>
+    <path d="M300 250 H420" stroke="#c46a32" stroke-width="6"/>
+    ${bolts([[270, 206], [340, 206], [180, 260], [180, 400]])}`);
+  if (kind === 'diesel') return wrap(`<rect x="112" y="168" width="78" height="180" rx="8" fill="#1a2830" stroke="#c5b48a"/>
+    ${fins(122, 180, 58, 150, 9, '#6a5a3a')}
+    <path d="M190 220 H300" stroke="#c46a32" stroke-width="8"/>
+    <path d="M300 470 H780" stroke="#1a140c" stroke-width="10"/>
+    <circle cx="760" cy="250" r="18" fill="#243028" stroke="#e1b15a" stroke-width="3"/>
+    <path d="M760 268 V430" stroke="#e1b15a" stroke-width="4"/>
+    <rect x="800" y="300" width="44" height="90" rx="4" fill="#1a140c" stroke="#c5b48a"/>
+    <path d="M200 400 H280" stroke="#3a2a14" stroke-width="8"/>
+    <path d="M420 300 H700" stroke="#3a2a14" stroke-width="4"/>
+    ${bolts([[360, 300], [520, 300], [680, 300], [140, 190]])}`);
+  if (kind === 'hybrid') return wrap(`<rect x="140" y="230" width="54" height="120" rx="6" fill="#102018" stroke="#9fe"/>
+    ${fins(148, 240, 38, 100, 7, '#2a6a58')}
+    <path d="M194 280 H250" stroke="#9fe" stroke-width="6"/>
+    <circle cx="430" cy="250" r="14" fill="#102e32" stroke="#9fe"/>
+    <rect x="420" y="190" width="96" height="32" rx="6" fill="#102018" stroke="#9fe"/>
+    <path d="M250 320 H360" stroke="#9fe" stroke-width="5"/>
+    <path d="M210 360 H340" stroke="#d9fff0" stroke-width="3" stroke-dasharray="6 5"/>
+    ${bolts([[160, 250], [160, 330], [450, 206]])}`);
+  return wrap(`<path d="M360 250 H430" stroke="#c46a32" stroke-width="8"/>
+    <circle cx="360" cy="250" r="10" fill="#5c5344" stroke="#e6d7a4"/>
+    <path d="M430 250 C470 214 530 226 548 274" fill="none" stroke="#1a120e" stroke-width="6"/>
+    <rect x="700" y="270" width="58" height="42" rx="4" fill="#24180f" stroke="#e7c49a"/>
+    <path d="M250 300 C300 260 340 280 360 320" fill="none" stroke="#c5b48a" stroke-width="4"/>
+    ${bolts([[220, 250], [790, 360], [520, 300]])}`);
 };
 
 function shell(paint, hood, closed, open, extra = '') {

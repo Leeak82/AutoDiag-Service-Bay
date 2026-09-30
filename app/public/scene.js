@@ -196,7 +196,7 @@ ${hit('wireRepair','Harness repair', `<rect class="outline" x="420" y="430" widt
 ${hit('cdi','CDI module', `<rect class="outline" x="700" y="290" width="80" height="70" fill="#1a140c" stroke="#e1b15a"/>${label(716,330,'CDI')}`)}
 </g>`;}
 const extraPins={
-  bay:{glow:[180,198],pickup:[220,360],ect:[100,300],map:[800,420],interlock:[520,220],resolver:[640,360]},
+  bay:{glow:[252,268],pickup:[220,360],ect:[160,360],map:[760,470],interlock:[560,250],resolver:[700,400]},
   wiring:{ect:[320,510],map:[450,510],glow:[560,510],interlock:[320,510],resolver:[450,510],pickup:[560,510]},
   under:{ect:[300,230],map:[300,230]}
 };

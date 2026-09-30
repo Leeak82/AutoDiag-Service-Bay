@@ -13,11 +13,19 @@ export const CUES = {
   level: {freq: 523, dur: 0.2, type: 'triangle', gain: 0.06},
   meter: {freq: 880, dur: 0.04, type: 'square', gain: 0.03},
   ui: {freq: 520, dur: 0.035, type: 'sine', gain: 0.03},
-  starter: {freq: 90, dur: 0.18, type: 'sawtooth', gain: 0.04}
+  starter: {freq: 90, dur: 0.18, type: 'sawtooth', gain: 0.04},
+  tool: {freq: 340, dur: 0.05, type: 'square', gain: 0.03},
+  clack: {freq: 180, dur: 0.06, type: 'triangle', gain: 0.04}
 };
 
 export const UPGRADES = [
-  {id: 'smoke', name: 'Smoke machine', cost: 120, detail: 'Pressurizes the intake so a leak can show itself. The scope stays in the starter kit.'}
+  {id: 'smoke', name: 'Smoke machine', cost: 120, detail: 'Pressurizes the intake on every vehicle here. The scope stays in the starter kit.'},
+  {id: 'scope-pro', name: 'Lab scope upgrade', cost: 180, detail: 'A second, finer trace on the starter scope. It does not replace the free scope.'},
+  {id: 'transducer', name: 'Pressure transducer', cost: 160, detail: 'Reads fuel, rail, or carb feed on whichever vehicle is in the bay.'},
+  {id: 'scan-pro', name: 'Enhanced scan tool', cost: 200, detail: 'Adds a fuller data list. The starter scan tool still does codes and tach.'},
+  {id: 'lift', name: 'Two-post lift', cost: 240, detail: 'Raises the vehicle so the underbody is in reach on every platform, including the bike.'},
+  {id: 'rail-gauge', name: 'Fuel and rail gauge', cost: 140, detail: 'A dedicated pressure gauge for gas rail, diesel rail, and carb feed.'},
+  {id: 'hv-tester', name: 'HV insulation tester', cost: 220, detail: 'Reads insulation on the orange hybrid system after gloves and the service plug.'}
 ];
 
 export const BADGES = [
@@ -54,7 +62,10 @@ export function blankPlay() {
     muted: false,
     motionChoice: null,
     owned: [],
-    comebackHeard: ''
+    comebackHeard: '',
+    volume: 0.7,
+    board: null,
+    returnId: ''
   };
 }
 
@@ -82,7 +93,31 @@ export function normalizePlay(raw) {
     muted: Boolean(raw.muted),
     motionChoice: raw.motionChoice === 'reduce' || raw.motionChoice === 'full' ? raw.motionChoice : null,
     owned: Array.isArray(raw.owned) ? raw.owned.filter(id => UPGRADES.some(item => item.id === id)) : [],
-    comebackHeard: typeof raw.comebackHeard === 'string' ? raw.comebackHeard : ''
+    comebackHeard: typeof raw.comebackHeard === 'string' ? raw.comebackHeard : '',
+    volume: clamp(Math.round((Number(raw.volume) || 0.7) * 100), 0, 100, 70) / 100,
+    board: normalizeBoard(raw.board),
+    returnId: typeof raw.returnId === 'string' ? raw.returnId : ''
+  };
+}
+
+function normalizeBoard(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const queue = Array.isArray(raw.queue) ? raw.queue.filter(card => card && typeof card.scenarioId === 'string').map(card => ({
+    scenarioId: card.scenarioId,
+    customer: String(card.customer || 'Customer'),
+    title: String(card.title || 'Waiting job'),
+    vehicleId: String(card.vehicleId || ''),
+    tier: ['intro', 'medium', 'hard'].includes(card.tier) ? card.tier : 'intro',
+    pay: Math.max(0, Math.round(Number(card.pay) || 0)),
+    arrived: Math.max(0, Math.round(Number(card.arrived) || 0)),
+    patience: Math.max(0, Math.round(Number(card.patience) || 0)),
+    comeback: Boolean(card.comeback),
+    mood: card.comeback ? 'angry' : 'neutral'
+  })) : [];
+  return {
+    now: Math.max(0, Math.round(Number(raw.now) || 0)),
+    nextArrival: Math.max(0, Math.round(Number(raw.nextArrival) || 0)),
+    queue
   };
 }
 
@@ -263,13 +298,74 @@ export function customerCard(scenario) {
   let hash = 0;
   for (const ch of name) hash = (Math.imul(hash, 31) + ch.charCodeAt(0)) >>> 0;
   const complaint = scenario?.complaint || 'Something is wrong and I need it to run.';
-  const follow = scenario?.category === 'mechanical'
-    ? 'It feels mechanical to me, but I still want you to measure before you sell me a part.'
-    : scenario?.category === 'sensor'
-      ? 'The light is on. I need to know whether it is the sensor or the circuit around it.'
-      : 'Start with the electrical checks. I have already paid for a guess at another shop.';
+  const follow = 'Tell me what you find. I would rather pay for a test than for the wrong part.';
   const initials = name.split(/\s+/).filter(Boolean).map(word => word[0]).join('').slice(0, 2).toUpperCase() || 'C';
   return {name, hue: hash % 360, initials, lines: [complaint, follow]};
+}
+
+const OPENING_IDS = ['f150-filter-03', 'civic-coil-02', 'duramax-rings-03', 'dr650-carb-02'];
+
+export function offerFor(job) {
+  const tier = difficultyTier(job);
+  const base = tier === 'hard' ? 180 : tier === 'medium' ? 120 : 80;
+  return base + Math.round((Number(job?.xp) || 100) / 10);
+}
+
+function boardCard(job, arrived, comeback) {
+  const tier = difficultyTier(job);
+  return {
+    scenarioId: job.id,
+    customer: job.customer || 'Customer',
+    title: job.title || 'Waiting job',
+    vehicleId: job.vehicleId || '',
+    tier,
+    pay: comeback ? Math.round(offerFor(job) * 0.6) : offerFor(job),
+    arrived,
+    patience: comeback ? 50000 : 90000,
+    comeback: Boolean(comeback),
+    mood: comeback ? 'angry' : 'neutral'
+  };
+}
+
+export function freshBoard(jobs, now = 0) {
+  const list = Array.isArray(jobs) ? jobs : [];
+  const byId = Object.fromEntries(list.map(job => [job.id, job]));
+  const queue = OPENING_IDS.map(id => byId[id]).filter(Boolean).map((job, index) => boardCard(job, now - index * 4000, false));
+  return {now, nextArrival: now + 45000, queue};
+}
+
+export function advanceBoard(board, jobs, dt = 0) {
+  const list = Array.isArray(jobs) ? jobs : [];
+  const step = Math.max(0, Math.round(Number(dt) || 0));
+  const now = Math.max(0, Math.round(Number(board?.now) || 0)) + step;
+  let nextArrival = Math.max(0, Math.round(Number(board?.nextArrival) || now + 45000));
+  let queue = (board?.queue || []).map(card => ({...card, patience: card.patience - step})).filter(card => card.patience > 0);
+  const seen = () => new Set(queue.map(card => card.scenarioId));
+  while (now >= nextArrival && queue.length < 6) {
+    const job = list.find(item => !seen().has(item.id));
+    if (!job) break;
+    queue.push(boardCard(job, now, false));
+    nextArrival += 40000;
+  }
+  return {now, nextArrival, queue};
+}
+
+export function takeFromBoard(board, scenarioId) {
+  return {...(board || {now: 0, nextArrival: 0, queue: []}), queue: (board?.queue || []).filter(card => card.scenarioId !== scenarioId)};
+}
+
+export function abandonToBoard(play, scenario) {
+  if (!scenario?.id) return play;
+  const board = play.board || {now: 0, nextArrival: 45000, queue: []};
+  if ((board.queue || []).some(card => card.scenarioId === scenario.id && card.comeback)) return play;
+  const card = boardCard(scenario, board.now || 0, true);
+  return {
+    ...play,
+    wallet: Math.max(0, (Number(play.wallet) || 0) - 25),
+    satisfaction: Math.max(0, (Number(play.satisfaction) || 0) - 18),
+    returnId: scenario.id,
+    board: {...board, queue: [card, ...(board.queue || [])].slice(0, 6)}
+  };
 }
 
 export function buyUpgrade(play, id) {

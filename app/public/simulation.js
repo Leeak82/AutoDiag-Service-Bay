@@ -34,7 +34,7 @@ export const pins = {
 
 const CIRCUIT_IDS = ['battery','ground','reference','signal','sensorGround','cam','injector','ignition','fused','ect','map','glow','interlock','resolver','pickup'];
 const BASE_PARTS = [['battery','battery'],['fuse','fuse'],['relay','fuel-relay'],['ckp','rpm-sensor'],['cmp','cam-sensor'],['coil','ignition-coil'],['plug','spark-plug'],['pcm','pcm']];
-export const MEASURE_IDS = new Set(['battery','batteryCrank','reference','ground','signal','signalRestored','continuity','fuel','compression','spark','glow','ect','map','interlock','resolver','pickup','refMissing','smoke']);
+export const MEASURE_IDS = new Set(['battery','batteryCrank','reference','ground','signal','signalRestored','continuity','fuel','compression','spark','glow','ect','map','interlock','resolver','pickup','refMissing']);
 export const SERVICE_NAMES = {
   fuelFilter: 'Fuel filter',
   groundStrap: 'Ground strap',
@@ -47,7 +47,11 @@ export const SERVICE_NAMES = {
   ect: 'Coolant sensor',
   carb: 'Carburetor',
   killSwitch: 'Kill switch',
-  pickup: 'Pickup coil'
+  pickup: 'Pickup coil',
+  cmp: 'CMP sensor',
+  isolation: 'HV insulation point',
+  airFilter: 'Air filter',
+  clutchSwitch: 'Clutch switch'
 };
 
 export function pinLabel(vehicle, id) {
@@ -125,6 +129,15 @@ export class Vehicle {
   log(text){this.history.push(text); this.history = this.history.slice(-80); return text;}
   componentBad(id){const c = this.components[id]; return Boolean(c && c.installed && c.condition !== 'healthy');}
   partDown(id){const c = this.components[id]; return Boolean(c && (!c.installed || c.condition !== 'healthy'));}
+  symptomNow(id){
+    const c = this.components[id];
+    if(!c) return false;
+    if(!c.installed) return true;
+    if(c.condition === 'healthy') return false;
+    if(c.condition === 'intermittent') return Math.floor(this.time / 4000) % 2 === 0;
+    return true;
+  }
+  hybridLocked(){return (this.spec?.platform === 'hybrid' || this.spec?.engineFamily === 'hybrid') && this.lockedOut;}
   groundFaulty(){
     const strap = this.components.groundStrap;
     if(strap && (!strap.installed || strap.condition !== 'healthy')) return true;
@@ -144,8 +157,20 @@ export class Vehicle {
     const skip = new Set(['complaint', 'dtc', 'rpm', 'rpmRestored', 'verified', 'noEcm']);
     return (this.proof?.test || []).filter(key => !skip.has(key) && !this.evidence[key]);
   }
+  hvSkip(message){
+    if(!this.hvSkipPenalty){this.penalties += 15; this.hvSkipPenalty = true;}
+    return message;
+  }
+  readInsulation(){
+    if(this.spec?.platform !== 'hybrid' && this.spec?.engineFamily !== 'hybrid') return 'The insulation tester belongs on an orange HV system.';
+    if(!this.ppe || !this.lockedOut) return this.hvSkip('Stop. The insulation test needs gloves, a face shield, and the service plug pulled.');
+    const bad = this.symptomNow('isolation');
+    this.note('insulation', bad ? 'HV insulation: 0.2 MΩ under lockout. Below the service limit.' : 'HV insulation: 450 MΩ under lockout.');
+    return this.log(this.evidence.insulation);
+  }
   serviceAct(id, tool){
-    if(!this.hood) return 'Open the hood first';
+    if(!this.hood) return this.spec?.kind === 'motorcycle' ? 'Raise the seat first' : 'Open the hood first';
+    if(id === 'isolation' && (!this.ppe || !this.lockedOut)) return this.hvSkip('Stop. Insulation work needs gloves, a face shield, and the service plug pulled.');
     if(this.key !== 'KEY OFF') return 'Turn ignition OFF before disconnecting or removing parts';
     const part = this.components[id];
     if(!part) return 'That part is not on this vehicle';
@@ -180,7 +205,7 @@ export class Vehicle {
     return c.installed && this.bolt === 3 && new Circuit('ckp', c.condition).conducts(this.time) && !['short to ground','short to power','high resistance'].includes(c.condition) && this.connectors.ckp.connected && pcmOk && this.circuits.signal.conducts(this.time) && !['short to ground','short to power'].includes(this.circuits.signal.condition) && (this.voltage('ref') ?? 0) > 4.5 && (this.voltage('gnd') ?? 10) < 0.1;
   }
   blockingFault(){
-    return ['coil','killSwitch','pickup','carb','glowRelay','interlock','resolver','frp','cmp','battery'].some(id => this.partDown(id));
+    return ['coil','killSwitch','pickup','carb','glowRelay','interlock','resolver','frp','cmp','battery','isolation'].some(id => this.symptomNow(id));
   }
   compressionAvailable(){
     const rings = this.components.rings;
@@ -209,21 +234,18 @@ export class Vehicle {
     if(this.key === 'CRANKING') return this.num('railCrank', 6200);
     return this.num('railPrime', 5100);
   }
-  mapFaultyNow(){
-    if(!this.componentBad('map')) return false;
-    if(this.components.map.condition === 'intermittent' && Math.floor(this.time / 4000) % 2 === 1) return false;
-    return true;
-  }
+  mapFaultyNow(){return this.symptomNow('map');}
   canRun(){
+    if(this.hybridLocked()) return false;
     return this.sensorOK() && this.fuel() > this.num('fuelMin', 30) && !this.coilOut && !this.plugOut && !this.blockingFault() && this.compressionAvailable() >= this.num('compressionMin', 120);
   }
-  ectC(){return this.componentBad('ect') ? -40 : this.num('ectC', 88);}
+  ectC(){return this.symptomNow('ect') ? -40 : this.num('ectC', 88);}
   mapKpa(){return this.mapFaultyNow() ? 102 : this.num('mapKpa', 36);}
   pids(){
     const rows = [['ENGINE SPEED', `${this.rpm()} RPM`, 'rpm'], ['MODULE VOLTAGE', `${this.battery().toFixed(2)} V`, 'batt']];
     if(this.components.ect) rows.push(['COOLANT', `${this.ectC()} °C`, 'ect']);
     if(this.components.map) rows.push(['MAP', `${this.mapKpa()} kPa`, 'map']);
-    if(this.components.glowRelay) rows.push(['GLOW', this.powered() && !this.partDown('glowRelay') && (this.key === 'KEY ON' || this.key === 'CRANKING') ? 'ON' : 'OFF', 'glow']);
+    if(this.components.glowRelay) rows.push(['GLOW', this.powered() && !this.symptomNow('glowRelay') && (this.key === 'KEY ON' || this.key === 'CRANKING') ? 'ON' : 'OFF', 'glow']);
     if(this.spec?.fuelSystem === 'diesel'){
       rows.push(['LIFT PUMP', `${this.fuel()} PSI`, 'lift']);
       rows.push(['RAIL PRESSURE', `${Math.round(this.railPsi())} PSI`, 'rail']);
@@ -254,15 +276,15 @@ export class Vehicle {
       case 'reference': n = this.powered() && this.connectors.pcm.connected ? this.num('refV', 5.02) : 0; break;
       case 'sensorGround': n = this.powered() ? this.num('groundDrop', 0.04) : 0; break;
       case 'signal': n = this.rotating() && this.components.ckp.condition === 'healthy' && this.components.ckp.installed && this.connectors.ckp.connected && this.powered() ? 2.5 : 0; break;
-      case 'cam': n = this.rotating() && this.powered() && !this.componentBad('cmp') ? 2.5 : 0; break;
+      case 'cam': n = this.rotating() && this.powered() && !this.symptomNow('cmp') ? 2.5 : 0; break;
       case 'injector': case 'ignition': n = this.rotating() && this.rpm() > 0 ? 6 : 0; break;
       case 'fused': n = this.components.fuse.installed && this.components.fuse.condition === 'healthy' ? b : 0; break;
-      case 'ect': n = !this.powered() ? 0 : this.partDown('ect') ? 4.85 : this.components.ect ? 2.5 : 0; break;
+      case 'ect': n = !this.powered() ? 0 : this.symptomNow('ect') ? 4.85 : this.components.ect ? 2.5 : 0; break;
       case 'map': n = !this.powered() ? 0 : this.mapFaultyNow() ? 4.9 : this.components.map ? 1.45 : 0; break;
-      case 'glow': n = this.powered() && this.components.glowRelay && !this.partDown('glowRelay') && (this.key === 'KEY ON' || this.key === 'CRANKING') ? b : 0; break;
-      case 'interlock': n = this.powered() && this.components.interlock && !this.partDown('interlock') ? 5 : 0; break;
-      case 'resolver': n = this.powered() && this.components.resolver && !this.partDown('resolver') ? 2.5 : 0; break;
-      case 'pickup': n = this.rotating() && this.components.pickup && !this.partDown('pickup') ? 2.5 : 0; break;
+      case 'glow': n = this.powered() && this.components.glowRelay && !this.symptomNow('glowRelay') && (this.key === 'KEY ON' || this.key === 'CRANKING') ? b : 0; break;
+      case 'interlock': n = this.powered() && this.components.interlock && !this.symptomNow('interlock') ? 5 : 0; break;
+      case 'resolver': n = this.powered() && this.components.resolver && !this.symptomNow('resolver') ? 2.5 : 0; break;
+      case 'pickup': n = this.rotating() && this.components.pickup && !this.symptomNow('pickup') ? 2.5 : 0; break;
       default: n = 0;
     }
     return circuit.voltage(n, b, this.time);
@@ -275,7 +297,8 @@ export class Vehicle {
     return Infinity;
   }
   penalizeEarlyReplacement(){
-    if(!this.sequence?.includes('scan')) this.penalties += 20;
+    const needsScan = this.spec?.obd !== 'none';
+    if(needsScan && !this.sequence?.includes('scan')) this.penalties += 20;
     else if(!this.sequence?.includes('measure')) this.penalties += 12;
   }
   finishReplacement(id){
@@ -357,17 +380,10 @@ export class Vehicle {
   scan(page, record = true){
     if(this.spec?.obd === 'none'){
       if(!this.obd || !this.powered()) return {connected:false, noEcm:true};
-      if(page === 'codes' && record){
-        this.mark('scan');
-        this.note('noEcm', 'No ECM on this carbureted model. Confirm spark, fuel, and compression.');
-        if(this.key === 'RUNNING' && this.rpm() > 600) this.note('rpmRestored', `Engine idling; tach reports ${this.rpm()} RPM`);
-        if(this.key === 'RUNNING' && this.runTime >= 5000 && this.faultsCleared() && this.evidence.rpmRestored && !this.proofGaps().length){
-          this.verified = true;
-          this.note('verified', 'Engine running and the fault no longer reproduces.');
-        }
-      }
-      if(record && page === 'live' && this.key === 'CRANKING') this.note('rpm', this.rpm() === 0 ? 'Engine turns; tach reports 0 RPM' : `Tach reports ${this.rpm()} RPM while cranking`);
-      if(record && page === 'live' && this.key === 'RUNNING' && this.rpm() > 600) this.note('rpmRestored', `Engine idling; tach reports ${this.rpm()} RPM`);
+      if(record && page === 'codes') this.note('noEcm', 'No ECM on this carbureted model. Confirm spark, fuel, and compression on the tach.');
+      if(record && (page === 'live' || page === 'codes') && this.key === 'CRANKING') this.note('rpm', this.rpm() === 0 ? 'Engine turns; tach reports 0 RPM' : `Tach reports ${this.rpm()} RPM while cranking`);
+      if(record && (page === 'live' || page === 'codes') && this.key === 'RUNNING' && this.rpm() > 600) this.note('rpmRestored', `Engine idling; tach reports ${this.rpm()} RPM`);
+      if(record) this.maybeVerifyNoEcm();
       return {connected:true, noEcm:true, dtc:false, rpm:this.rpm(), battery:this.battery(), fuel:this.fuel(), ready:this.verified};
     }
     if(!this.obd || !this.powered() || !this.connectors.pcm.connected){
@@ -419,24 +435,38 @@ export class Vehicle {
       this.runTime += dt;
       if(!this.canRun()){this.key = 'STALLED'; if(this.spec?.obd !== 'none') this.dtc = !this.sensorOK() || this.dtc; this.verified = false;}
       else if((this.scenario.codes || []).length && !this.faultsCleared()) this.dtc = true;
+      else this.maybeVerifyNoEcm();
+    }
+  }
+  maybeVerifyNoEcm(){
+    if(this.spec?.obd !== 'none' || this.verified) return;
+    if(this.key === 'RUNNING' && this.runTime >= 5000 && this.faultsCleared() && this.evidence.rpmRestored && !this.proofGaps().length){
+      this.verified = true;
+      this.note('verified', 'Engine running and the fault no longer reproduces.');
     }
   }
   act(target, tool){
     const off = this.key === 'KEY OFF';
     const conn = this.spec?.labels?.connector || 'C101';
-    if(target === 'hood'){if(tool !== 'hand') return 'Use your hand on the hood latch'; this.hood = !this.hood; return this.log(this.hood ? 'Hood raised' : 'Hood lowered');}
+    if(target === 'hood'){const bike = this.spec?.kind === 'motorcycle'; if(tool !== 'hand') return bike ? 'Use your hand on the seat latch' : 'Use your hand on the hood latch'; this.hood = !this.hood; return this.log(this.hood ? (bike ? 'Seat raised' : 'Hood raised') : (bike ? 'Seat lowered' : 'Hood lowered'));}
     if(target === 'ppe'){if(tool !== 'hand') return 'Use your hand to put the gloves and face shield on'; this.ppe = !this.ppe; if(!this.ppe) this.lockedOut = false; return this.log(this.ppe ? 'Class 0 gloves and face shield on' : 'HV PPE removed');}
     if(target === 'lockout'){if(!this.ppe) return 'Put HV gloves and a face shield on before the service plug'; if(!off) return 'Key OFF before pulling the service plug'; if(tool !== 'hand') return 'Pull the service plug by hand'; this.lockedOut = !this.lockedOut; return this.log(this.lockedOut ? 'Service plug pulled · HV locked out' : 'Service plug seated · HV live again');}
-    if(target === 'hvCable' || target === 'inverter' || target === 'hvPack'){if(!this.ppe) return 'Stop. Orange cable is high voltage. Put PPE on first.'; if(!this.lockedOut) return 'Stop. Pull the service plug and wait before touching HV parts.'; return this.log('HV area checked under lockout. The pack stays closed in this bay.');}
+    if(target === 'hvCable' || target === 'inverter' || target === 'hvPack'){
+      if(tool === 'hvTester') return this.readInsulation();
+      if(!this.ppe) return 'Stop. Orange cable is high voltage. Put PPE on first.';
+      if(!this.lockedOut) return 'Stop. Pull the service plug and wait before touching HV parts.';
+      return this.log('HV area checked under lockout. The pack stays closed in this bay.');
+    }
     if(target === 'injectorBank') return this.log('Do not crack a high-pressure fitting. Read the rail gauge and the FRP PID.');
     if(target === 'cdi') return this.log('CDI module. Confirm the kill switch and pickup before condemning it.');
     if(target === 'stator') return this.log('Stator cover. A dead charge circuit still lets a charged battery crank.');
-    if(target === 'intake'){if(tool === 'smoke'){this.note('smoke', 'Smoke machine: intake tract holds smoke. No external leak on this pass.'); return this.log('Smoke introduced at the intake.');} return this.log('Air intake. A shop smoke machine belongs on this opening.');}
-    if(target === 'obd'){if(tool !== 'scanner') return 'Select scan tool, then plug its cable into this port'; this.obd = !this.obd; return this.log(this.obd ? 'OBD-II cable seated' : 'OBD-II cable unplugged');}
+    if(target === 'intake'){if(tool === 'smoke'){if(!this.hood) return this.spec?.kind === 'motorcycle' ? 'Raise the seat first' : 'Open the hood first'; this.note('smoke', 'Smoke machine: intake tract holds smoke. No external leak on this pass.'); return this.log('Smoke introduced at the intake.');} return this.log('Air intake. A shop smoke machine belongs on this opening.');}
+    if(target === 'obd'){if(tool !== 'scanner' && tool !== 'scanPro') return 'Select scan tool, then plug its cable into this port'; const bike = this.spec?.kind === 'motorcycle'; this.obd = !this.obd; return this.log(this.obd ? (bike ? 'Tach lead seated' : 'OBD-II cable seated') : (bike ? 'Tach lead unplugged' : 'OBD-II cable unplugged'));}
     if(target === 'cover'){if(!this.hood) return 'Open hood first'; if(tool !== 'hand') return 'Lift the access cover by hand'; this.cover = !this.cover; return this.log(this.cover ? 'Access cover fitted' : 'Lower access area exposed');}
-    if(target === 'fuseCover'){if(tool !== 'hand') return 'Use your hand to release the cover'; this.fuseCover = !this.fuseCover; return this.log('Fuse box cover ' + (this.fuseCover ? 'closed' : 'opened'));}
+    if(target === 'fuseCover'){if(tool !== 'hand') return 'Use your hand to release the cover'; const bike = this.spec?.kind === 'motorcycle'; this.fuseCover = !this.fuseCover; return this.log(bike ? (this.fuseCover ? 'Seat panel closed' : 'Fuse and relay panel opened') : ('Fuse box cover ' + (this.fuseCover ? 'closed' : 'opened')));}
+    if(target === 'lift'){this.lifted = !this.lifted; this.note('lift', this.lifted ? 'Two-post lift raised. The underbody is in reach.' : 'Lift lowered.'); return this.log(this.evidence.lift);}
     if(['connector','pcmConnector','bolt','sensor','fuse','relay','battery','coilBody','plug','servicePart','wireRepair'].includes(target) && !off) return 'Turn ignition OFF before disconnecting or removing parts';
-    if(['connector','bolt','sensor'].includes(target) && (!this.hood || this.cover)) return 'Open the hood and remove the access cover first';
+    if(['connector','bolt','sensor'].includes(target) && (!this.hood || this.cover)) return this.spec?.kind === 'motorcycle' ? 'Lift the seat and remove the side cover first' : 'Open the hood and remove the access cover first';
     if(target === 'connector' || target === 'pcmConnector'){if(tool !== 'hand') return 'Use your hand to release the connector latch'; const c = this.connectors[target === 'connector' ? 'ckp' : 'pcm']; c.connected = !c.connected; this.verified = false; return this.log(`${c.id} ${c.connected ? 'reconnected' : 'disconnected'}`);}
     if(target === 'bolt'){
       if(tool !== 'socket8') return 'The retaining bolt needs an 8 mm socket';
@@ -503,6 +533,31 @@ export class Vehicle {
     if(target === 'plug'){if(!this.coilOut) return 'Lift cylinder 1 coil first'; if(tool !== 'socket16') return 'Use a 16 mm spark-plug socket'; this.plugOut = !this.plugOut; return this.log(this.plugOut ? 'Spark plug removed' : 'Spark plug installed');}
     return 'Select a tool and work on a terminal or fastener';
   }
+  shopTool(id, ctx = {}){
+    if(id === 'transducer' || id === 'railGauge'){
+      const value = this.spec?.fuelSystem === 'diesel' ? this.railPsi() : this.fuel();
+      const key = id === 'transducer' ? 'transducer' : 'railGauge';
+      const label = id === 'transducer' ? 'Pressure transducer' : (this.spec?.fuelLabel || 'Fuel pressure');
+      this.note(key, `${label}: ${Math.round(value ?? 0)} PSI`);
+      return this.evidence[key];
+    }
+    if(id === 'scopePro'){
+      if(!ctx.red || !ctx.black) return 'Attach the scope leads first';
+      const active = this.rotating() && this.powered() && (this.voltage(ctx.red) || 0) > 0.2;
+      const hz = active ? Math.round((this.rpm() || this.num('crankRpm', 200)) / 60 * 2) : 0;
+      this.note('scopeDetail', `Lab scope: ${active ? '5.0' : '0.0'} V peak, ${hz} Hz, ${this.key}`);
+      return this.evidence.scopeDetail;
+    }
+    if(id === 'scanPro'){
+      const rows = this.pids().map(row => `${row[0]} ${row[1]}`).join('; ');
+      this.note('scanDetail', `Enhanced scan: ${rows}`);
+      return this.evidence.scanDetail;
+    }
+    if(id === 'lift') return this.act('lift', 'hand');
+    if(id === 'hvTester') return this.readInsulation();
+    if(id === 'smoke') return this.act('intake', 'smoke');
+    return 'That shop tool is not on this bay';
+  }
   pressure(kind, attached){
     if(!attached) return null;
     if(kind === 'fuel'){
@@ -520,7 +575,7 @@ export class Vehicle {
   spark(attached, ground){
     const connected = attached && ['ground','gnd','bat-'].includes(ground);
     if(!connected) return null;
-    const active = this.rotating() && this.rpm() > 0 && !this.partDown('coil') && !this.partDown('killSwitch') && !this.partDown('pickup');
+    const active = this.rotating() && this.rpm() > 0 && !this.symptomNow('coil') && !this.symptomNow('killSwitch') && !this.symptomNow('pickup');
     if(this.rotating()) this.note('spark', active ? 'Spark pulses present during crank' : 'No spark during crank');
     return active;
   }
@@ -543,7 +598,7 @@ export class Vehicle {
     const codeOpen = this.spec?.obd !== 'none' && this.dtc;
     if(!this.verified || this.key !== 'RUNNING' || !this.canRun() || codeOpen){
       return this.spec?.obd === 'none'
-        ? 'Start the engine, confirm tach RPM, let it run 5 seconds, and open the tach page before closing.'
+        ? 'Start the engine, confirm tach RPM, and let it run 5 seconds before closing.'
         : 'Start engine, observe live RPM, clear DTCs, run 5 seconds and rescan before closing the order';
     }
     this.complete = true;

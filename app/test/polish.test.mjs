@@ -1,14 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Vehicle} from '../public/simulation.js';
+import {MEASURE_IDS, Vehicle} from '../public/simulation.js';
 import {drawScene} from '../public/scene.js';
-import {getScenario} from '../public/catalog.js';
+import {SCENARIOS, getScenario} from '../public/catalog.js';
 import {ENGINE_RECIPES, familyFor} from '../public/audio.js';
 import {expressionFor, portraitSvg, talk} from '../public/customers.js';
 import {bayPins} from '../public/bays.js';
 import {
   UPGRADES, blankPlay, normalizePlay, buyUpgrade, pinchZoom, packProgress, unpackProgress, comebackLine,
-  bankJob, spendable, localDateId, tutorialView, syncPlay, countedEvidence
+  bankJob, spendable, localDateId, tutorialView, syncPlay, countedEvidence, customerCard,
+  freshBoard, advanceBoard, abandonToBoard, offerFor
 } from '../public/game.js';
 
 test('each open bay is its own engine, and the truck stays a V6', () => {
@@ -227,6 +228,192 @@ test('shop wallet keeps job pay, and streaks ignore codes', () => {
   const streak = syncPlay(blankPlay(), {evidence: 3, measured: 0, penalties: 0, verified: false, hood: true, key: 'KEY ON', obd: true});
   assert.equal(streak.events.includes('good'), false);
   assert.equal(countedEvidence({measured: 2, evidence: 9}), 2);
+});
+
+test('every job repair, test point, and required proof is reachable in a rendered view', () => {
+  const proofMark = {
+    reference: 'data-pin="ref"',
+    ground: 'data-pin="gnd"',
+    signal: 'data-pin="sig"',
+    continuity: 'data-pin="pcm"',
+    fuel: 'data-part="fuelPort"',
+    spark: 'data-pin="coil"',
+    glow: 'data-pin="glow"',
+    map: 'data-pin="map"',
+    ect: 'data-pin="ect"',
+    interlock: 'data-pin="interlock"',
+    resolver: 'data-pin="resolver"',
+    pickup: 'data-pin="pickup"',
+    battery: 'data-pin="bat+"',
+    compression: 'data-part="plug"',
+    insulation: 'data-part="hvCable"',
+    refMissing: 'data-pin="ref"'
+  };
+  assert.equal(SCENARIOS.length >= 25, true);
+  for (const job of SCENARIOS) {
+    const vehicle = new Vehicle(null, job.id);
+    vehicle.act('hood', 'hand');
+    if (vehicle.cover) vehicle.act('cover', 'hand');
+    vehicle.fuseCover = false;
+    vehicle.coilOut = true;
+    const bay = drawScene('bay', vehicle);
+    const under = drawScene('under', vehicle);
+    const fuses = drawScene('fuses', vehicle);
+    const wiring = drawScene('wiring', vehicle);
+    const all = `${bay}${under}${fuses}${wiring}${drawScene('interior', vehicle)}`;
+    if (job.repair.procedure === 'sensor-bolt') {
+      assert.match(under, /data-part="sensor"/, job.id);
+      assert.match(under, /data-part="bolt"/, job.id);
+    } else if (job.repair.procedure === 'service-part') {
+      assert.match(all, new RegExp(`data-part="${job.repair.component}"`), job.id);
+    } else if (job.repair.procedure === 'fuse') assert.match(fuses, /data-part="fuse"/, job.id);
+    else if (job.repair.procedure === 'coil') assert.match(bay, /data-part="coilBody"/, job.id);
+    else if (job.repair.procedure === 'battery') assert.match(bay, /data-part="battery"/, job.id);
+    else if (job.repair.procedure === 'circuit') assert.match(wiring, /data-part="wireRepair"/, job.id);
+    else assert.fail(job.id);
+    for (const key of job.proof.test) {
+      if (['complaint', 'dtc', 'rpm'].includes(key)) continue;
+      const mark = proofMark[key].replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      assert.match(all, new RegExp(mark), `${job.id} ${key}`);
+    }
+  }
+  const cam = new Vehicle(null, 'f150-cmp-04');
+  cam.act('hood', 'hand');
+  assert.match(drawScene('bay', cam), /data-part="cmp"/);
+});
+
+test('a pulled service plug blocks READY, and skipping HV PPE is penalized', () => {
+  const prius = new Vehicle(null, 'prius-ect-05');
+  prius.components.ect.condition = 'healthy';
+  prius.act('ppe', 'hand');
+  prius.ignition('CRANKING');
+  prius.tick(2000);
+  assert.equal(prius.key, 'RUNNING');
+  assert.equal(prius.stateLabel(), 'READY');
+  prius.ignition('KEY OFF');
+  prius.act('lockout', 'hand');
+  prius.ignition('CRANKING');
+  prius.tick(2000);
+  assert.notEqual(prius.stateLabel(), 'READY');
+  assert.notEqual(prius.key, 'RUNNING');
+  const hv = new Vehicle(null, 'prius-isolation-06');
+  hv.act('hood', 'hand');
+  const before = hv.penalties;
+  assert.match(hv.act('isolation', 'hand'), /gloves/);
+  assert.ok(hv.penalties > before);
+  assert.equal(hv.components.isolation.installed, true);
+  hv.act('ppe', 'hand');
+  hv.act('lockout', 'hand');
+  assert.match(hv.shopTool('hvTester'), /0\.2 MΩ/);
+  hv.act('isolation', 'hand');
+  hv.act('isolation', 'replacement');
+  assert.equal(hv.components.isolation.condition, 'healthy');
+  assert.equal(hv.canRun(), false);
+  hv.act('lockout', 'hand');
+  assert.equal(hv.lockedOut, false);
+  hv.ignition('KEY ON');
+  assert.equal(hv.canRun(), true);
+  hv.ignition('CRANKING');
+  hv.tick(2000);
+  assert.equal(hv.stateLabel(), 'READY');
+});
+
+test('a correct carbureted repair does not demand a codes page or drop the streak', () => {
+  const bike = new Vehicle(null, 'dr650-carb-02');
+  bike.act('hood', 'hand');
+  bike.ignition('CRANKING');
+  bike.tick(300);
+  bike.spark(true, 'ground');
+  bike.pressure('fuel', true);
+  bike.release();
+  bike.ignition('KEY OFF');
+  const before = bike.penalties;
+  bike.act('servicePart', 'hand');
+  bike.act('servicePart', 'replacement');
+  assert.equal(bike.penalties, before);
+  bike.act('obd', 'scanner');
+  bike.ignition('KEY ON');
+  bike.ignition('CRANKING');
+  bike.tick(1800);
+  assert.equal(bike.key, 'RUNNING');
+  bike.scan('live');
+  bike.tick(5200);
+  assert.equal(bike.verified, true);
+  assert.equal(bike.sequence.includes('scan'), false);
+  const stepped = syncPlay(blankPlay(), {evidence: 4, measured: 2, penalties: bike.penalties, verified: false, hood: true, key: 'RUNNING', obd: true});
+  assert.equal(stepped.events.includes('wrong'), false);
+});
+
+test('each vehicle has an intermittent fault, and the board returns a missed job', () => {
+  for (const id of ['f150-cmp-04', 'civic-map-04', 'duramax-glow-01', 'prius-ect-05', 'dr650-kill-01']) {
+    assert.equal(getScenario(id).faults.some(fault => fault.condition === 'intermittent'), true, id);
+  }
+  const board = freshBoard(SCENARIOS, 0);
+  assert.ok(board.queue.length >= 3);
+  assert.ok(new Set(board.queue.map(card => card.tier)).size >= 1);
+  const later = advanceBoard(board, SCENARIOS, 45000);
+  assert.ok(later.queue.length > board.queue.length);
+  const tired = advanceBoard(board, SCENARIOS, 1000);
+  assert.ok(tired.queue[0].patience < board.queue[0].patience);
+  let play = abandonToBoard({...blankPlay(), wallet: 100, board}, getScenario('f150-ckp-01'));
+  assert.equal(play.wallet, 75);
+  assert.equal(play.board.queue[0].comeback, true);
+  assert.equal(play.board.queue[0].mood, 'angry');
+  assert.ok(play.board.queue[0].pay < offerFor(getScenario('f150-ckp-01')));
+});
+
+test('shop tools work on the vehicles they apply to and do not count as streak measurements', () => {
+  assert.equal(MEASURE_IDS.has('smoke'), false);
+  assert.equal(MEASURE_IDS.has('insulation'), false);
+  assert.equal(UPGRADES.some(item => item.id === 'scope'), false);
+  assert.ok(UPGRADES.some(item => item.id === 'hv-tester'));
+  const prius = new Vehicle(null, 'prius-12v-01');
+  prius.act('hood', 'hand');
+  assert.match(drawScene('bay', prius), /data-part="intake"/);
+  assert.match(prius.act('intake', 'smoke'), /Smoke/);
+  prius.ignition('KEY ON');
+  assert.match(prius.shopTool('transducer'), /PSI/);
+  assert.match(prius.shopTool('railGauge'), /PSI/);
+  assert.match(prius.shopTool('scanPro'), /Enhanced scan/);
+  assert.match(prius.shopTool('lift'), /lift/i);
+  const bike = new Vehicle(null, 'dr650-carb-02');
+  bike.act('hood', 'hand');
+  assert.match(bike.act('intake', 'smoke'), /Smoke/);
+  const shelf = drawScene('bay', bike);
+  const decoys = ['Kill switch', 'Pickup coil', 'Rings', 'Air filter', 'Clutch switch'].filter(name => shelf.includes(name));
+  assert.ok(decoys.length >= 4);
+  const stepped = syncPlay(blankPlay(), {evidence: 6, measured: 0, penalties: 0, verified: false, hood: true, key: 'KEY ON', obd: true});
+  assert.equal(stepped.events.includes('good'), false);
+});
+
+test('service views are per vehicle, and the bike does not use car names', () => {
+  const cabins = new Set();
+  const boxes = new Set();
+  const lowers = new Set();
+  for (const id of ['f150-ckp-01', 'civic-ckp-01', 'duramax-glow-01', 'prius-12v-01']) {
+    const vehicle = new Vehicle(null, id);
+    vehicle.act('hood', 'hand');
+    cabins.add((drawScene('interior', vehicle).match(/data-cabin="[^"]+"/) || [])[0]);
+    boxes.add((drawScene('fuses', vehicle).match(/data-fusebox="[^"]+"/) || [])[0]);
+    lowers.add((drawScene('under', vehicle).match(/data-under="[^"]+"/) || [])[0]);
+  }
+  assert.equal(cabins.size, 4);
+  assert.equal(boxes.size, 4);
+  assert.equal(lowers.size, 4);
+  const bike = new Vehicle(null, 'dr650-kill-01');
+  bike.act('hood', 'hand');
+  const panel = drawScene('fuses', bike);
+  assert.match(panel, /data-panel="motorcycle"/);
+  assert.match(panel, /UNDER THE SEAT/);
+  assert.equal(panel.includes('RELEASE COVER'), false);
+  assert.match(bike.act('hood', 'hand'), /Seat lowered/);
+  bike.act('hood', 'hand');
+  bike.act('obd', 'scanner');
+  assert.match(bike.history.at(-1), /Tach lead seated/);
+  const card = customerCard(getScenario('f150-cmp-04'));
+  assert.equal(card.lines.join(' ').toLowerCase().includes('sensor or the circuit'), false);
+  const rich = talk(getScenario('prius-ect-05'), ['crank']);
+  assert.equal(/Sometimes it turns/i.test(rich.lines.join(' ')), false);
 });
 
 test('engine recipes differ by family and stay synthetic descriptions', () => {

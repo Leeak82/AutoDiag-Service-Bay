@@ -23,7 +23,7 @@ const STAGES = [
   {
     id: 'verify',
     title: 'Verify',
-    detail: 'Prove the fix with running data and a clean rescan.',
+    detail: 'Prove the fix with the running engine. OBD cars need a clean rescan. The carbureted bike needs a steady tach.',
     action: () => {
       document.querySelector('[data-tool="scanner"]')?.click();
       document.querySelector('[data-view="interior"]')?.click();

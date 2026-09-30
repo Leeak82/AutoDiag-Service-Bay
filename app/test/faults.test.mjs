@@ -54,8 +54,14 @@ function repair(v) {
     if (!v.connectors.ckp.connected) v.act('connector', 'hand');
     if (!v.connectors.pcm.connected) v.act('pcmConnector', 'hand');
   } else if (procedure === 'service-part') {
+    if (v.repair.component === 'isolation') {
+      v.ignition('KEY OFF');
+      if (!v.ppe) v.act('ppe', 'hand');
+      if (!v.lockedOut) v.act('lockout', 'hand');
+    }
     v.act('servicePart', 'hand');
     v.act('servicePart', 'replacement');
+    if (v.lockedOut) v.act('lockout', 'hand');
   } else if (procedure === 'fuse') {
     if (v.fuseCover) v.act('fuseCover', 'hand');
     v.act('fuse', 'hand');
@@ -93,6 +99,13 @@ function gatherProof(v) {
     if (need.has('spark')) v.spark(true, 'ground');
     if (need.has('signal')) v.waveform('sig', 'ground');
     v.release();
+  }
+  if (need.has('insulation')) {
+    v.ignition('KEY OFF');
+    if (!v.ppe) v.act('ppe', 'hand');
+    if (!v.lockedOut) v.act('lockout', 'hand');
+    v.act('hvCable', 'hvTester');
+    if (v.lockedOut) v.act('lockout', 'hand');
   }
   if (need.has('continuity')) {
     v.ignition('KEY OFF');

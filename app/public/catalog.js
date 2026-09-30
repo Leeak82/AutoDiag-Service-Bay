@@ -47,7 +47,7 @@ export const VEHICLES = [
     systems: [
       {name: '12V power', detail: 'Battery, F27, grounds'},
       {name: 'Fuel', detail: 'Pump, relay, filter'},
-      {name: 'Sensors', detail: 'CKP, CMP, ECT'},
+      {name: 'Sensors', detail: 'Crank speed, cam sync, coolant'},
       {name: 'Ignition', detail: 'Coil and plug'}
     ],
     components: [['fuelFilter', 'fuel-filter'], ['groundStrap', 'ground']],
@@ -76,7 +76,7 @@ export const VEHICLES = [
     systems: [
       {name: '12V power', detail: 'Battery and PCM fuse'},
       {name: 'Fuel', detail: 'In-tank pump and filter'},
-      {name: 'Air metering', detail: 'MAP sensor'},
+      {name: 'Air metering', detail: 'Intake pressure'},
       {name: 'Ignition', detail: 'Coil-on-plug'}
     ],
     components: [['fuelFilter', 'fuel-filter'], ['map', 'map-sensor'], ['ect', 'temp-sensor']],
@@ -116,7 +116,7 @@ export const VEHICLES = [
       {name: 'Glow', detail: 'Relay and plug supply'},
       {name: 'Fuel', detail: 'Lift pump and rail sensor'},
       {name: 'Mechanical', detail: 'Cylinder compression'},
-      {name: 'Sensors', detail: 'CKP and rail pressure'}
+      {name: 'Sensors', detail: 'Crank speed and fuel pressure'}
     ],
     components: [['glowRelay', 'glow-relay'], ['frp', 'rail-sensor'], ['rings', 'rings'], ['fuelFilter', 'fuel-filter']],
     labels: {
@@ -152,14 +152,14 @@ export const VEHICLES = [
     compression: 175, compressionLow: 80, compressionMin: 120,
     refV: 5.0, groundDrop: 0.02, badGround: 1.3, ectC: 88, mapKpa: 32,
     stateLabels: {RUNNING: 'READY'},
-    blurb: 'Hybrid sedan. A healthy 12V battery wakes the car. READY is refused if the interlock, resolver, or gas engine cannot join in.',
+    blurb: 'Hybrid sedan. A healthy 12V battery wakes the car. READY waits on the 12V wake-up, the motor position signal, and the gas engine.',
     systems: [
-      {name: '12V aux', detail: 'Auxiliary battery'},
-      {name: 'HV interlock', detail: '12V sense only — not a service procedure for orange cables'},
-      {name: 'Motor generator', detail: 'Resolver'},
-      {name: 'ICE', detail: 'Compression and ECT'}
+      {name: '12V aux', detail: 'Auxiliary battery in the trunk'},
+      {name: 'High voltage', detail: 'Orange cables stay closed until gloves and the service plug are on'},
+      {name: 'Motor position', detail: 'Signal the car needs before it will READY'},
+      {name: 'Gas engine', detail: 'Compression and coolant'}
     ],
-    components: [['interlock', 'interlock'], ['resolver', 'resolver'], ['ect', 'temp-sensor'], ['rings', 'rings']],
+    components: [['interlock', 'interlock'], ['resolver', 'resolver'], ['ect', 'temp-sensor'], ['rings', 'rings'], ['isolation', 'isolation']],
     labels: {
       ...F150_LABELS,
       connector: 'C16',
@@ -190,12 +190,12 @@ export const VEHICLES = [
     refV: 5.0, groundDrop: 0.04, badGround: 1.2, ectC: 80,
     blurb: 'Carbureted single. No ECM and no DTCs — spark, fuel, compression, and the kill circuit are the whole diagnosis.',
     systems: [
-      {name: 'Ignition', detail: 'Pickup, CDI, kill switch'},
-      {name: 'Fuel', detail: 'Carburetor'},
+      {name: 'Ignition', detail: 'Spark circuit under the tank'},
+      {name: 'Fuel', detail: 'Carburetor bowl'},
       {name: 'Mechanical', detail: 'Compression'},
-      {name: '12V', detail: 'Battery and main fuse'}
+      {name: '12V', detail: 'Battery and the fuse panel under the seat'}
     ],
-    components: [['pickup', 'pickup'], ['killSwitch', 'kill-switch'], ['carb', 'carburetor'], ['rings', 'rings']],
+    components: [['pickup', 'pickup'], ['killSwitch', 'kill-switch'], ['carb', 'carburetor'], ['rings', 'rings'], ['airFilter', 'air-filter'], ['clutchSwitch', 'clutch-switch']],
     labels: {
       hood: 'LIFT SEAT',
       hoodOpen: 'SEAT RAISED',
@@ -276,7 +276,8 @@ export const SCENARIOS = [
     title: 'RPM present, still no start',
     customer: 'D. Okonkwo', mileage: 87330, difficulty: 'Technician',
     complaint: 'Truck cranks and the tach flickers, but it never fires. The light came on during the last stall.',
-    faults: [{component: 'cmp', condition: 'failed'}],
+    comeback: true,
+    faults: [{component: 'cmp', condition: 'intermittent'}],
     codes: [{code: 'P0340', description: 'Camshaft position sensor circuit'}],
     freeze: {dtc: 'P0340', rpm: '210 RPM', coolant: '70 °C', note: 'Cranking snapshot. Crank speed was present.'},
     repair: {procedure: 'service-part', component: 'cmp', part: 'CMP sensor'},
@@ -362,7 +363,8 @@ export const SCENARIOS = [
     title: 'Cold diesel, long crank',
     customer: 'H. Bauer', mileage: 186200, difficulty: 'Technician',
     complaint: 'Diesel truck cranks a long time when cold and will not start this morning. It ran fine yesterday afternoon once warm.',
-    faults: [{component: 'glowRelay', condition: 'failed'}],
+    comeback: true,
+    faults: [{component: 'glowRelay', condition: 'intermittent'}],
     codes: [{code: 'P0380', description: 'Glow plug circuit'}],
     freeze: {dtc: 'P0380', rpm: '170 RPM', coolant: '5 °C', note: 'Cold-start snapshot.'},
     diagramPins: ['glow'],
@@ -468,7 +470,8 @@ export const SCENARIOS = [
     title: 'READY, but it runs rich',
     customer: 'A. Berg', mileage: 102215, difficulty: 'Technician',
     complaint: 'Car will READY and drive, but fuel trims are high and the light is on. Cold starts smell rich even in summer.',
-    faults: [{component: 'ect', condition: 'failed'}],
+    comeback: true,
+    faults: [{component: 'ect', condition: 'intermittent'}],
     codes: [{code: 'P0118', description: 'Engine coolant temperature circuit high'}],
     freeze: {dtc: 'P0118', rpm: '980 RPM', coolant: '-40 °C', note: 'Coolant reported frozen while the engine was hot.'},
     diagramPins: ['ect'],
@@ -476,13 +479,26 @@ export const SCENARIOS = [
     proof: {confirm: ['complaint'], test: ['complaint', 'dtc', 'ect']},
     cause: 'The coolant sensor was open and reported a frozen engine. The car could still READY, but fuel control stayed in a cold-start strategy.'
   }),
+  job({
+    id: 'prius-isolation-06', vehicleId: 'prius', category: 'electrical', minLevel: 4, xp: 190,
+    title: 'READY refused after standing water',
+    customer: 'W. Okada', mileage: 121440, difficulty: 'Lead',
+    complaint: 'Hybrid will not go to READY after sitting in standing water. The warning lamp is on. The customer did not open any orange parts.',
+    faults: [{component: 'isolation', condition: 'failed'}],
+    codes: [{code: 'P0AA6', description: 'Hybrid battery voltage system isolation'}],
+    freeze: {dtc: 'P0AA6', rpm: '0 RPM', coolant: '40 °C', note: 'Isolation dropped after the car sat in water.'},
+    repair: {procedure: 'service-part', component: 'isolation', part: 'HV insulation service'},
+    proof: {confirm: ['complaint'], test: ['complaint', 'dtc', 'insulation']},
+    cause: 'The HV insulation had fallen below the service limit. The reading only appears with the insulation tester, gloves on, and the service plug pulled. The 12V jobs on this car do not use that gate.'
+  }),
 
   job({
     id: 'dr650-kill-01', vehicleId: 'dr650', category: 'electrical', minLevel: 2, xp: 120,
     title: 'Bike cranks, no spark',
     customer: 'T. Rivera', mileage: 18420, difficulty: 'Apprentice',
     complaint: 'Motorcycle cranks on the button and will not fire. The rider dropped it on the right side last weekend.',
-    faults: [{component: 'killSwitch', condition: 'failed'}],
+    comeback: true,
+    faults: [{component: 'killSwitch', condition: 'intermittent'}],
     repair: {procedure: 'service-part', component: 'killSwitch', part: 'Kill switch'},
     proof: {confirm: ['complaint'], test: ['complaint', 'spark']},
     cause: 'The kill switch was shorting the ignition to ground. The pickup still produced a tach signal, and there was no spark at the plug.'
@@ -536,7 +552,8 @@ export const SCENARIO_MAP = Object.fromEntries(SCENARIOS.map(s => [s.id, s]));
 export const COMPONENT_ROLES = [
   'battery', 'fuse', 'fuel-relay', 'rpm-sensor', 'cam-sensor', 'ignition-coil', 'spark-plug', 'pcm',
   'fuel-filter', 'ground', 'map-sensor', 'temp-sensor', 'glow-relay', 'rings', 'rail-sensor',
-  'interlock', 'resolver', 'kill-switch', 'carburetor', 'pickup', 'fuel-pump'
+  'interlock', 'resolver', 'kill-switch', 'carburetor', 'pickup', 'fuel-pump',
+  'isolation', 'air-filter', 'clutch-switch'
 ];
 
 export function getVehicle(id) {

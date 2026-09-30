@@ -213,6 +213,11 @@ export const VEHICLES = [
       access: 'SIDE COVER',
       accessOpen: 'SIDE COVER OFF',
       schematic: 'MAGNETO IGNITION / TRAINING SCHEMATIC'
+    },
+    pinLabels: {
+      ground: 'Frame ground',
+      coil: 'Plug cap backprobe',
+      pickup: 'Pickup coil'
     }
   }
 ];

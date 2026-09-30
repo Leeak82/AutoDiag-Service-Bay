@@ -209,7 +209,7 @@ if(keyDial){
   let dial=null;
   const dialLabel=()=>{keyDial.textContent=v.key==='CRANKING'?'START':v.key==='KEY OFF'?'OFF':'ON';};
   keyDial.addEventListener('pointerdown',e=>{dial={x:e.clientX,cranked:false};keyDial.setPointerCapture(e.pointerId);});
-  keyDial.addEventListener('pointermove',e=>{if(!dial)return;const dx=e.clientX-dial.x;if(dx>54&&v.key!=='CRANKING'&&v.key!=='RUNNING'){dial.cranked=true;toast(v.ignition('CRANKING'));playCue('starter');draw();}else dialLabel();});
+  keyDial.addEventListener('pointermove',e=>{if(!dial)return;const dx=e.clientX-dial.x;if(dx>54&&v.key!=='CRANKING'&&v.key!=='RUNNING'){dial.cranked=true;toast(v.ignition('CRANKING'));playCue('starter');dialLabel();draw();}else if(!dial.cranked)dialLabel();});
   keyDial.addEventListener('pointerup',e=>{if(!dial)return;const dx=e.clientX-dial.x;const cranked=dial.cranked;dial=null;if(cranked||v.key==='CRANKING'){v.release();toast('Key sprang back to ON');}else if(dx>18)toast(v.ignition('KEY ON'));else if(dx<-18)toast(v.ignition('KEY OFF'));playCue('click');dialLabel();draw();save();});
   dialLabel();
 }

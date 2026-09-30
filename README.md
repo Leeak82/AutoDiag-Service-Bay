@@ -2,9 +2,9 @@
 
 **Live app:** https://auto-diag-service-bay.onrender.com  
 **Repository:** https://github.com/Leeak82/AutoDiag-Service-Bay  
-**Validated checkpoint:** 11/11 Node integration/simulation tests passing; saved desktop and 390×844 touch acceptance runs passing.
+**Validated checkpoint:** Node tests cover the vehicle catalog, fault measurements, scoring, progression, and the original F-150 bay. Desktop and 390×844 touch acceptance runs cover the live service bay.
 
-An original hands-on automotive diagnostic simulator centered on an interactive vehicle. The first work order is a 2014 Ford F-150 3.5L that cranks but will not start. Diagnose it through connected instruments, physically carry out a repair, and verify the result.
+An original hands-on automotive diagnostic trainer. The bay still opens on a 2014 Ford F-150 3.5L that cranks but will not start. Garage adds more vehicles — a gas sedan, a diesel pickup, a hybrid, and a carbureted motorcycle — each with its own specs and fault library. Diagnose through connected instruments, carry out a repair, and verify the result. Self-study unlocks vehicles and jobs with workshop XP. Instructor mode opens the whole library.
 
 The earlier `/root/pinokio/api/Auto_Diag` contained specifications but no executable application. This implementation retains that scenario and its evidence, diagnostic-quality scoring, ordered repair, and verification requirements. It uses original SVG vehicle/tool artwork and dependency-free browser/Node code.
 
@@ -62,21 +62,144 @@ The browser simulator is dependency-free at runtime apart from Node 18+ and can 
 
 Zoom with + / − and drag empty scene space to pan. Tool tray collapses. Service information and evidence live in drawers. The browser saves progress automatically. Export the service record from Field notes.
 
+## Career garage
+
+**Garage** in the header is the progression layer. It tracks workshop XP, a shop title, and which vehicles and jobs are open.
+
+- **Self-study** starts at level 1 (Lot Porter). The F-150 and Civic are available immediately. The DR650 and the diesel pickup open at level 2. The Prius opens at level 3. Harder jobs on a vehicle wait for a higher level. The first verified pass of a job awards that job’s XP once. Later attempts keep the best score and still show up in result history.
+- **Instructor** unlocks every vehicle and job for assignment or practice. Results are still recorded. XP is still awarded only the first time a job is verified.
+- Progress for the open bay is stored in this browser under `autodiag-v1`. Career XP and history are stored separately under `autodiag-career-v1`, so a fresh practice session does not wipe the garage.
+
+The XP curve (150, then +100 each level) and the idea of unlocking vehicles and jobs come from the user’s GearShift Garage project in the [Leeak82 profile repo](https://github.com/Leeak82/Leeak82). This app does not use that project’s windowed desktop, scripted step list, login, or novelty job. [MechanicSim](https://github.com/Leeak82/MechanicSim) is private and was not readable from this environment (`repository not found`), so nothing was copied from it. The bay’s existing tools, evidence, and repair choreography stayed the diagnostic system.
+
+## Add a vehicle
+
+New vehicles are data in `app/public/catalog.js`. Add one object to `VEHICLES`. You do not need a new class if the vehicle can be described with the component ids and repair procedures already in the bay.
+
+```js
+{
+  id: 'example',
+  name: '2012 Example Sedan',
+  badge: 'EXAMPLE · 2.0L',
+  platform: 'gas-sedan', // gas-sedan, gas-truck, diesel-pickup, hybrid, motorcycle
+  engine: '2.0L I4',
+  kind: 'car',           // car, truck, motorcycle
+  theme: 'silver',       // blue, silver, green, teal, orange
+  obd: 'obd2',           // obd2, or none for a carbureted bike
+  fuelSystem: 'gas',     // gas, diesel, carburetor
+  rpmSource: 'ckp',      // ckp, or pickup
+  requiresPcm: true,
+  minLevel: 1,
+  restV: 12.6, crankV: 10.5, runV: 14.1,
+  idleRpm: 700, crankRpm: 200,
+  fuelPsi: 50, fuelPsiLow: 15, fuelMin: 35,
+  fuelLabel: 'Fuel rail pressure',
+  compression: 170, compressionLow: 90, compressionMin: 120,
+  refV: 5.0, groundDrop: 0.04, badGround: 1.4,
+  blurb: 'One sentence a student reads on the garage card.',
+  systems: [{name: 'Fuel', detail: 'Pump, filter'}],
+  components: [['fuelFilter', 'fuel-filter']],
+  labels: {connector: 'C20', fuseName: 'ECM fuse'}
+}
+```
+
+Every vehicle already includes battery, fuse, relay, CKP, CMP, coil, plug, and PCM. `components` adds only the extra parts that scenarios will fault. Use these ids — each one already changes measurements and starting:
+
+| Id | What a fault does |
+| --- | --- |
+| `ckp` | Scanner RPM stays 0 while cranking. Repair with `sensor-bolt`. |
+| `cmp` | RPM is real, but the engine will not start. |
+| `fuse` | No module power, no 5V reference, no scan communication. |
+| `fuelFilter` | Rail or lift pressure falls to `fuelPsiLow`. |
+| `groundStrap` | Sensor ground drop rises to `badGround` and the crank signal fails. |
+| `coil` | No spark. Repair with procedure `coil`. |
+| `map` | MAP voltage/kPa sticks high. The engine can still run. |
+| `ect` | ECT reports −40 °C and about 4.85 V. The engine can still run. |
+| `glowRelay` | Glow supply stays 0 V on a cold key-on. |
+| `frp` | Lift-pump pressure can still be normal while injection is inhibited. |
+| `rings` | Compression uses `compressionLow` and the engine will not start. |
+| `battery` | Resting and cranking voltage use `weakRest` / `weakCrank`. |
+| `interlock` | 12V interlock sense stays 0 V. Hybrid will not reach READY. |
+| `resolver` | Resolver signal stays 0 V. Hybrid will not reach READY. |
+| `killSwitch` | Tach can still move. Spark is dead. |
+| `carb` | Bowl feed drops to 0. |
+| `pickup` | Tach and spark both go away. |
+
+`labels` only replaces on-screen names (hood latch, connector, fuse, coil, schematic title). `pinLabels` replaces meter captions. `diagramPins` on a scenario (`glow`, `map`, `ect`, `interlock`, `resolver`, `pickup`) adds that test point to the wiring view. `stateLabels` can rename `RUNNING` — the Prius shows READY.
+
+Set `kind` to `motorcycle` for the side-view bay. Carbureted bikes use `obd: 'none'`, `fuelSystem: 'carburetor'`, and `rpmSource: 'pickup'`.
+
+## Add a scenario
+
+Add one object to `SCENARIOS` in the same file. Point `vehicleId` at the vehicle. Do not put the failed part in the title or the complaint; `cause` is shown only after the job is closed.
+
+```js
+{
+  id: 'example-filter-01',
+  vehicleId: 'example',
+  category: 'mechanical', // electrical, mechanical, or sensor
+  minLevel: 1,
+  xp: 140,
+  title: 'Cranks, no start, no codes',
+  customer: 'A. Student',
+  mileage: 80000,
+  difficulty: 'Technician',
+  complaint: 'What the customer says, with no answer in it.',
+  faults: [{component: 'fuelFilter', condition: 'failed'}],
+  codes: [], // or [{code: 'P0087', description: 'Fuel rail pressure too low'}]
+  repair: {procedure: 'service-part', component: 'fuelFilter', part: 'Fuel filter'},
+  proof: {confirm: ['complaint'], test: ['complaint', 'fuel', 'rpm']},
+  cause: 'Shown in field notes only after a verified repair.'
+}
+```
+
+`faults` entries are either `{component, condition}` or `{circuit, condition}`. Conditions are the same set the meter already understands: `healthy`, `failed`, `open circuit`, `short to ground`, `short to power`, `high resistance`, `intermittent`, `disconnected`.
+
+`repair.procedure` is one of:
+
+- `sensor-bolt` — connector, 8 mm bolt, three turns, parts tray. Use it for `ckp`.
+- `service-part` — hood open, remove by hand, install from the parts tray.
+- `fuse` — fuse box, pull the failed fuse, install a replacement.
+- `coil` — lift the coil, install the replacement.
+- `battery` — 10 mm wrench on the negative clamp, then the replacement battery.
+- `circuit` — wiring view, install the repair jumper. Use a `circuit` fault, not a component.
+
+`proof.test` lists evidence ids the workflow rail expects before it will leave the test step. The bay records those ids when the student actually measures:
+
+| Evidence id | Recorded when |
+| --- | --- |
+| `complaint` | They crank and the starter turns the engine |
+| `dtc` | A stored code is on the scanner |
+| `rpm` | Live RPM/tach while cranking |
+| `reference`, `refMissing` | 5V reference present, or missing |
+| `ground` | Sensor ground drop |
+| `signal`, `continuity` | CKP AC signal, or the isolated signal wire |
+| `fuel` | Fuel gauge with the key on |
+| `spark` | Spark tester while cranking |
+| `compression` | Compression gauge reaches the cylinder’s result |
+| `glow`, `map`, `ect`, `interlock`, `resolver`, `pickup` | DC volts on that pin |
+| `battery` | Battery voltage |
+
+Scoring pays a bonus when confirm → scan → measure → repair happens in that order. Replacing a part before the scan, before a measurement, or when it is the wrong part adds deductions. The meter’s current-input fuse still adds a deduction if the leads are placed across a voltage.
+
+After adding a vehicle or scenario, run `npm test` from `app/`. The catalog tests require every vehicle to have at least five scenarios and at least one electrical, one mechanical, and one sensor job.
+
 ## Model and boundaries
 
 `app/public/simulation.js` implements Vehicle → Systems → Components → Connectors → Pins → Circuits. Scenarios inject faults; tools query the same model that determines starting, stalling, RPM, power and pressure. Conditions include healthy, failed, open circuit, short to ground, short to power, high resistance, intermittent and disconnected. Ignition states are KEY OFF, KEY ON, CRANKING, RUNNING and STALLED.
 
-The core path includes battery voltage, P0335, cranking RPM, fuel pressure, reference voltage, ground drop, missing CKP waveform, isolated signal-wire resistance, ordered replacement, running RPM and a post-clear rescan. Evidence is earned by performed observations. Untested replacement parts and incorrect meter current connections reduce diagnostic-quality scoring. A closed job awards workshop XP and a technician rating for that attempt.
+The original F-150 crankshaft-sensor job still covers battery voltage, P0335, cranking RPM, fuel pressure, reference voltage, ground drop, a missing CKP waveform, isolated signal-wire resistance, ordered replacement, running RPM, and a post-clear rescan. Other jobs reuse that measurement model with their own specs and faults. Evidence is earned by performed observations. Untested replacement parts and incorrect meter current connections reduce diagnostic-quality scoring. A closed job awards workshop XP into the career garage.
 
-This is a simplified educational model using the user-provided nominal values and three-terminal CKP circuit. Geometry, terminal IDs, fastener sizes and access procedures are original training abstractions, **not Ford OEM service information**. Only the first scenario is implemented. Scope traces model pulse timing/amplitude rather than a full electromagnetic solver. Progression is per completed practice attempt, not a multi-scenario career.
+This is a simplified educational model. Geometry, terminal IDs, fastener sizes, and access procedures are original training abstractions, **not OEM service information**. Scope traces model pulse timing and amplitude rather than a full electromagnetic solver. New vehicles that reuse the component ids and repair procedures above are data. A new physical behavior still needs a small change in `simulation.js`.
 
 ## Programmatic API
 
 The HTTP API is stateless. Browser sessions use their own model; API calls do not change an open player's vehicle.
 
 - `GET /api/health` reports readiness.
-- `GET /api/scenario` returns the public work order without the injected fault.
-- `POST /api/replay` runs an ordered action list through a fresh copy of the same simulator.
+- `GET /api/vehicles` returns the public catalog: vehicles, jobs, and unlock levels, without faults or causes.
+- `GET /api/scenario` returns the default F-150 work order without the injected fault. `GET /api/scenario?id=<scenario id>` returns that job the same way.
+- `POST /api/replay` runs an ordered action list through a fresh copy of the simulator. Include `scenarioId` to replay a job other than the default.
 
 Hosted API base:
 

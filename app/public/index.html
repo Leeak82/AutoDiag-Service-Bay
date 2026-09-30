@@ -1,9 +1,9 @@
 <!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111a1d"><title>AutoDiag · Service Bay</title><link rel="stylesheet" href="/style.css"></head><body>
-<header><a class="brand" href="/" aria-label="AutoDiag home"><span class="brand-mark">A<span>╱</span></span><strong>AUTO<span>DIAG</span></strong><small>VIRTUAL WORKSHOP</small></a><div class="bay-id"><i></i> BAY 01 <span> / </span> F-150 · 3.5L</div><button id="orderButton" class="quiet">Work order <span>↗</span></button></header>
+<header><a class="brand" href="/" aria-label="AutoDiag home"><span class="brand-mark">A<span>╱</span></span><strong>AUTO<span>DIAG</span></strong><small>VIRTUAL WORKSHOP</small></a><div class="bay-id"><i></i> BAY 01 <span> / </span> <b id="bayName">F-150 · 3.5L</b></div><button id="garageButton" class="quiet">Garage</button><button id="orderButton" class="quiet">Work order <span>↗</span></button></header>
 <main><nav class="views" aria-label="Vehicle views"><button data-view="bay" class="active">Engine bay</button><button data-view="interior">Cabin / OBD</button><button data-view="under">Lower engine</button><button data-view="fuses">Fuse box</button><button data-view="wiring">Wiring</button><button id="notesButton" class="notes">Field notes <span id="noteCount">0</span></button></nav>
 <section id="workflowRail" class="workflow-rail" aria-label="Diagnostic workflow">
   <div class="workflow-summary">
-    <div><span class="eyebrow">DIAGNOSTIC FLOW</span><strong>Cranks normally · won’t start</strong></div>
+    <div><span class="eyebrow">DIAGNOSTIC FLOW</span><strong data-workflow-title>Cranks normally · won’t start</strong></div>
     <span data-workflow-progress>0/4 complete</span>
   </div>
   <div class="workflow-steps">
@@ -22,4 +22,4 @@
 </section>
 <section class="control-bar"><div class="ignition"><span class="eyebrow">IGNITION</span><button id="keyOff" class="active">OFF</button><button id="keyOn">ON</button><button id="crank" title="Hold to crank; release to stop starter">↻ <b>CRANK</b></button></div><button id="toolToggle">Tools <span>⌃</span></button><button id="helpButton" class="quiet">How to work</button></section>
 <section id="toolTray" class="tool-tray" aria-label="Tool and parts tray"></section>
-</main><div id="toast" role="status" aria-live="polite"></div><dialog id="drawer"><button id="closeDrawer" aria-label="Close drawer" class="close">×</button><div id="drawerContent"></div></dialog><script type="module" src="/ui.js"></script><script type="module" src="/workflow.js"></script></body></html>
+</main><div id="garage" hidden></div><div id="toast" role="status" aria-live="polite"></div><dialog id="drawer"><button id="closeDrawer" aria-label="Close drawer" class="close">×</button><div id="drawerContent"></div></dialog><script type="module" src="/ui.js"></script><script type="module" src="/workflow.js"></script></body></html>

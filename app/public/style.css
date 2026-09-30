@@ -38,6 +38,48 @@
   .workflow-rail>[data-workflow-focus]{font-size:9px;margin-top:5px}
 }
 
+#garage[hidden]{display:none}
+#garage:not([hidden]){position:fixed;inset:0;z-index:40;overflow:auto;background:#0c1418f2;color:var(--text)}
+.garage-panel{max-width:1180px;margin:0 auto;padding:28px 22px 48px}
+.garage-head{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(180px,.7fr) auto;gap:18px;align-items:end;margin-bottom:18px}
+.garage-head h2{margin:6px 0 8px;font-size:32px;font-weight:500;letter-spacing:-.6px}
+.garage-head p{margin:0;color:#b7c6c8;font-size:14px;line-height:1.5;max-width:46ch}
+.career-card{background:#172328;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.career-card b{display:block;font-size:14px}
+.career-card span{display:block;margin:4px 0 8px;color:var(--muted);font:11px var(--mono)}
+.xp-track{height:8px;border-radius:99px;background:#0d171b;overflow:hidden}
+.xp-track i{display:block;height:100%;background:linear-gradient(90deg,#8fb56a,var(--mint))}
+.mode-toggle{display:flex;gap:6px}
+.mode-toggle button{min-height:38px}
+.vehicle-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.vehicle-card{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;min-height:168px;padding:12px;background:#18262b;border-color:#314248}
+.vehicle-card strong{font-size:14px;letter-spacing:-.2px}
+.vehicle-card small{color:var(--muted);font:11px var(--mono)}
+.vehicle-card em{font-style:normal;color:#c5d2d4;font-size:12px;line-height:1.4}
+.vehicle-card.selected{border-color:#9dca78;background:#243229}
+.vehicle-card.locked{opacity:.72}
+.platform{font:9px var(--mono);letter-spacing:.8px;text-transform:uppercase;color:var(--orange)}
+.job-column,.history-column{margin-top:18px}
+.job-column h3,.history-column h3{margin:0 0 6px;font-weight:560}
+.system-list{margin:8px 0 12px;padding-left:18px;color:#c5d0d2}
+.system-list li{margin:4px 0}
+.job-list{display:grid;gap:8px}
+.job-list article{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:10px;background:#152126}
+.job-list article p{margin:4px 0;color:#d5e0e2;font-size:13px;line-height:1.45}
+.job-list article small{color:var(--muted);font:10px var(--mono)}
+.job-list article.locked{opacity:.7}
+.history-column{display:grid;gap:8px}
+.history-row{display:grid;grid-template-columns:48px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #2a3c42}
+.history-row b{font:16px var(--mono);color:var(--mint)}
+.history-row small{color:var(--muted);font:10px var(--mono);text-transform:uppercase}
+#closeGarage{justify-self:start;margin-top:8px}
+@media(max-width:800px){
+  .garage-head,.vehicle-grid{grid-template-columns:1fr}
+  .garage-head h2{font-size:26px}
+  .job-list article{flex-direction:column;align-items:stretch}
+  .mode-toggle button{flex:1}
+}
+
 @media(min-width:801px) and (max-height:850px){
   main{min-height:0}
   .workspace{min-height:300px}

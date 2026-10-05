@@ -252,3 +252,7 @@ body.webgl #scene text{opacity:0;pointer-events:none}
 body.webgl #scene .outline{fill:rgba(0,0,0,.02);stroke:rgba(255,255,255,.04)}
 body.webgl.orbiting #scene{opacity:0;pointer-events:none}
 body.webgl.orbiting #bay3d{pointer-events:auto;z-index:2}
+/* 3D vehicle stage owns taps for views it fully models */
+body.stage3d #scene{opacity:0;pointer-events:none}
+body.stage3d #bay3d{pointer-events:auto;z-index:1}
+body.stage3d .scene-controls{z-index:3}

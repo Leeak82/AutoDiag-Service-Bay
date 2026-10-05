@@ -263,11 +263,33 @@ body.stage3d .scene-controls{z-index:3}
   #zoomIn, #zoomOut, #homeView, #orbitToggle, #qualityToggle, #labelButton { width: 44px !important; height: 44px !important; }
   input[type=range] { min-height: 44px; }
 }
+
+/* Phone polish: compact flow/stats, tall stage, reachable stage controls */
 @media (max-width: 800px) {
-  #instrument { max-height: 184px !important; }
-  #playHud input[type=range] { min-height: 32px; }
+  .workflow-rail { padding: 4px 8px 2px !important; }
+  .workflow-summary { margin: 0 !important; }
+  .workflow-summary .eyebrow, .workflow-rail > [data-workflow-focus], #tutorial p, #tutorial:not([hidden]) { display: none !important; }
+  .workflow-steps { display: flex !important; gap: 4px !important; grid-template-columns: none !important; margin: 2px 0; }
+  .workflow-steps button { flex: 1; min-height: 44px !important; min-width: 0 !important; padding: 4px 6px !important; }
+  .workflow-steps small { display: none !important; }
+  .workflow-steps b { font-size: 9px !important; }
+  #playHud { gap: 4px; flex-wrap: wrap; margin: 2px 0 0; }
+  #playHud b { font-size: 10px; padding: 2px 5px; }
+  #playHud input[type=range] { min-height: 28px; width: 56px; }
+  #tutorial { margin: 2px 0; padding: 2px 6px; }
+  .scene-heading { padding: 2px 8px 0 !important; min-height: 0; }
+  .scene-heading h1 { font-size: 12px !important; }
+  .customer-chip .face, .customer-chip .face svg { width: 36px !important; height: 40px !important; flex-basis: 36px !important; }
+  #sceneWrap { flex: 1 1 auto !important; min-height: 40dvh !important; height: auto !important; }
+  #sceneWrap > .scene-controls { top: 6px; right: 6px; left: auto; bottom: auto; flex-direction: row; flex-wrap: wrap; max-width: 160px; justify-content: flex-end; gap: 4px; }
+  #sceneWrap > .scene-controls button { width: 44px !important; height: 44px !important; min-width: 44px !important; min-height: 44px !important; }
+  #sceneWrap > .scene-controls.stage-more-open #orbitToggle,
+  #sceneWrap > .scene-controls.stage-more-open #qualityToggle,
+  #sceneWrap > .scene-controls.stage-more-open #labelButton { display: inline-flex !important; }
+  #orbitToggle, #qualityToggle, #labelButton { display: none; }
+  #stageMore { display: inline-flex !important; }
+  #instrument { max-height: 160px !important; }
   #engineState { position: static !important; flex: 0 0 auto; align-self: center; font-size: 10px; }
-  #sceneWrap > .scene-controls { gap: 4px; }
-  #orbitToggle, #qualityToggle, #labelButton { display: none !important; }
-  #sceneWrap { min-height: 170px !important; }
+  .scene-foot { margin: 0 8px 2px; }
 }
+#stageMore { display: none; }

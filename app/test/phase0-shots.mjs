@@ -7,7 +7,7 @@ const url=process.env.TEST_URL||'http://127.0.0.1:34575';
 await mkdir(dir,{recursive:true});
 const browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const problems=[];
-for(const [tag,vp,mobile] of [['desktop',{width:1280,height:800},false],['phone',{width:390,height:844},true]]){
+for(const [tag,vp,mobile] of [['desktop',{width:1280,height:800},false],['phone',{width:390,height:844},true]].filter(([t])=>!process.env.ONLY||process.env.ONLY===t)){
  const ctx=await browser.newContext({viewport:vp,isMobile:mobile,hasTouch:mobile,deviceScaleFactor:mobile?2:1});
  const p=await ctx.newPage();p.setDefaultTimeout(15000);
  p.on('pageerror',e=>problems.push(`${tag} pageerror ${e.message}`));
@@ -16,31 +16,44 @@ for(const [tag,vp,mobile] of [['desktop',{width:1280,height:800},false],['phone'
  const click=async(s)=>{const l=p.locator(s).first();await l.scrollIntoViewIfNeeded();await (mobile?l.tap():l.click());};
  const tool=id=>click(`[data-tool="${id}"]`), view=id=>click(`[data-view="${id}"]`);
  // When the 3D stage owns the view, tap the projected 3D part/pin, which proves the 3D targets line up.
- const tap3d=async(kind,id)=>{await p.waitForFunction(()=>window.__stage&&!window.__stage.busy);await p.waitForTimeout(150);const pt=await p.evaluate(([k,i])=>window.__stage.screenPoint(k,i),[kind,id]);if(!pt||!pt.visible)throw Error(`3D ${kind} ${id} not on screen`);const hit=await p.evaluate(([x,y])=>window.__stage.pick(x,y),[pt.x,pt.y]);if(hit?.id!==id)problems.push(`${tag} 3D ${kind} ${id} occluded by ${hit?.kind}:${hit?.id}`);if(mobile)await p.touchscreen.tap(pt.x,pt.y);else await p.mouse.click(pt.x,pt.y);};
+ const tap3d=async(kind,id)=>{await p.waitForFunction(()=>window.__stage&&!window.__stage.busy);await p.waitForTimeout(220);const pt=await p.evaluate(([k,i])=>window.__stage.screenPoint(k,i),[kind,id]);if(!pt||!pt.visible)throw Error(`3D ${kind} ${id} not on screen`);const hit=await p.evaluate(([x,y])=>window.__stage.pick(x,y),[pt.x,pt.y]);if(hit?.id!==id)problems.push(`${tag} 3D ${kind} ${id} occluded by ${hit?.kind}:${hit?.id}`);if(mobile)await p.touchscreen.tap(pt.x,pt.y);else await p.mouse.click(pt.x,pt.y);};
  const is3d=()=>p.evaluate(()=>document.body.classList.contains('stage3d'));
- const part=async id=>{if(process.env.TRACE)console.log('TRACE part',id,(await p.locator('#toast').innerText().catch(()=>'')).slice(0,70));if(await is3d())return tap3d('part',id);await click(`[data-part="${id}"] .outline`);};
- const lead=async(c,id)=>{await click(`[data-lead="${c}"]`);if(await is3d())return tap3d('pin',id);await click(`[data-pin="${id}"] .tip`);};
- const waitText=async(s,text)=>{try{await p.waitForFunction(({s,text})=>document.querySelector(s)?.textContent.includes(text),{s,text});}catch(e){throw Error(tag+' '+s+' wanted '+text+' got '+(await p.locator(s).innerText()).slice(0,80)+' red='+(await p.locator('#redWhere').innerText().catch(()=>''))+' black='+(await p.locator('#blackWhere').innerText().catch(()=>'')));}};
- const crank=async(ms)=>{await p.locator('#crank').scrollIntoViewIfNeeded();const b=await p.locator('#crank').boundingBox();await p.mouse.move(b.x+b.width/2,b.y+b.height/2);await p.mouse.down();await p.waitForTimeout(ms);await p.mouse.up();};
+ const part=async id=>{if(await is3d())return tap3d('part',id);await click(`[data-part="${id}"] .outline`);};
+ const lead1=async(c,id)=>{await click(`[data-lead="${c}"]`);if(await is3d())return tap3d('pin',id);await click(`[data-pin="${id}"] .tip`);};
+ // Retry once if the tap landed while the camera was still settling (lead still unplaced).
+ const lead=async(c,id)=>{await lead1(c,id);await p.waitForTimeout(250);if(/Not connected/.test(await p.locator(`#${c}Where`).innerText().catch(()=>''))){problems.length&&console.log('lead retry',c,id,problems.at(-1));await p.waitForTimeout(800);await lead1(c,id);}};
+ const waitText=async(s,text)=>{try{await p.waitForFunction(({s,text})=>document.querySelector(s)?.textContent.includes(text),{s,text});}catch(e){throw Error(tag+' '+s+' wanted '+text+' got '+(await p.locator(s).innerText()).slice(0,80)+' red='+(await p.locator('#redWhere').innerText().catch(()=>''))+' black='+(await p.locator('#blackWhere').innerText().catch(()=>''))+' problems='+problems.join(' | ')+' sim='+(await p.evaluate(()=>{const v=window.__v;return JSON.stringify({gaps:v.proofGaps(),ev:Object.keys(v.evidence),rt:Math.round(v.runTime),cr:Math.round(v.clearRun),cl:v.cleared,dtc:v.dtc,key:v.key})}).catch(()=>'')));}};
+ const crank=async(ms,want='CRANKING')=>{await p.locator('#crank').scrollIntoViewIfNeeded();const b=await p.locator('#crank').boundingBox();await p.mouse.move(b.x+b.width/2,b.y+b.height/2);await p.mouse.down();const deadline=Date.now()+Math.max(ms,4200);while(Date.now()<deadline){const st=await p.evaluate(()=>({k:window.__v.key,ct:window.__v.crankTime,run:window.__v.canRun()}));if(want==='RUNNING'&&st.k==='RUNNING')break;if(want!=='RUNNING'&&st.ct>=ms*0.7)break;await p.waitForTimeout(200);}await p.mouse.up();await p.waitForTimeout(200);};
  await p.goto(url);await p.evaluate(()=>localStorage.clear());await p.goto(url);
  await p.waitForTimeout(1500);
  await click('#garageButton');await shot('01-garage');
  await p.keyboard.press('Escape');await p.evaluate(()=>{const g=document.querySelector('#garage');if(g)g.hidden=true;});
  await click('#orderButton');await shot('02-work-order');await click('#closeDrawer');
- await part('hood');await part('cover');await p.evaluate(()=>scrollTo(0,0));await shot('03-bay');
+ await part('hood');await p.waitForFunction(()=>!window.__stage.busy);await part('cover');await p.waitForFunction(()=>!window.__stage.busy);await p.evaluate(()=>scrollTo(0,0));await shot('03-bay');
  await tool('dvom');await lead('black','bat-');await lead('red','bat+');await waitText('#reading','12.');await p.evaluate(()=>scrollTo(0,0));await shot('03b-meter-battery');
  await tool('scanner');await view('interior');await part('obd');await click('#keyOn');await click('[data-page="codes"]');await waitText('#scannerScreen','P0335');
  await shot('04-scanner');
+ // rpm proof: live data while cranking with the failed CKP (0 RPM)
+ await click('[data-page="live"]');await crank(900);await click('#keyOff');await click('#keyOn');
  await tool('dvom');await view('under');await lead('black','ground');await lead('red','ref');await waitText('#reading','5.02');
  await shot('05-meter');
- // finish the job so the results screen is real (QUICK=1 skips; crank timing is flaky under swiftshader)
+ // finish the job so the results screen is real (QUICK=1 skips)
  if(!process.env.QUICK){
  await lead('red','gnd');await waitText('#reading','0.04');
+ // signal proof: scope on C101/2 during crank (flat with the failed sensor)
+ await tool('scope');await lead('black','ground');await lead('red','sig');await crank(900);
  await click('#keyOff');await tool('hand');await part('connector');
+ // continuity proof: C101/2 to C200/21 with both connectors open
+ await view('wiring');await part('pcmConnector');await tool('dvom');await p.selectOption('#mode','ohm');await lead('red','sig');await lead('black','pcm');await waitText('#reading','0.');
+ await tool('hand');await part('pcmConnector');await view('under');
  await tool('socket8');await part('bolt');await part('bolt');await part('bolt');
  await tool('hand');await part('sensor');await tool('replacement');await part('sensor');await tool('socket8');await part('bolt');await part('bolt');await part('bolt');await tool('hand');await part('connector');
- await tool('scanner');await click('[data-page="live"]');await crank(1900);await p.screenshot({path:`${dir}/${tag}-debug.png`});console.log(await p.locator("#engineState").innerText(), await p.locator("#selection").innerText());await waitText('#engineState','RUNNING');
- await click('#clearCodes');await p.waitForTimeout(5300);await click('[data-page="codes"]');await waitText('#scannerScreen','Repair verified');
+ await tool('scanner');await click('[data-page="live"]');await crank(1900,'RUNNING');await waitText('#engineState','RUNNING');
+ await click('[data-page="live"]');await p.waitForTimeout(400);await click('#clearCodes');
+ // Rescan codes until the 5 s post-clear run completes (sim time can lag wall time under software GL).
+ for(let i=0;i<12&&!(await p.evaluate(()=>window.__v.verified));i++){await p.waitForTimeout(1500);await click('[data-page="codes"]');}
+ console.log('VERIFY',await p.evaluate(()=>{const v=window.__v;return JSON.stringify({ok:v.verified,gaps:v.proofGaps(),rt:Math.round(v.runTime),cr:Math.round(v.clearRun),cl:v.cleared,dtc:v.dtc,key:v.key,rr:!!v.evidence.rpmRestored})}));
+ await waitText('#scannerScreen','Repair verified');
  await click('#orderButton');await click('#finish');await waitText('#drawerContent','JOB COMPLETE');
  await shot('06-results');
  }

@@ -9,6 +9,7 @@ import {expressionFor,portraitSvg,talk} from './customers.js';
 const $=s=>document.querySelector(s);
 let saved;try{saved=JSON.parse(localStorage.getItem('autodiag-v1'));}catch{}
 const v=new Vehicle(saved?.vehicle);let view='bay',tool='hand',mode='dc',page='codes',armed=null,red=null,black=null,attached=null,scopeScale=5,scopeTime=20,zoom=innerWidth<=800?1.05:1,pan={x:0,y:0},drag=null,lastState=v.key,toastTimer,garageVehicle=v.spec?.id||'f150',bay3d=null,stage=null,warnedTool='';
+window.__v=v;
 const CAREER_KEY='autodiag-career-v1';
 const pinName=id=>pinLabel(v,id);
 function loadCareer(){try{return normalizeCareer(JSON.parse(localStorage.getItem(CAREER_KEY)));}catch{return normalizeCareer(null);}}
@@ -264,4 +265,4 @@ function bootBay(){if(stage||bay3d||bootBay.started)return;bootBay.started=true;
 function bootLegacyBay(){import('./bay3d.js').then(mod=>{bay3d=mod.mountBay($('#sceneWrap'),v,(kind,id)=>{if(kind==='pin')attachPin(id);else handlePart(id);});document.body.classList.add('webgl');const credit=$('#assetCredit');if(credit){credit.hidden=false;credit.textContent=mod.creditLine();}bay3d.sync(v);}).catch(()=>{document.body.classList.remove('webgl');bay3d=null;});}
 $('#orbitToggle')?.addEventListener('click',()=>{const on=!document.body.classList.contains('orbiting');document.body.classList.toggle('orbiting',on);$('#orbitToggle')?.setAttribute('aria-pressed',on?'true':'false');bay3d?.setOrbit?.(on);if(!on)bay3d?.goHome?.();});
 $('#qualityToggle')?.addEventListener('click',()=>{const next=bay3d?.cycleQuality?.()||'low';const button=$('#qualityToggle');if(button)button.textContent=next==='low'?'LQ':'HQ';});
-if(v.spec?.obd==='none')page='live';labelViews();if(v.spec?.kind==='motorcycle'&&$('#selection')&&/hood/i.test($('#selection').textContent))$('#selection').textContent='Lift the seat to begin.';setInterval(()=>{v.tick(100);update();feelTick();},100);setInterval(save,2500);draw();feelTick();
+if(v.spec?.obd==='none')page='live';labelViews();if(v.spec?.kind==='motorcycle'&&$('#selection')&&/hood/i.test($('#selection').textContent))$('#selection').textContent='Lift the seat to begin.';let lastTick=performance.now();setInterval(()=>{const now=performance.now();const dt=Math.min(1000,Math.max(0,now-lastTick));lastTick=now;v.tick(dt);update();feelTick();},100);setInterval(save,2500);draw();feelTick();

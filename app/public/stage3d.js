@@ -439,6 +439,7 @@ export function mountStage(wrap, canvas, hooks = {}) {
     at(sensor, sx - 0.03, sy, sz); g.add(register(sensor, 'part', 'sensor', 'under')); refs.sensor = sensor; refs.sensorHome = sensor.position.clone();
     const bolt = new THREE.Group();
     bolt.add(at(cyl(0.009, 0.009, 0.008, std('#c8ccd0', 0.25, 0.95), 6), 0, 0, 0, 0, 0, Math.PI / 2));
+    bolt.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.013, 8, 6), new THREE.MeshBasicMaterial({visible: false})), 0, 0, 0));
     bolt.add(at(cyl(0.004, 0.004, 0.03, std('#a9adb1', 0.3, 0.95), 8), 0.015, 0, 0, 0, 0, Math.PI / 2));
     at(bolt, sx - 0.032, sy, sz + 0.045); g.add(register(bolt, 'part', 'bolt', 'under')); refs.bolt = bolt; refs.boltHome = bolt.position.clone();
     const conn = new THREE.Group();
@@ -673,9 +674,14 @@ export function mountStage(wrap, canvas, hooks = {}) {
     // Pin hit spheres overlap on tight connectors: choose the pin whose centre projects nearest the tap.
     // Hand/wrench taps go to the part under the finger; only probing tools snap to pins.
     const probing = ['dvom', 'scope', 'scopePro', 'light', 'spark'].includes(state.ui.tool);
-    const partHit = hits.find(h => h.object.userData.pick.kind !== 'pin');
+    // Fasteners sit tight against the sensor: a socket tap goes to the fastener under the finger if any ray hit touches it.
+    const toolPref = {socket8: ['bolt'], socket10: ['battery'], socket16: ['plug']}[state.ui.tool];
+    const prefHit = toolPref && hits.find(h => toolPref.includes(h.object.userData.pick.id));
+    if (prefHit) return {...prefHit.object.userData.pick};
+    const partHit = hits.find(h => h.object.userData.pick.kind !== 'pin' && !(h.object.userData.pick.id === 'bolt' && !toolPref && hits.some(o => o.object.userData.pick.kind !== 'pin' && o.object.userData.pick.id !== 'bolt'))) || hits.find(h => h.object.userData.pick.kind !== 'pin');
     if (!probing && partHit) return {...partHit.object.userData.pick};
-    const near = hits.filter(h => h.object.userData.pick.kind === 'pin' && h.distance - hits[0].distance < 0.08);
+    // Probing tools ignore open panels (hood/cover) that sit in front of terminals — any pin hit is fair game.
+    const near = hits.filter(h => h.object.userData.pick.kind === 'pin' && (probing || h.distance - hits[0].distance < 0.08));
     let pin = null, best = Infinity; const c = new THREE.Vector3();
     for (const h of near) { (h.object.parent || h.object).getWorldPosition(c); c.project(camera); const d = (c.x - ndc.x) ** 2 * r.width * r.width + (c.y - ndc.y) ** 2 * r.height * r.height; if (d < best) { best = d; pin = h; } }
     return {...(pin || hits[0]).object.userData.pick};

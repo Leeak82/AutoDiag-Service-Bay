@@ -33,7 +33,8 @@ for(const [tag,vp,mobile] of [['desktop',{width:1280,height:800},false],['phone'
  await shot('04-scanner');
  await tool('dvom');await view('under');await lead('black','ground');await lead('red','ref');await waitText('#reading','5.02');
  await shot('05-meter');
- // finish the job so the results screen is real
+ // finish the job so the results screen is real (QUICK=1 skips; crank timing is flaky under swiftshader)
+ if(!process.env.QUICK){
  await lead('red','gnd');await waitText('#reading','0.04');
  await click('#keyOff');await tool('hand');await part('connector');
  await tool('socket8');await part('bolt');await part('bolt');await part('bolt');
@@ -42,6 +43,7 @@ for(const [tag,vp,mobile] of [['desktop',{width:1280,height:800},false],['phone'
  await click('#clearCodes');await p.waitForTimeout(5300);await click('[data-page="codes"]');await waitText('#scannerScreen','Repair verified');
  await click('#orderButton');await click('#finish');await waitText('#drawerContent','JOB COMPLETE');
  await shot('06-results');
+ }
  await ctx.close();
 }
 await browser.close();

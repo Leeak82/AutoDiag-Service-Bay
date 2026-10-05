@@ -447,6 +447,18 @@ export function mountStage(wrap, canvas, hooks = {}) {
     conn.add(at(rbox(0.004, 0.034, 0.03, 0.003, std('#e07b2a', 0.6, 0.0)), 0.016, 0, 0));
     const tag = decal(labelTexture(['C101'], {w: 128, h: 64, bg: '#e8eef0', fg: '#111', size: 36}), 0.026, 0.013); tag.position.set(0, 0.0205, 0.0); tag.rotation.x = -Math.PI / 2; conn.add(tag);
     at(conn, sx - 0.078, sy, sz); g.add(register(conn, 'part', 'connector', 'under', cb)); refs.conn = conn; refs.connHome = conn.position.clone();
+    // connector detail: mating face cavities, lock tab, seal, loom; sensor flange and o-ring
+    const cavMat = std('#050607', 1, 0);
+    for (let i = 0; i < 3; i++) conn.add(at(cyl(0.0045, 0.0045, 0.004, cavMat, 12), -0.0155, 0.006, (i - 1) * 0.012, 0, 0, Math.PI / 2));
+    conn.add(at(rbox(0.004, 0.03, 0.04, 0.003, std('#3a3f44', 0.6, 0.1)), -0.014, -0.004, 0));
+    conn.add(at(rbox(0.016, 0.006, 0.012, 0.002, std('#6b7177', 0.45, 0.1)), 0, 0.023, 0.0));
+    conn.add(at(rbox(0.02, 0.044, 0.04, 0.01, std('#4a5056', 0.55, 0.1)), 0.006, -0.001, 0));
+    const loom = std('#121314', 0.8, 0.05);
+    conn.add(tube([[0.02, 0, 0], [0.07, 0.02, 0.02], [0.16, 0.08, 0.05]], 0.011, loom, 20));
+    for (let k = 0; k < 6; k++) conn.add(at(new THREE.Mesh(new THREE.TorusGeometry(0.0115, 0.0018, 6, 16), loom), 0.03 + k * 0.009, 0.003 + k * 0.002, 0.004 + k * 0.002, 0, Math.PI / 2));
+    sensor.add(at(new THREE.Mesh(new THREE.TorusGeometry(0.0165, 0.0025, 8, 24), std('#2b4a8c', 0.6, 0)), 0.02, 0, 0, 0, Math.PI / 2));
+    sensor.add(at(cyl(0.022, 0.022, 0.004, std('#8b9196', 0.35, 0.85), 24), -0.012, 0, 0, 0, 0, Math.PI / 2));
+    const sensorLamp = new THREE.SpotLight('#fff1dc', 3, 0.9, 0.6, 0.5, 1.5); sensorLamp.position.set(sx - 0.35, sy + 0.25, sz + 0.3); sensorLamp.target = refs.ckpAnchor; g.add(sensorLamp);
     const colors = ['#c9302c', '#2f7fd8', '#1b1b1b'];
     ['ref', 'sig', 'gnd'].forEach((pid, i) => {
       const dz = (i - 1) * 0.012;

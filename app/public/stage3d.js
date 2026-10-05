@@ -73,7 +73,7 @@ function extrudeSide(shape, depth, material) {
 function cabProfile(b) {
   const s = new THREE.Shape();
   const f = b.cabFront, r = b.cabRear, y0 = b.beltY - 0.02, y1 = b.roofY;
-  const slope = b.style === 'truck' ? 0.42 : 0.62;
+  const slope = b.style === 'truck' ? 0.56 : 0.62;
   s.moveTo(r, y0);
   s.lineTo(f, y0);
   s.lineTo(f - slope, y1 - 0.04);
@@ -96,6 +96,9 @@ function tire(radius, width) {
   const g = new THREE.LatheGeometry(pts, 40);
   g.rotateZ(Math.PI / 2);
   const m = new THREE.Mesh(g, std('#141617', 0.86, 0.02)); m.castShadow = true;
+  const rub = std('#0b0c0d', 0.95, 0);
+  for (const f of [-0.28, 0, 0.28]) { const gr = new THREE.Mesh(new THREE.TorusGeometry(radius - 0.003, 0.007, 6, 64), rub); gr.rotation.y = Math.PI / 2; gr.position.x = f * width; m.add(gr); }
+  for (let i = 0; i < 36; i++) { const lug = new THREE.Mesh(new THREE.BoxGeometry(width * 0.8, 0.012, 0.04), rub); const a = (i / 36) * Math.PI * 2; lug.position.set(0, Math.cos(a) * (radius + 0.002), Math.sin(a) * (radius + 0.002)); lug.rotation.x = -a; m.add(lug); }
   return m;
 }
 function wheel(b, side) {
@@ -112,6 +115,9 @@ function wheel(b, side) {
   const hub = cyl(0.07, 0.07, 0.04, rimMat); hub.rotation.z = Math.PI / 2; hub.position.x = side * w * 0.37; g.add(hub);
   const lip = new THREE.Mesh(new THREE.TorusGeometry(b.wheel * 0.6, 0.012, 8, 48), rimMat);
   lip.rotation.y = Math.PI / 2; lip.position.x = side * w * 0.35; g.add(lip);
+  const nutMat = std('#d6dbde', 0.2, 1);
+  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; const n = cyl(0.012, 0.012, 0.03, nutMat, 6); n.rotation.z = Math.PI / 2; n.position.set(side * w * 0.38, Math.cos(a) * 0.1, Math.sin(a) * 0.1); g.add(n); }
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.05, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), nutMat); cap.rotation.z = -side * Math.PI / 2; cap.position.x = side * w * 0.38; g.add(cap);
   return g;
 }
 
@@ -211,6 +217,26 @@ export function mountStage(wrap, canvas, hooks = {}) {
     }
     const bumper = rbox(W + 0.04, 0.14, 0.16, 0.05, b.style === 'truck' ? chrome : trim); at(bumper, 0, b.ride + 0.2, L - 0.05); shell.add(bumper);
     const rearBumper = bumper.clone(); rearBumper.position.z = -L + 0.05; shell.add(rearBumper);
+    // wheel-arch flares, rocker, grille mesh, projector lamps, fog lamps
+    const flareMat = b.style === 'truck' ? trim : paint;
+    for (const z of [b.front, b.rear]) for (const side of [-1, 1]) {
+      const fl = new THREE.Mesh(new THREE.TorusGeometry(b.wheel + 0.1, 0.035, 10, 40, Math.PI), flareMat);
+      fl.scale.set(1, 1, 1.8); fl.rotation.y = Math.PI / 2; fl.position.set(side * (W / 2 + 0.01), b.ride + b.wheel - 0.02, z); fl.castShadow = true; shell.add(fl);
+      const well = new THREE.Mesh(new THREE.CylinderGeometry(b.wheel + 0.06, b.wheel + 0.06, 0.3, 32, 1, true, -Math.PI / 2, Math.PI), std('#0a0c0d', 0.95, 0, {side: THREE.BackSide}));
+      well.rotation.z = Math.PI / 2; well.position.set(side * (W / 2 - 0.14), b.ride + b.wheel - 0.02, z); shell.add(well);
+    }
+    for (const side of [-1, 1]) {
+      const rocker = rbox(0.06, 0.08, b.front - b.rear - 2 * b.wheel - 0.24, 0.03, trim); at(rocker, side * (W / 2 + 0.01), b.ride + 0.17, (b.front + b.rear) / 2); shell.add(rocker);
+      const proj = new THREE.Mesh(new THREE.SphereGeometry(0.035, 16, 10), std('#ffffff', 0.05, 0.2, {emissive: '#e8f2ff', emissiveIntensity: 1.2}));
+      proj.position.set(side * W * 0.36, b.hoodY - 0.13, L + 0.005); shell.add(proj);
+      const drl = rbox(W * 0.17, 0.014, 0.012, 0.006, std('#ffffff', 0.2, 0, {emissive: '#ffffff', emissiveIntensity: 1.5})); at(drl, side * W * 0.39, b.hoodY - 0.065, L + 0.002); shell.add(drl);
+      const fog = cyl(0.035, 0.035, 0.03, std('#f4f0d8', 0.1, 0.2, {emissive: '#fff4c8', emissiveIntensity: 0.4}), 18); at(fog, side * W * 0.36, b.ride + 0.2, L + 0.04, Math.PI / 2); shell.add(fog);
+    }
+    const meshMat = std('#08090a', 0.5, 0.5);
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 9; c++) {
+      const cell = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.02, 6), meshMat);
+      cell.rotation.x = Math.PI / 2; cell.position.set((c - 4 + (r % 2) * 0.5) * W * 0.065, b.ride + 0.6 + r * grilleH / 4.6, L + 0.004); shell.add(cell);
+    }
     const bayFront = L - 0.22, bayRear = b.cabFront + 0.02, bayLen = bayFront - bayRear, bayZ = (bayFront + bayRear) / 2;
     const tubMat = std('#1b2024', 0.75, 0.15);
     const floor = rbox(W - 0.16, 0.04, bayLen, 0.01, tubMat); at(floor, 0, b.ride + 0.2, bayZ); shell.add(floor);
@@ -223,7 +249,7 @@ export function mountStage(wrap, canvas, hooks = {}) {
     const cowl = rbox(W - 0.1, 0.05, 0.22, 0.02, trim); at(cowl, 0, b.hoodY + 0.02, bayRear - 0.08); shell.add(cowl);
     const cab = new THREE.Group(); cab.name = 'cab'; shell.add(cab);
     const cabGlass = extrudeSide(cabProfile(b), W - 0.2, glass); cabGlass.position.x = (W - 0.2) / 2; cabGlass.castShadow = false; cab.add(cabGlass);
-    const slope = b.style === 'truck' ? 0.42 : 0.62;
+    const slope = b.style === 'truck' ? 0.56 : 0.62;
     const roofFront = b.cabFront - slope - 0.18, roofBack = b.style === 'truck' ? b.cabRear + 0.04 : b.style === 'hatch' ? b.cabRear + 0.28 : b.cabRear + 0.5;
     const roof = rbox(W - 0.12, 0.06, roofFront - roofBack + 0.12, 0.03, paint); at(roof, 0, b.roofY + 0.01, (roofFront + roofBack) / 2); cab.add(roof);
     for (const side of [-1, 1]) {
@@ -237,6 +263,8 @@ export function mountStage(wrap, canvas, hooks = {}) {
       const bedFloor = rbox(W - 0.16, 0.04, bedLen, 0.01, std('#202427', 0.8, 0.2)); at(bedFloor, 0, b.ride + 0.62, (b.cabRear - L) / 2); shell.add(bedFloor);
       const gate = rbox(W - 0.08, b.beltY - b.ride - 0.5, 0.06, 0.02, paint); at(gate, 0, (b.beltY + b.ride + 0.5) / 2, -L + 0.03); shell.add(gate);
       const bulk = rbox(W - 0.1, b.beltY - b.ride - 0.5, 0.05, 0.02, paint); at(bulk, 0, (b.beltY + b.ride + 0.5) / 2, b.cabRear - 0.04); shell.add(bulk);
+      for (const side of [-1, 1]) { const rail = rbox(0.1, 0.035, bedLen + 0.04, 0.017, trim); at(rail, side * (W / 2 - 0.03), b.beltY + 0.015, (b.cabRear - L) / 2); shell.add(rail); }
+      const gateCap = rbox(W - 0.06, 0.03, 0.08, 0.015, trim); at(gateCap, 0, b.beltY + 0.01, -L + 0.03); shell.add(gateCap);
     } else {
       const deckLen = roofBack + L - 0.04;
       const deck = rbox(W - 0.08, 0.06, deckLen, 0.03, paint); at(deck, 0, b.beltY, (roofBack - L) / 2); shell.add(deck);
@@ -247,6 +275,7 @@ export function mountStage(wrap, canvas, hooks = {}) {
     const hoodPivot = new THREE.Group(); at(hoodPivot, 0, b.hoodY, b.cabFront + 0.04);
     const hoodLen = L - b.cabFront - 0.1;
     const hood = rbox(W - 0.1, 0.05, hoodLen, 0.025, paint); at(hood, 0, 0.02, hoodLen / 2); hoodPivot.add(hood);
+    const dome = rbox(W * 0.42, 0.04, hoodLen * 0.8, 0.02, paint); at(dome, 0, 0.05, hoodLen * 0.46); hoodPivot.add(dome);
     const latch = rbox(0.12, 0.03, 0.04, 0.01, std('#6f7b80', 0.4, 0.8)); at(latch, 0, -0.02, hoodLen - 0.04); hoodPivot.add(latch);
     root.add(register(hoodPivot, 'part', 'hood', 'bay', latch));
     refs.hood = hoodPivot;

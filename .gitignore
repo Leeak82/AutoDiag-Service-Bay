@@ -14,3 +14,6 @@ venv
 /app/.installed
 /app/test-results/
 /app/node_modules/
+
+cad/.cadgen/
+cad/**/__pycache__/

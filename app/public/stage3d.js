@@ -1,7 +1,8 @@
-// AutoDiag 3D service stage. Original, code-built geometry only.
+// AutoDiag 3D service stage. Procedural geometry with optional CAD GLB parts.
 // The vehicle body and interior are a swappable slot (see stageConfig.js);
 // every interactive part, connector, pin and probe point is modeled here and
-// driven by the simulator state passed to sync().
+// driven by the simulator state passed to sync(). CAD meshes under
+// /assets/parts/ replace matching visuals when they load; procedural stays as fallback.
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
@@ -10,6 +11,27 @@ import {bodyFor, PAINT, presetById, fitDistance, normalizeAssetManifest, DEV_ASS
 
 const ACCENT = new THREE.Color('#4fa3ff');
 const FAMILY = {f150: 'v6', civic: 'i4', duramax: 'diesel', prius: 'hybrid'};
+
+// Phone-friendly original CAD exports (mm). Scale 0.001 → stage meters.
+const CAD_PARTS = {
+  connector: {url: '/assets/parts/c101_connector.glb', scale: 0.001},
+  sensor: {url: '/assets/parts/ckp_sensor.glb', scale: 0.001},
+  battery: {url: '/assets/parts/battery.glb', scale: 0.001},
+  goFuses: {url: '/assets/parts/fuse_box.glb', scale: 0.001},
+  engineTop: {url: '/assets/parts/v6_engine_top.glb', scale: 0.001}
+};
+const cadCache = new Map();
+function cadClone(key) {
+  const proto = cadCache.get(key);
+  if (!proto) return null;
+  const g = proto.clone(true);
+  g.traverse(n => {
+    if (!n.isMesh) return;
+    n.castShadow = true; n.receiveShadow = true;
+    if (n.material) n.material = n.material.clone();
+  });
+  return g;
+}
 
 function std(color, roughness = 0.5, metalness = 0.1, extra = {}) {
   return new THREE.MeshStandardMaterial({color, roughness, metalness, ...extra});
@@ -297,9 +319,16 @@ export function mountStage(wrap, canvas, hooks = {}) {
     const alu = std('#a3a9ad', 0.38, 0.85), dark = std('#22272b', 0.55, 0.35), plastic = std('#15181a', 0.55, 0.05), rubber = std('#0f1112', 0.85, 0.02);
     const vee = fam === 'v6' || fam === 'diesel';
     const wide = fam === 'v6' ? 0.78 : fam === 'diesel' ? 0.86 : 0.6, deep = vee ? 0.76 : 0.62;
-    const block = rbox(wide, 0.42, deep, 0.05, std('#6e7479', 0.45, 0.7)); at(block, 0, y, z); eng.add(block);
+    const cadEngine = fam === 'v6' ? cadClone('engineTop') : null;
+    if (cadEngine) {
+      at(cadEngine, 0, y, z); eng.add(cadEngine);
+    } else {
+      const block = rbox(wide, 0.42, deep, 0.05, std('#6e7479', 0.45, 0.7)); at(block, 0, y, z); eng.add(block);
+    }
     const pan = rbox(wide * 0.8, 0.14, deep * 0.9, 0.03, dark); at(pan, 0, y - 0.27, z); eng.add(pan);
-    const frontCover = rbox(wide * 0.9, 0.38, 0.05, 0.03, alu); at(frontCover, 0, y + 0.02, z + deep / 2 + 0.02); eng.add(frontCover);
+    if (!cadEngine) {
+      const frontCover = rbox(wide * 0.9, 0.38, 0.05, 0.03, alu); at(frontCover, 0, y + 0.02, z + deep / 2 + 0.02); eng.add(frontCover);
+    }
     const pulleyMat = std('#30363a', 0.4, 0.8);
     for (const [px, py, r] of [[0, -0.12, 0.09], [-0.2, 0.1, 0.06], [0.22, 0.08, 0.055], [0.05, 0.16, 0.04]]) { const p = cyl(r, r, 0.04, pulleyMat, 28); at(p, px, y + py, z + deep / 2 + 0.06, Math.PI / 2); eng.add(p); }
     refs.fan = new THREE.Group(); at(refs.fan, 0, y + 0.02, z + deep / 2 + 0.2);
@@ -310,8 +339,10 @@ export function mountStage(wrap, canvas, hooks = {}) {
     refs.coils = [];
     const banks = vee ? [-1, 1] : [0];
     for (const s of banks) {
-      const vc = rbox(vee ? 0.22 : 0.34, 0.1, deep * 0.92, 0.04, fam === 'diesel' ? std('#2b2f33', 0.5, 0.4) : alu);
-      at(vc, s * wide * 0.33, y + 0.27, z, 0, 0, s * -0.45); eng.add(vc);
+      if (!cadEngine) {
+        const vc = rbox(vee ? 0.22 : 0.34, 0.1, deep * 0.92, 0.04, fam === 'diesel' ? std('#2b2f33', 0.5, 0.4) : alu);
+        at(vc, s * wide * 0.33, y + 0.27, z, 0, 0, s * -0.45); eng.add(vc);
+      }
       const n = fam === 'v6' ? 3 : 4;
       for (let i = 0; i < n; i++) {
         const cz = z + deep * 0.35 - i * (deep * 0.7) / (n - 1);
@@ -320,7 +351,9 @@ export function mountStage(wrap, canvas, hooks = {}) {
         const head = rbox(0.07, 0.045, 0.05, 0.012, coilMat); head.position.y = 0.125; coil.add(head);
         const cp = rbox(0.035, 0.03, 0.03, 0.008, std('#3a3f44', 0.5, 0.2)); cp.position.set(0.045, 0.125, 0); coil.add(cp);
         at(coil, s * wide * 0.36, y + 0.3, cz, 0, 0, s * -0.45);
-        eng.add(coil); refs.coils.push(coil);
+        // Keep interactive coil1 always; hide extras when CAD engine top already has packs.
+        if (!cadEngine || (s === banks[0] && i === 0)) { eng.add(coil); }
+        refs.coils.push(coil);
       }
     }
     const coil1 = refs.coils[0];
@@ -335,10 +368,12 @@ export function mountStage(wrap, canvas, hooks = {}) {
     const bore = new THREE.Group(); const boreRing = new THREE.Mesh(new THREE.TorusGeometry(0.018, 0.006, 8, 20), std('#2c3034', 0.4, 0.8)); boreRing.rotation.x = Math.PI / 2; bore.add(boreRing);
     bore.add(cyl(0.014, 0.014, 0.004, std('#050505', 1, 0), 16));
     at(bore, refs.coil1Home.x, y + 0.29, refs.coil1Home.z); eng.add(register(bore, 'part', 'rings', 'bay')); refs.bore = bore;
-    const plenum = rbox(fam === 'v6' ? 0.36 : 0.4, 0.12, deep * 0.8, 0.05, fam === 'diesel' ? dark : std('#2e3338', 0.5, 0.5)); at(plenum, 0, y + 0.38, z - 0.02); eng.add(plenum);
-    const logo = decal(labelTexture([fam === 'diesel' ? 'DURAMAX 6.6' : fam === 'hybrid' ? 'HYBRID 1.8' : fam === 'i4' ? '1.5 TURBO' : '3.5 V6'], {w: 256, h: 64, bg: '#2e3338', fg: '#c9d1d6', size: 30}), 0.24, 0.06);
-    logo.rotation.x = -Math.PI / 2; logo.position.set(0, y + 0.442, z - 0.02); eng.add(logo);
-    const tb = cyl(0.05, 0.05, 0.08, alu, 24); at(tb, 0, y + 0.38, z + deep * 0.42, Math.PI / 2); eng.add(tb);
+    if (!cadEngine) {
+      const plenum = rbox(fam === 'v6' ? 0.36 : 0.4, 0.12, deep * 0.8, 0.05, fam === 'diesel' ? dark : std('#2e3338', 0.5, 0.5)); at(plenum, 0, y + 0.38, z - 0.02); eng.add(plenum);
+      const logo = decal(labelTexture([fam === 'diesel' ? 'DURAMAX 6.6' : fam === 'hybrid' ? 'HYBRID 1.8' : fam === 'i4' ? '1.5 TURBO' : '3.5 V6'], {w: 256, h: 64, bg: '#2e3338', fg: '#c9d1d6', size: 30}), 0.24, 0.06);
+      logo.rotation.x = -Math.PI / 2; logo.position.set(0, y + 0.442, z - 0.02); eng.add(logo);
+      const tb = cyl(0.05, 0.05, 0.08, alu, 24); at(tb, 0, y + 0.38, z + deep * 0.42, Math.PI / 2); eng.add(tb);
+    }
     const airbox = rbox(0.32, 0.22, 0.34, 0.04, plastic); at(airbox, W / 2 - 0.5, y + 0.2, front - 0.3); eng.add(airbox);
     eng.add(register(tube([[W / 2 - 0.5, y + 0.32, front - 0.42], [W / 2 - 0.5, y + 0.42, z + deep * 0.62], [0.06, y + 0.4, z + deep * 0.5]], 0.045, rubber), 'part', 'intake', 'bay'));
     const railX = -wide * 0.2;
@@ -388,25 +423,37 @@ export function mountStage(wrap, canvas, hooks = {}) {
     eng.add(tube([[0.1, y + 0.2, z + deep / 2], [0.2, y + 0.25, front - 0.2], [0.3, y + 0.25, front - 0.08]], 0.022, rubber));
     eng.add(tube([[-0.1, y - 0.18, z + deep / 2], [-0.25, y - 0.2, front - 0.2], [-0.35, y - 0.15, front - 0.08]], 0.022, rubber));
     for (const s of [-1, 1]) eng.add(tube([[s * wide * 0.5, y - 0.02, z + 0.1], [s * (wide * 0.5 + 0.05), y - 0.22, z - 0.1], [s * 0.12, y - 0.36, z - deep / 2 - 0.4]], 0.03, std('#5d5753', 0.5, 0.7)));
-    // battery, posts, clamps
+    // battery, posts, clamps (CAD GLB when available)
     const bx = -W / 2 + 0.52, bz = front - 0.42, by = y + 0.06;
     const bat = new THREE.Group();
-    bat.add(rbox(0.3, 0.22, 0.18, 0.02, std('#1b1e21', 0.55, 0.1)));
-    const lid = rbox(0.31, 0.03, 0.19, 0.01, std('#2c3034', 0.5, 0.1)); lid.position.y = 0.12; bat.add(lid);
-    const lab = decal(labelTexture(['AUTODIAG', '12V · 760 CCA'], {w: 256, h: 128, bg: '#1b1e21', fg: '#c9d1d6', size: 34}), 0.22, 0.1); lab.position.set(0, 0, 0.0905); bat.add(lab);
-    at(bat, bx, by, bz); eng.add(register(bat, 'part', 'battery', 'bay', lid));
-    const postMat = std('#b9a77a', 0.3, 0.9);
-    eng.add(at(cyl(0.013, 0.015, 0.03, postMat, 14), bx - 0.09, by + 0.15, bz));
-    eng.add(at(cyl(0.013, 0.015, 0.03, postMat, 14), bx + 0.09, by + 0.15, bz));
-    eng.add(at(rbox(0.05, 0.03, 0.05, 0.01, std('#b8241c', 0.5, 0.1)), bx - 0.09, by + 0.165, bz));
+    const cadBat = cadClone('battery');
+    let batAnchor = bat;
+    if (cadBat) {
+      bat.add(cadBat); batAnchor = cadBat;
+    } else {
+      bat.add(rbox(0.3, 0.22, 0.18, 0.02, std('#1b1e21', 0.55, 0.1)));
+      const lid = rbox(0.31, 0.03, 0.19, 0.01, std('#2c3034', 0.5, 0.1)); lid.position.y = 0.12; bat.add(lid);
+      const lab = decal(labelTexture(['AUTODIAG', '12V · 760 CCA'], {w: 256, h: 128, bg: '#1b1e21', fg: '#c9d1d6', size: 34}), 0.22, 0.1); lab.position.set(0, 0, 0.0905); bat.add(lab);
+      batAnchor = lid;
+      const postMat = std('#b9a77a', 0.3, 0.9);
+      eng.add(at(cyl(0.013, 0.015, 0.03, postMat, 14), bx - 0.09, by + 0.15, bz));
+      eng.add(at(cyl(0.013, 0.015, 0.03, postMat, 14), bx + 0.09, by + 0.15, bz));
+      eng.add(at(rbox(0.05, 0.03, 0.05, 0.01, std('#b8241c', 0.5, 0.1)), bx - 0.09, by + 0.165, bz));
+    }
+    at(bat, bx, by, bz); eng.add(register(bat, 'part', 'battery', 'bay', batAnchor));
     const clamp = rbox(0.045, 0.025, 0.05, 0.008, std('#8d8f91', 0.3, 0.9)); at(clamp, bx + 0.09, by + 0.165, bz); eng.add(clamp); refs.negClamp = clamp; refs.negClampHome = clamp.position.clone();
     eng.add(tube([[bx - 0.09, by + 0.18, bz], [bx - 0.15, by + 0.25, bz - 0.2], [-0.1, y + 0.1, z + 0.2]], 0.012, std('#8a1d16', 0.6, 0.1)));
     eng.add(tube([[bx + 0.09, by + 0.18, bz], [bx + 0.18, by + 0.1, bz - 0.15], [-W / 2 + 0.32, y - 0.05, bz - 0.3]], 0.012, rubber));
     probePoint(eng, 'bat+', 'bay', bx - 0.09, by + 0.185, bz - 0.035, [0, 1, -0.5]);
     probePoint(eng, 'bat-', 'bay', bx + 0.09, by + 0.185, bz - 0.035, [0, 1, -0.5]);
-    // power distribution box
-    const fb = new THREE.Group(); fb.add(rbox(0.26, 0.14, 0.2, 0.025, plastic));
-    const flab = decal(labelTexture(['FUSE · RELAY', 'POWER DISTRIBUTION'], {w: 256, h: 96, bg: '#15181a', fg: '#9fb0bf', size: 30}), 0.2, 0.075); flab.rotation.x = -Math.PI / 2; flab.position.y = 0.0705; fb.add(flab);
+    // power distribution box (CAD GLB when available)
+    const fb = new THREE.Group();
+    const cadFuse = cadClone('goFuses');
+    if (cadFuse) fb.add(cadFuse);
+    else {
+      fb.add(rbox(0.26, 0.14, 0.2, 0.025, plastic));
+      const flab = decal(labelTexture(['FUSE · RELAY', 'POWER DISTRIBUTION'], {w: 256, h: 96, bg: '#15181a', fg: '#9fb0bf', size: 30}), 0.2, 0.075); flab.rotation.x = -Math.PI / 2; flab.position.y = 0.0705; fb.add(flab);
+    }
     at(fb, W / 2 - 0.46, y + 0.2, rear + 0.24); eng.add(register(fb, 'part', 'goFuses', 'bay'));
     // ground strap + stud
     eng.add(register(tube([[-wide / 2 - 0.01, y + 0.08, z - 0.15], [-wide / 2 - 0.12, y + 0.16, z - 0.2], [-W / 2 + 0.32, y + 0.2, z - 0.22]], 0.01, std('#a7845a', 0.4, 0.85)), 'part', 'groundStrap', 'bay'));
@@ -433,9 +480,15 @@ export function mountStage(wrap, canvas, hooks = {}) {
     refs.ckpAnchor = new THREE.Object3D(); refs.ckpAnchor.position.set(sx - 0.05, sy, sz + 0.01); g.add(refs.ckpAnchor);
     g.add(at(cyl(0.017, 0.017, 0.012, std('#030303', 1, 0), 16), sx + 0.004, sy, sz, 0, 0, Math.PI / 2));
     const sensor = new THREE.Group();
-    sensor.add(at(cyl(0.016, 0.016, 0.07, std('#1a1d20', 0.45, 0.2), 16), 0, 0, 0, 0, 0, Math.PI / 2));
-    sensor.add(at(rbox(0.012, 0.03, 0.06, 0.006, std('#2a2e32', 0.4, 0.5)), -0.02, 0, 0.03));
-    sensor.add(at(rbox(0.03, 0.034, 0.03, 0.008, std('#24282c', 0.5, 0.2)), -0.045, 0, 0));
+    const cadSensor = cadClone('sensor');
+    if (cadSensor) sensor.add(cadSensor);
+    else {
+      sensor.add(at(cyl(0.016, 0.016, 0.07, std('#1a1d20', 0.45, 0.2), 16), 0, 0, 0, 0, 0, Math.PI / 2));
+      sensor.add(at(rbox(0.012, 0.03, 0.06, 0.006, std('#2a2e32', 0.4, 0.5)), -0.02, 0, 0.03));
+      sensor.add(at(rbox(0.03, 0.034, 0.03, 0.008, std('#24282c', 0.5, 0.2)), -0.045, 0, 0));
+      sensor.add(at(new THREE.Mesh(new THREE.TorusGeometry(0.0165, 0.0025, 8, 24), std('#2b4a8c', 0.6, 0)), 0.02, 0, 0, 0, Math.PI / 2));
+      sensor.add(at(cyl(0.022, 0.022, 0.004, std('#8b9196', 0.35, 0.85), 24), -0.012, 0, 0, 0, 0, Math.PI / 2));
+    }
     at(sensor, sx - 0.03, sy, sz); g.add(register(sensor, 'part', 'sensor', 'under')); refs.sensor = sensor; refs.sensorHome = sensor.position.clone();
     const bolt = new THREE.Group();
     bolt.add(at(cyl(0.009, 0.009, 0.008, std('#c8ccd0', 0.25, 0.95), 6), 0, 0, 0, 0, 0, Math.PI / 2));
@@ -443,22 +496,28 @@ export function mountStage(wrap, canvas, hooks = {}) {
     bolt.add(at(cyl(0.004, 0.004, 0.03, std('#a9adb1', 0.3, 0.95), 8), 0.015, 0, 0, 0, 0, Math.PI / 2));
     at(bolt, sx - 0.032, sy, sz + 0.045); g.add(register(bolt, 'part', 'bolt', 'under')); refs.bolt = bolt; refs.boltHome = bolt.position.clone();
     const conn = new THREE.Group();
-    const cb = rbox(0.03, 0.04, 0.036, 0.008, std('#5a6066', 0.5, 0.15)); conn.add(cb);
-    conn.add(at(rbox(0.006, 0.012, 0.02, 0.003, std('#d0a73a', 0.4, 0.2)), 0, 0.025, 0));
-    conn.add(at(rbox(0.004, 0.034, 0.03, 0.003, std('#e07b2a', 0.6, 0.0)), 0.016, 0, 0));
-    const tag = decal(labelTexture(['C101'], {w: 128, h: 64, bg: '#e8eef0', fg: '#111', size: 36}), 0.026, 0.013); tag.position.set(0, 0.0205, 0.0); tag.rotation.x = -Math.PI / 2; conn.add(tag);
+    const cadConn = cadClone('connector');
+    let cb = conn;
+    if (cadConn) {
+      conn.add(cadConn); cb = cadConn;
+    } else {
+      cb = rbox(0.03, 0.04, 0.036, 0.008, std('#5a6066', 0.5, 0.15)); conn.add(cb);
+      conn.add(at(rbox(0.006, 0.012, 0.02, 0.003, std('#d0a73a', 0.4, 0.2)), 0, 0.025, 0));
+      conn.add(at(rbox(0.004, 0.034, 0.03, 0.003, std('#e07b2a', 0.6, 0.0)), 0.016, 0, 0));
+      const tag = decal(labelTexture(['C101'], {w: 128, h: 64, bg: '#e8eef0', fg: '#111', size: 36}), 0.026, 0.013); tag.position.set(0, 0.0205, 0.0); tag.rotation.x = -Math.PI / 2; conn.add(tag);
+      const cavMat = std('#050607', 1, 0);
+      for (let i = 0; i < 3; i++) conn.add(at(cyl(0.0045, 0.0045, 0.004, cavMat, 12), -0.0155, 0.006, (i - 1) * 0.012, 0, 0, Math.PI / 2));
+      conn.add(at(rbox(0.004, 0.03, 0.04, 0.003, std('#3a3f44', 0.6, 0.1)), -0.014, -0.004, 0));
+      conn.add(at(rbox(0.016, 0.006, 0.012, 0.002, std('#6b7177', 0.45, 0.1)), 0, 0.023, 0.0));
+      conn.add(at(rbox(0.02, 0.044, 0.04, 0.01, std('#4a5056', 0.55, 0.1)), 0.006, -0.001, 0));
+      const loom = std('#121314', 0.8, 0.05);
+      conn.add(tube([[0.02, 0, 0], [0.07, 0.02, 0.02], [0.16, 0.08, 0.05]], 0.011, loom, 20));
+      for (let k = 0; k < 6; k++) conn.add(at(new THREE.Mesh(new THREE.TorusGeometry(0.0115, 0.0018, 6, 16), loom), 0.03 + k * 0.009, 0.003 + k * 0.002, 0.004 + k * 0.002, 0, Math.PI / 2));
+    }
+    // Named loom stubs for pin addressability when CAD is loaded (pin_C101_* live in the GLB).
+    const loomCad = std('#121314', 0.8, 0.05);
+    if (cadConn) conn.add(tube([[0.02, 0, 0], [0.07, 0.02, 0.02], [0.16, 0.08, 0.05]], 0.011, loomCad, 20));
     at(conn, sx - 0.078, sy, sz); g.add(register(conn, 'part', 'connector', 'under', cb)); refs.conn = conn; refs.connHome = conn.position.clone();
-    // connector detail: mating face cavities, lock tab, seal, loom; sensor flange and o-ring
-    const cavMat = std('#050607', 1, 0);
-    for (let i = 0; i < 3; i++) conn.add(at(cyl(0.0045, 0.0045, 0.004, cavMat, 12), -0.0155, 0.006, (i - 1) * 0.012, 0, 0, Math.PI / 2));
-    conn.add(at(rbox(0.004, 0.03, 0.04, 0.003, std('#3a3f44', 0.6, 0.1)), -0.014, -0.004, 0));
-    conn.add(at(rbox(0.016, 0.006, 0.012, 0.002, std('#6b7177', 0.45, 0.1)), 0, 0.023, 0.0));
-    conn.add(at(rbox(0.02, 0.044, 0.04, 0.01, std('#4a5056', 0.55, 0.1)), 0.006, -0.001, 0));
-    const loom = std('#121314', 0.8, 0.05);
-    conn.add(tube([[0.02, 0, 0], [0.07, 0.02, 0.02], [0.16, 0.08, 0.05]], 0.011, loom, 20));
-    for (let k = 0; k < 6; k++) conn.add(at(new THREE.Mesh(new THREE.TorusGeometry(0.0115, 0.0018, 6, 16), loom), 0.03 + k * 0.009, 0.003 + k * 0.002, 0.004 + k * 0.002, 0, Math.PI / 2));
-    sensor.add(at(new THREE.Mesh(new THREE.TorusGeometry(0.0165, 0.0025, 8, 24), std('#2b4a8c', 0.6, 0)), 0.02, 0, 0, 0, Math.PI / 2));
-    sensor.add(at(cyl(0.022, 0.022, 0.004, std('#8b9196', 0.35, 0.85), 24), -0.012, 0, 0, 0, 0, Math.PI / 2));
     const sensorLamp = new THREE.SpotLight('#fff1dc', 3, 0.9, 0.6, 0.5, 1.5); sensorLamp.position.set(sx - 0.35, sy + 0.25, sz + 0.3); sensorLamp.target = refs.ckpAnchor; g.add(sensorLamp);
     const colors = ['#c9302c', '#2f7fd8', '#1b1b1b'];
     ['ref', 'sig', 'gnd'].forEach((pid, i) => {
@@ -749,6 +808,24 @@ export function mountStage(wrap, canvas, hooks = {}) {
     last = now; state.dirty = false;
   }
 
+  async function loadCadParts() {
+    if (cadCache.size) return cadCache.size;
+    try {
+      const {GLTFLoader} = await import('three/addons/loaders/GLTFLoader.js');
+      const loader = new GLTFLoader();
+      await Promise.all(Object.entries(CAD_PARTS).map(async ([key, spec]) => {
+        try {
+          const gltf = await loader.loadAsync(spec.url);
+          const root = gltf.scene;
+          root.scale.setScalar(spec.scale);
+          root.name = `cad-${key}`;
+          root.traverse(n => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+          cadCache.set(key, root);
+        } catch (err) { console.warn('CAD part failed', key, err?.message); }
+      }));
+    } catch (err) { console.warn('CAD loader failed', err?.message); }
+    return cadCache.size;
+  }
   async function loadDevAssets() {
     let manifest = {interior: null, exterior: null};
     try { const r = await fetch(DEV_ASSET_MANIFEST, {cache: 'no-store'}); if (r.ok) manifest = normalizeAssetManifest(await r.json()); } catch {}
@@ -789,7 +866,11 @@ export function mountStage(wrap, canvas, hooks = {}) {
       const first = !state.v;
       state.v = v;
       Object.assign(state.ui, ui);
-      if (state.builtFor !== v?.spec?.id) { rebuild(v); loadDevAssets(); }
+      if (state.builtFor !== v?.spec?.id) {
+        rebuild(v);
+        loadCadParts().then(n => { if (n && state.builtFor === v?.spec?.id) { rebuild(v); applyState(); state.dirty = true; } });
+        loadDevAssets();
+      }
       applyState();
       if (first) setPreset(state.preset, false);
     },

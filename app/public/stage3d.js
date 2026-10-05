@@ -726,6 +726,9 @@ export function mountStage(wrap, canvas, hooks = {}) {
     raycaster.setFromCamera(ndc, camera);
     const live = pickables.filter(m => {
       const p = m.userData.pick; if (!p || p.view !== state.ui.view || !isVisible(m)) return false;
+      // Raised hood / removed cover should not steal taps aimed at bay hardware underneath.
+      if (p.kind === 'part' && p.id === 'hood' && state.v?.hood) return false;
+      if (p.kind === 'part' && p.id === 'cover' && state.v && state.v.cover === false) return false;
       return p.kind === 'pin' ? state.ui.available.pins.has(p.id) : (p.id === 'key' || state.ui.available.parts.has(p.id));
     });
     const hits = raycaster.intersectObjects(live, false);
@@ -808,23 +811,29 @@ export function mountStage(wrap, canvas, hooks = {}) {
     last = now; state.dirty = false;
   }
 
+  let cadLoading = null;
+  let cadApplied = false;
   async function loadCadParts() {
     if (cadCache.size) return cadCache.size;
-    try {
-      const {GLTFLoader} = await import('three/addons/loaders/GLTFLoader.js');
-      const loader = new GLTFLoader();
-      await Promise.all(Object.entries(CAD_PARTS).map(async ([key, spec]) => {
-        try {
-          const gltf = await loader.loadAsync(spec.url);
-          const root = gltf.scene;
-          root.scale.setScalar(spec.scale);
-          root.name = `cad-${key}`;
-          root.traverse(n => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
-          cadCache.set(key, root);
-        } catch (err) { console.warn('CAD part failed', key, err?.message); }
-      }));
-    } catch (err) { console.warn('CAD loader failed', err?.message); }
-    return cadCache.size;
+    if (cadLoading) return cadLoading;
+    cadLoading = (async () => {
+      try {
+        const {GLTFLoader} = await import('three/addons/loaders/GLTFLoader.js');
+        const loader = new GLTFLoader();
+        await Promise.all(Object.entries(CAD_PARTS).map(async ([key, spec]) => {
+          try {
+            const gltf = await loader.loadAsync(spec.url);
+            const root = gltf.scene;
+            root.scale.setScalar(spec.scale);
+            root.name = `cad-${key}`;
+            root.traverse(n => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+            cadCache.set(key, root);
+          } catch (err) { console.warn('CAD part failed', key, err?.message); }
+        }));
+      } catch (err) { console.warn('CAD loader failed', err?.message); }
+      return cadCache.size;
+    })();
+    return cadLoading;
   }
   async function loadDevAssets() {
     let manifest = {interior: null, exterior: null};
@@ -867,9 +876,19 @@ export function mountStage(wrap, canvas, hooks = {}) {
       state.v = v;
       Object.assign(state.ui, ui);
       if (state.builtFor !== v?.spec?.id) {
+        cadApplied = false;
         rebuild(v);
-        loadCadParts().then(n => { if (n && state.builtFor === v?.spec?.id) { rebuild(v); applyState(); state.dirty = true; } });
+        loadCadParts().then(n => {
+          if (!n || state.builtFor !== v?.spec?.id || cadApplied) return;
+          cadApplied = true;
+          rebuild(v);
+          applyState();
+          state.dirty = true;
+        });
         loadDevAssets();
+      } else if (cadCache.size && !cadApplied) {
+        cadApplied = true;
+        rebuild(v);
       }
       applyState();
       if (first) setPreset(state.preset, false);
@@ -898,7 +917,9 @@ export function mountStage(wrap, canvas, hooks = {}) {
       if (show) resize();
     },
     get badge() { return state.badge; },
-    get busy() { return Boolean(state.tween); }
+    get busy() { return Boolean(state.tween) || Boolean(state.cadBusy); },
+    get cadReady() { return cadCache.size > 0 && cadApplied; },
+    awaitCad() { return loadCadParts().then(() => { if (state.v && !cadApplied) { cadApplied = true; rebuild(state.v); applyState(); state.dirty = true; } return cadCache.size; }); }
   };
 }
 

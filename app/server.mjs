@@ -5,7 +5,7 @@ import path from 'node:path';
 import {Vehicle} from './public/simulation.js';
 import {publicCatalog,publicScenarioView} from './public/catalog.js';
 const root=path.resolve(fileURLToPath(new URL('./public/',import.meta.url)));
-const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json','.wasm':'application/wasm'};
+const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json','.wasm':'application/wasm','.glb':'model/gltf-binary','.gltf':'model/gltf+json'};
 const vendor=path.resolve(fileURLToPath(new URL('./node_modules/three/',import.meta.url)));
 const server=http.createServer(async(req,res)=>{
  const url=new URL(req.url,'http://localhost');

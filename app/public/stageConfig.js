@@ -69,7 +69,7 @@ export const CAMERA_PRESETS = [
   {id: 'engine', label: 'Engine', view: 'bay', target: 'engine', dir: [0.22, 0.9, 0.75], radius: 1.15},
   // Chrysler 300 only: from above the cowl looking down and forward so plenum, belt drive, fans and radiator are in frame.
   // engine300: mechanic standing at the driver-side front corner (~1.5 m up) looking down and back into the whole bay.
-  {id: 'engine300', label: 'Engine', view: 'bay', target: [0.02, 0.6, 1.55], dir: [-0.3, 0.55, 0.78], dist: 2.05},
+  {id: 'engine300', label: 'Engine', view: 'bay', target: [0.0, 0.62, 1.62], dir: [-0.26, 0.74, 0.62], dist: 1.62},
   {id: 'fusebox', label: 'Fuse box', view: 'fuses', target: 'ipm', dir: [0.08, 1, 0.38], dist: 0.36},
   {id: 'underbody', label: 'Underbody', view: 'under', target: 'ckp', dir: [-1, 0.12, 0.42], dist: 0.42}
 ];

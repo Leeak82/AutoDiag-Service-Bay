@@ -3,6 +3,8 @@
 // Do not put answer text in the work-order fields the player sees before the job is closed.
 
 export const DEFAULT_SCENARIO_ID = 'f150-ckp-01';
+// What a new or migrated player lands on (the Razr build). DEFAULT_SCENARIO_ID stays the engine/test fixture.
+export const PLAYER_DEFAULT_SCENARIO_ID = 'c300-coil-02';
 
 const F150_LABELS = {
   hood: 'PULL HOOD LATCH',

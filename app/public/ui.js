@@ -1,5 +1,5 @@
 import {Vehicle,MEASURE_IDS,pins,pinLabel} from './simulation.js';
-import {SCENARIOS,VEHICLES,getScenario,scenariosFor} from './catalog.js';
+import {SCENARIOS,VEHICLES,getScenario,scenariosFor,PLAYER_DEFAULT_SCENARIO_ID} from './catalog.js';
 import {levelInfo,normalizeCareer,recordResult,scenarioUnlocked,vehicleUnlocked} from './progression.js';
 import {drawScene} from './scene.js';
 import {idsInMarkup,stageCovers} from './stageConfig.js';
@@ -7,8 +7,8 @@ import {BADGES,UPGRADES,abandonToBoard,advanceBoard,awardBadges,bankJob,blankPla
 import {createShopAudio,familyFor} from './audio.js';
 import {expressionFor,portraitSvg,talk} from './customers.js';
 const $=s=>document.querySelector(s);
-let saved;try{saved=JSON.parse(localStorage.getItem('autodiag-v1'));}catch{}
-const v=new Vehicle(saved?.vehicle);let view='bay',tool='hand',mode='dc',page='codes',armed=null,red=null,black=null,attached=null,scopeScale=5,scopeTime=20,zoom=innerWidth<=800?1.05:1,pan={x:0,y:0},drag=null,lastState=v.key,toastTimer,garageVehicle=v.spec?.id||'f150',bay3d=null,stage=null,warnedTool='';
+let saved;try{saved=JSON.parse(localStorage.getItem('autodiag-v1'));if(localStorage.getItem('autodiag-save-ver')!=='2'){if(!/^c300-/.test(saved?.vehicle?.scenarioId||'')){localStorage.removeItem('autodiag-v1');saved=null;}localStorage.setItem('autodiag-save-ver','2');}}catch{}  // one-time: old F-150 saves reset to the 300 default
+const v=new Vehicle(saved?.vehicle,saved?.vehicle?.scenarioId?undefined:PLAYER_DEFAULT_SCENARIO_ID);let view='bay',tool='hand',mode='dc',page='codes',armed=null,red=null,black=null,attached=null,scopeScale=5,scopeTime=20,zoom=innerWidth<=800?1.05:1,pan={x:0,y:0},drag=null,lastState=v.key,toastTimer,garageVehicle=v.spec?.id||'f150',bay3d=null,stage=null,warnedTool='';
 window.__v=v;
 const CAREER_KEY='autodiag-career-v1';
 const pinName=id=>pinLabel(v,id);

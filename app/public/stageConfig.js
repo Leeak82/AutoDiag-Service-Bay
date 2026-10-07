@@ -66,7 +66,7 @@ export const CAMERA_PRESETS = [
   {id: 'top', label: 'Top', view: 'bay', target: [0, 0.8, 0], dir: [0.02, 1, 0.08], radius: 2.9},
   {id: 'driver', label: 'Driver', view: 'interior', target: 'dash', dir: [-0.12, 0.34, -1], dist: 0.9},
   {id: 'interior', label: 'Interior', view: 'interior', target: 'dlc', dir: [0.5, 0.42, -0.75], dist: 0.46},
-  {id: 'engine', label: 'Engine', view: 'bay', target: 'engine', dir: [0.26, 0.82, 0.95], radius: 1.4},
+  {id: 'engine', label: 'Engine', view: 'bay', target: 'engine', dir: [0.2, 0.62, 1.0], radius: 1.45},
   {id: 'fusebox', label: 'Fuse box', view: 'fuses', target: 'ipm', dir: [0.08, 1, 0.38], dist: 0.36},
   {id: 'underbody', label: 'Underbody', view: 'under', target: 'ckp', dir: [-1, 0.12, 0.42], dist: 0.42}
 ];

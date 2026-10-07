@@ -215,10 +215,10 @@ for s_ in (-1, 1):
     box((s_ * (W / 2 - 0.2), HOODY - 0.3, (FRONT + REAR) / 2 + 0.1), (0.14, 0.32, FRONT - REAR - 0.3), TEXP, rot=(0, 0, s_ * -0.25), bevel=0.03)  # wheelhouse liner hump
     box((s_ * (W / 2 - 0.3), Y - 0.1, (FRONT + REAR) / 2), (0.12, 0.05, FRONT - REAR - 0.2), EPAINT, bevel=0.01)  # frame rail
     tube([(s_ * (W / 2 - 0.18), HOODY - 0.1, REAR + 0.5), (s_ * (W / 2 - 0.2), HOODY - 0.11, Z + 0.3), (s_ * (W / 2 - 0.22), HOODY - 0.14, FRONT - 0.2)], 0.012, LOOM)  # fender harness
-box((0, HOODY - 0.035, RZ - 0.06), (W - 0.36, 0.022, 0.26), TEXP, bevel=0.012, seg=3)  # radiator top cover
-for xx in (-0.5, -0.17, 0.17, 0.5): cyl((xx, HOODY - 0.02, RZ - 0.06), 0.012, 0.012, PLAS, n=10)  # push-pin clips
-box((0.15, HOODY - 0.022, RZ - 0.08), (0.2, 0.004, 0.08), LABY, bevel=0.002)  # fan warning label
-box((-0.15, HOODY - 0.022, RZ - 0.08), (0.16, 0.004, 0.07), LABW, bevel=0.002)  # emissions/VECI label
+box((0, HOODY - 0.035, RZ + 0.03), (W - 0.36, 0.022, 0.12), TEXP, bevel=0.012, seg=3)  # radiator top cover
+for xx in (-0.5, -0.17, 0.17, 0.5): cyl((xx, HOODY - 0.02, RZ + 0.03), 0.012, 0.012, PLAS, n=10)  # push-pin clips
+box((0.15, HOODY - 0.022, RZ + 0.03), (0.2, 0.004, 0.06), LABY, bevel=0.002)  # fan warning label
+box((-0.15, HOODY - 0.022, RZ + 0.03), (0.16, 0.004, 0.06), LABW, bevel=0.002)  # emissions/VECI label
 box((IP[0], IP[1] + 0.07, IP[2] + 0.14), (0.1, 0.004, 0.035), LABW, bevel=0.002)
 box((CB[0], CB[1] + 0.077, CB[2] - 0.06), (0.06, 0.004, 0.05), LABY, bevel=0.002)
 

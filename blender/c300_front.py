@@ -59,13 +59,13 @@ AXZ, AXY, AR = 1.52, 0.53, 0.43  # front axle / arch radius
 HOOD_HALF = 0.80
 def ytop(z):
     """Top surface height along the car: raked hood, cowl, belt, rear deck."""
-    if z > 0.79: t = (z - 0.79) / (ZF - 0.79); return 1.0 - 0.03 * t - 0.15 * smooth(max(0, (t - 0.62) / 0.38)) ** 1.3
+    if z > 0.79: t = (z - 0.79) / (ZF - 0.79); return 1.0 - 0.05 * t - 0.06 * smooth(max(0, (t - 0.9) / 0.1))
     if z > -1.75: return 1.0 + 0.04 * (0.79 - z) / 2.54
     t = (-1.75 - z) / 0.75; return 1.04 - 0.03 * t - 0.12 * smooth(max(0, (t - 0.7) / 0.3))
 def ybot(z):
-    return 0.22 + 0.12 * smooth(max(0, (z - 2.2) / 0.3)) + 0.1 * smooth(max(0, (-2.2 - z) / 0.32))
+    return 0.22 + 0.04 * smooth(max(0, (z - 2.2) / 0.3)) + 0.1 * smooth(max(0, (-2.2 - z) / 0.32))
 def wscale(z):
-    return 1 - 0.07 * smooth(max(0, (z - 1.95) / 0.57)) ** 1.5 - 0.06 * smooth(max(0, (-2.0 - z) / 0.52)) ** 1.5
+    return 1 - 0.035 * smooth(max(0, (z - 2.1) / 0.42)) ** 2 - 0.06 * smooth(max(0, (-2.0 - z) / 0.52)) ** 1.5
 def body_sec(a, z):
     """Closed section; a in [0,1): 0..0.2 top, 0.2..0.45 right side, 0.45..0.55 floor, 0.55..0.8 left side, 0.8..1 top."""
     yt, yb, ws = ytop(z), ybot(z), wscale(z)
@@ -188,30 +188,39 @@ def ring(name, w, hgt, r, depth, m, loc, tube=0.016):
     sp.use_cyclic_u = True; c.data.dimensions = '3D'; c.data.bevel_depth = tube; c.data.bevel_resolution = 3
     c.location = V(*loc); c.data.materials.append(m); c.parent = shell
     bpy.ops.object.convert(target='MESH'); return bpy.context.active_object
-GY = 0.6
-ring('grilleSurround', 0.9, 0.3, 0.07, 0, CHROME, (0, GY, GZ + 0.012), tube=0.02)
-prim('box', 'grilleBack', (0, GY, GZ - 0.06), (0.88, 0.29, 0.01), BLACK)
-for i in range(-10, 11):
-    prim('box', 'gV', (i * 0.042, 0.69, GZ - 0.02), (0.008, 0.28, 0.07), TEX).parent = shell
-for j in range(-3, 4):  # egg-crate
-    prim('box', 'gH', (0, GY + j * 0.04, GZ - 0.02), (0.88, 0.006, 0.07), TEX).parent = shell
-prim('box', 'grilleBar', (0, GY, GZ + 0.006), (0.86, 0.02, 0.02), CHROME, bevel=0.006).parent = shell
-# Lower intake
-prim('box', 'lowerIntake', (0, 0.36, ZF - 0.07), (1.08, 0.12, 0.05), TEX, bevel=0.02).parent = shell
-for i in range(-6, 7): prim('box', 'liS', (i * 0.08, 0.36, ZF - 0.045), (0.01, 0.11, 0.03), BLACK).parent = shell
-prim('box', 'splitter', (0, 0.33, ZF - 0.1), (1.5, 0.025, 0.12), TEX, bevel=0.01).parent = shell
-# Headlamps: long swept housings with projector + reflector + LED strip
-for s in (-1, 1):
-    hx = s * 0.68
-    hz = ZF - 0.1 - 0.12 * abs(hx) ** 2
-    housing = prim('box', 'headlampHousing', (hx, 0.73, hz - 0.08), (0.42, 0.13, 0.2), BLACK, rot=(0, 0, s * 0.22), bevel=0.04); housing.parent = shell
-    lens = prim('sph', 'headlampLens', (hx, 0.73, hz - 0.01), (0.44, 0.15, 0.1), LENS, rot=(0, 0, s * 0.22)); lens.parent = shell
-    for k, off in enumerate((-0.09, 0.09)):
-        r = prim('sph', 'reflector', (hx + s * off, 0.73, hz - 0.03), (0.13, 0.1, 0.05), REFL); r.parent = shell
-    prim('sph', 'projector', (hx - s * 0.09, 0.73, hz + 0.005), (0.07, 0.07, 0.05), CHROME).parent = shell
-    prim('box', 'ledStrip', (hx + s * 0.04, 0.675, hz - 0.005), (0.3, 0.008, 0.008), LED, rot=(0, 0, s * 0.2)).parent = shell
-    prim('box', 'amber', (hx + s * 0.18, 0.71, hz - 0.06), (0.05, 0.05, 0.01), AMBER, rot=(0, s * 0.9, 0)).parent = shell
-    prim('cyl', 'fogLamp', (s * 0.7, 0.4, ZF - 0.12), (0.08, 0.02, 0.08), LENS, rot=(math.pi / 2, 0, 0)).parent = shell
+# ---------- 300 FRONT: square upright nose, tall flat chrome grille, wide wrap headlamps ----------
+NZ = 2.52
+prim('box', 'frontFascia', (0, 0.6, NZ - 0.07), (1.84, 0.66, 0.16), PAINT, bevel=0.045).parent = shell
+prim('box', 'hoodEdgeFiller', (0, 0.9, NZ - 0.12), (1.5, 0.05, 0.1), PAINT, bevel=0.02).parent = shell
+GY, GW, GH = 0.69, 0.98, 0.37
+ring('grilleSurround', GW, GH, 0.035, 0, CHROME, (0, GY, NZ + 0.035), tube=0.026)
+prim('box', 'grilleBack', (0, GY, NZ + 0.0), (GW - 0.02, GH - 0.02, 0.03), BLACK).parent = shell
+for j in range(8):
+    y = GY - GH / 2 + 0.035 + j * (GH - 0.07) / 7
+    prim('box', 'grilleSlat', (0, y, NZ + 0.025), (GW - 0.05, 0.014, 0.03), CHROME if j % 2 else TEX, bevel=0.004).parent = shell
+for s_ in (-1, 1):
+    prim('box', 'grilleMullion', (s_ * 0.16, GY, NZ + 0.022), (0.012, GH - 0.04, 0.03), TEX).parent = shell
+# lower fascia: wide intake with mesh, fog pockets, chrome accent
+prim('box', 'lowerIntake', (0, 0.38, NZ + 0.01), (1.02, 0.15, 0.04), TEX, bevel=0.02).parent = shell
+for i in range(-9, 10): prim('box', 'liS', (i * 0.05, 0.38, NZ + 0.025), (0.008, 0.13, 0.02), BLACK).parent = shell
+prim('box', 'lowerChrome', (0, 0.47, NZ + 0.03), (0.98, 0.012, 0.012), CHROME).parent = shell
+prim('box', 'splitter', (0, 0.28, NZ - 0.04), (1.6, 0.03, 0.14), TEX, bevel=0.01).parent = shell
+for s_ in (-1, 1):
+    prim('box', 'fogPocket', (s_ * 0.7, 0.4, NZ + 0.0), (0.24, 0.13, 0.04), TEX, rot=(0, -s_ * 0.2, 0), bevel=0.03).parent = shell
+    prim('cyl', 'fogLamp', (s_ * 0.7, 0.4, NZ + 0.015), (0.075, 0.02, 0.075), LENS, rot=(math.pi / 2, 0, 0)).parent = shell
+    prim('cyl', 'fogReflector', (s_ * 0.7, 0.4, NZ + 0.003), (0.07, 0.01, 0.07), REFL, rot=(math.pi / 2, 0, 0)).parent = shell
+    # headlamps: wide, slightly wrapping housing with twin projectors and LED strip
+    hx = s_ * 0.72
+    prim('box', 'headlampHousing', (hx, 0.76, NZ - 0.03), (0.4, 0.17, 0.1), BLACK, rot=(0, -s_ * 0.12, 0), bevel=0.03).parent = shell
+    prim('box', 'headlampWrap', (s_ * 0.9, 0.76, NZ - 0.14), (0.06, 0.15, 0.2), BLACK, rot=(0, -s_ * 0.5, 0), bevel=0.025).parent = shell
+    prim('box', 'headlampLens', (hx, 0.76, NZ + 0.02), (0.41, 0.17, 0.03), LENS, rot=(0, -s_ * 0.12, 0), bevel=0.012).parent = shell
+    prim('box', 'headlampWrapLens', (s_ * 0.915, 0.76, NZ - 0.13), (0.03, 0.15, 0.2), LENS, rot=(0, -s_ * 0.5, 0)).parent = shell
+    for k, off in enumerate((-0.09, 0.07)):
+        prim('cyl', 'reflectorBowl', (hx + s_ * off, 0.77, NZ + 0.0), (0.1, 0.02, 0.1), REFL, rot=(math.pi / 2, 0, 0)).parent = shell
+        prim('sph', 'projector', (hx + s_ * off, 0.77, NZ + 0.012), (0.06, 0.06, 0.03), CHROME).parent = shell
+    prim('box', 'ledStrip', (hx, 0.69, NZ + 0.012), (0.36, 0.01, 0.01), LED, rot=(0, -s_ * 0.12, 0)).parent = shell
+    prim('box', 'ledWrap', (s_ * 0.91, 0.69, NZ - 0.13), (0.01, 0.01, 0.18), LED, rot=(0, -s_ * 0.5, 0)).parent = shell
+    prim('box', 'amber', (s_ * 0.9, 0.79, NZ - 0.16), (0.012, 0.05, 0.08), AMBER, rot=(0, -s_ * 0.5, 0)).parent = shell
 # ---------- ENGINE BAY SHELL ----------
 BF, BR = ZF - 0.32, ZR + 0.06
 for s in (-1, 1):

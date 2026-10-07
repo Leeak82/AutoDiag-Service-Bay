@@ -24,6 +24,7 @@ const server=http.createServer(async(req,res)=>{
   res.setHeader('Content-Type','application/json');res.end(JSON.stringify({results,state:v.key,evidence:v.evidence,verified:v.verified,score:v.score()}));
   }catch(e){res.writeHead(400,{'Content-Type':'application/json'});res.end(JSON.stringify({error:e.message}));}return;
  }
+ if(url.pathname==='/dev-assets/manifest.json'){const m=await readFile(path.join(root,'dev-assets','manifest.json')).catch(()=>null);res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(m||'{}');return;}  // optional local-only asset slot: empty manifest instead of a 404 on deploys
  try{const pathname=decodeURIComponent(url.pathname);const file=path.resolve(root,'.'+(pathname==='/'?'/index.html':pathname));if(!file.startsWith(root+path.sep))throw Error('Invalid path');const data=await readFile(file);res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream','Cache-Control':'no-cache'});res.end(data);}catch{res.writeHead(404);res.end('Not found');}
 });
 const host=process.env.HOST||'0.0.0.0';

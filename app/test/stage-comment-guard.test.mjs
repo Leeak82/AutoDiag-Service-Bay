@@ -11,7 +11,7 @@ test('no trailing comment swallows code', () => {
   src.split('\n').forEach((l, n) => {
     const i = l.search(/[;,)]\s+\/\/ /); if (i < 0) return;
     const c = l.slice(l.indexOf('//', i));
-    if (/[;=]\s*\w|\b\w+\.\w+\(.*\);|\b(const|let|var)\s+\w/.test(c) && /;\s*$|\)\s*;|=\s*[\w(]/.test(c)) bad.push(`${n + 1}: ${c.slice(0, 90)}`);
+    if (/[;=]\s*\w|\b\w+\.\w+\(.*\);|\b(else|if|return)\b[^.]*\w\(.*\);|\b(const|let|var)\s+\w/.test(c) && /;\s*$|\)\s*;|=\s*[\w(]/.test(c)) bad.push(`${n + 1}: ${c.slice(0, 90)}`);
   });
   assert.deepEqual(bad, [], 'comments that look like they contain code');
 });
@@ -20,6 +20,7 @@ test('engine bay adds battery, IPM and declares battery coords in live code', ()
   assert.match(code, /const fb = buildIpm\(\);[\s\S]{0,400}?\n\s*eng\.add\(fb\);/);
   assert.match(code, /eng\.add\(register\(bat, 'part', 'battery'/);
   assert.match(code, /probePoint\(eng, 'bat\+'/);
+  assert.match(code, /if \(penta\) \{? ?at\(fb, [^;]*\);[^\n]*else at\(fb, /);  // non-300 IPM placement (was swallowed by a comment)
   assert.match(code, /if \(penta\) applyC300Bay\(eng\)/);
 });
 test('stageConfig has no trailing comment that swallows a closing brace/comma', () => {

@@ -493,7 +493,7 @@ export function mountStage(wrap, canvas, hooks = {}) {
     const W = b.width;
     if (cadCache.has('c300Front')) {  // Blender shell already carries towers, rad support, cowl and aprons.
       const tag = decal(labelTexture(['3.6', 'V6 · 24V DOHC'], {w: 256, h: 128, bg: '#0b0c0d', fg: '#9aa3a8', size: 44}), 0.12, 0.06);
-      tag.rotation.set(-Math.PI / 2 + 0.25, 0, 0); tag.position.set(0.22, y + 0.535, 1.58); eng.add(tag); refs.tag300 = tag; return;  // 3.6L badge on the cover's driver-front corner, read from the bumper
+      tag.rotation.set(-Math.PI / 2 + 0.25, 0, 0); tag.position.set(0.22, y + 0.419, 1.58); eng.add(tag); refs.tag300 = tag; return;  // 3.6L badge on the cover's driver-front corner, read from the bumper
     }
     for (const s of [-1, 1]) {
       const t = cadClone('strutTower');
@@ -662,7 +662,8 @@ export function mountStage(wrap, canvas, hooks = {}) {
     // Integrated power module: CAD tub + lid, stage-built fuses/relays (each one interactive).
     const fb = buildIpm();
     // 300: driver-side fender between strut tower and airbox; other vehicles keep the original spot.
-    if (penta) at(fb, -0.6, y + 0.24, 1.58);  // 300: passenger side, jump posts either side (ref photos + owner's manual) else at(fb, W / 2 - 0.46, y + 0.2, rear + 0.24);
+    // 300: passenger side, jump posts either side (ref photos + owner's manual).
+    if (penta) { at(fb, -0.6, y + 0.24, 1.58); fb.scale.setScalar(1.2); } else at(fb, W / 2 - 0.46, y + 0.2, rear + 0.24);
     eng.add(fb);
     // ground strap + stud
     eng.add(register(tube([[-wide / 2 - 0.01, y + 0.08, z - 0.15], [-wide / 2 - 0.12, y + 0.16, z - 0.2], [-W / 2 + 0.32, y + 0.2, z - 0.22]], 0.01, std('#a7845a', 0.4, 0.85)), 'part', 'groundStrap', 'bay'));

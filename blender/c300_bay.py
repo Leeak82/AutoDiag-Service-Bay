@@ -153,20 +153,30 @@ def lerp(a, b, t): return a + (b - a) * t
 def smooth(t): return t * t * (3 - 2 * t)
 CX0, CX1, CZ0, CZ1 = -0.47, 0.47, 0.9, 2.06
 def cover(u, v):
+    # One smooth broad shell: low rounded front lobe + raised rear tier joined by a soft (not stepped) ramp.
+    # The slot rows are NOT carved here; they are separate crisp inserts below.
     x = lerp(CX0, CX1, u); z = lerp(CZ0, CZ1, v)
-    zf = 2.06 if x > -0.02 else 1.86 - 0.1 * smooth(min(1, (-0.02 - x) / 0.36))           # front lobe longer on passenger (+x) side
+    zf = 2.06 if x > -0.02 else 1.86 - 0.1 * smooth(min(1, (-0.02 - x) / 0.36))
     ex = min(1, abs(x) / 0.47); fz = (z - CZ0) / max(0.05, zf - CZ0)
     if fz > 1: return (x, Y + 0.3, min(z, zf + 0.002))
-    edge = (1 - ex ** 6) * (1 - max(0, fz) ** 8) * (1 - max(0, (0.05 - fz) / 0.05) ** 2 if fz < 0.05 else 1)
-    rear = smooth(max(0, min(1, (0.55 - fz) / 0.05)))   # crisp step between the two tiers                                       # raised rear block
-    h = 0.3 + edge * (0.15 + 0.08 * rear - 0.05 * fz * (1 - rear) * (0.5 + 0.5 * max(0, x) / 0.47))
-    if rear > 0.95 and 0.1 < abs(x) < 0.4:
-        for k in range(3):
-            c = 0.12 + k * 0.1; d = abs(fz - c)
-            if d < 0.016: h -= 0.012 * min(1, (0.016 - d) / 0.004)   # crisp recessed slot rows                                        # slot ribs
+    edge = (1 - ex ** 4) ** 0.7 * (1 - max(0, fz) ** 6) * (1 - max(0, (0.06 - fz) / 0.06) ** 2 if fz < 0.06 else 1)
+    rear = smooth(max(0, min(1, (0.6 - fz) / 0.16)))   # broad soft ramp between the two tiers
+    crown = 0.012 * (1 - (x / 0.47) ** 2)               # gentle cross crown
+    h = 0.3 + edge * (0.15 + crown + 0.08 * rear - 0.05 * fz * (1 - rear) * (0.5 + 0.5 * max(0, x) / 0.47))
     return (x, Y + h, z)
-surf('engineCover', 96, 120, cover, PLEN, thick=0.006, subd=0)
-box((-0.22, Y + 0.525, 1.58), (0.15, 0.006, 0.055), PLENC, rot=(0.25, 0, 0), bevel=0.003)  # raised badge pad (text decal from the stage)
+o_cov = surf('engineCover', 110, 130, cover, PLEN, thick=0.006, subd=0)
+for p_ in o_cov.data.polygons: p_.use_smooth = True
+def cover_y(x, z):
+    u = (x - CX0) / (CX1 - CX0); v = (z - CZ0) / (CZ1 - CZ0); return cover(u, v)[1]
+SLOT = mat('coverSlot', (0.035, 0.037, 0.04), 0.75, 0.0)
+SLOTRIM = mat('coverSlotRim', (0.16, 0.165, 0.17), 0.35, 0.3)
+for s_ in (-1, 1):                     # crisp separately modelled slot inserts, 3 rows per side on the rear tier
+    for k in range(3):
+        xc, zc = s_ * 0.25, 1.0 + k * 0.11
+        yc = min(cover_y(xc - 0.12, zc), cover_y(xc + 0.12, zc), cover_y(xc, zc))
+        box((xc, yc + 0.003, zc), (0.25, 0.008, 0.03), SLOTRIM, bevel=0.0015, seg=2)    # raised bezel
+        box((xc, yc + 0.006, zc), (0.232, 0.006, 0.016), SLOT, bevel=0.0008, seg=1)     # dark slot
+box((-0.22, cover_y(-0.22, 1.58) + 0.004, 1.58), (0.15, 0.006, 0.055), PLENC, rot=(0.25, 0, 0), bevel=0.003)  # badge pad
 adopt(_c, COVERG)
 # ---- throttle body + intake tube to airbox (passenger/front-right per sim layout) ----
 TBZ = Z + DEEP * 0.42
@@ -232,7 +242,11 @@ cyl((CB[0], CB[1] + 0.09, CB[2] + 0.06), 0.034, 0.03, STEEL, n=24)  # pressure c
 cyl((CB[0], CB[1] + 0.107, CB[2] + 0.06), 0.03, 0.006, PLAS, n=24)
 tube([(CB[0], CB[1] - 0.06, CB[2] + 0.1), (-0.5, Y + 0.2, RZ - 0.3), (-0.6, Y + 0.35, RZ - 0.04)], 0.007, RUB)
 WB = (0.66, Y + 0.24, 2.15)  # ref1: passenger-front corner
-box(WB, (0.12, 0.2, 0.18), HDPE, bevel=0.035, seg=4); cyl((WB[0], WB[1] + 0.13, WB[2] - 0.04), 0.035, 0.03, CAPY, n=24)  # yellow washer cap (ref1)
+# Real 300: the reservoir body sits low behind the bumper; only its top shoulder, the filler neck and the yellow cap show.
+box((WB[0], WB[1] - 0.06, WB[2]), (0.2, 0.06, 0.16), HDPE, bevel=0.02, seg=3)                        # reservoir shoulder
+cyl((WB[0] - 0.02, WB[1] + 0.03, WB[2] - 0.03), 0.026, 0.12, HDPE, n=24)                              # filler neck
+cyl((WB[0] - 0.02, WB[1] + 0.1, WB[2] - 0.03), 0.042, 0.03, CAPY, n=28)                               # yellow washer cap (ref1)
+box((WB[0] + 0.07, WB[1] - 0.02, WB[2] + 0.04), (0.025, 0.02, 0.02), CONN, bevel=0.003)               # pump connector
 # ---- brake master cylinder & booster (driver rear) ----
 BX = -W / 2 + 0.52
 cyl((BX, Y + 0.12, REAR + 0.06), 0.14, 0.11, EPAINT, axis='z', n=40, bevel=0.02)
@@ -245,9 +259,26 @@ for k in range(10): box((BX + 0.03 * math.cos(k * 0.628), Y + 0.258, REAR + 0.19
 box((BX + 0.065, Y + 0.19, REAR + 0.2), (0.02, 0.025, 0.03), CONN, bevel=0.004)            # level sensor connector
 tube([(BX + 0.075, Y + 0.19, REAR + 0.2), (BX + 0.2, Y + 0.24, REAR + 0.3), (-0.6, HOODY - 0.14, REAR + 0.5)], 0.005, LOOM)
 for dx in (-0.03, 0.03): tube([(BX + dx, Y + 0.12, REAR + 0.26), (BX + dx * 3, Y + 0.05, REAR + 0.32), (BX + dx * 6, Y - 0.05, REAR + 0.2)], 0.004, STEEL)
+# ---- floor fill (ref1): the low apron around the engine is full of lines, trays and shields, not bare grey ----
+SPL = mat('splash', (0.05, 0.052, 0.055), 0.85, 0.0)
+ACAL = mat('acLine', (0.62, 0.64, 0.66), 0.35, 0.85)
+for s_ in (-1, 1):
+    box((s_ * 0.66, Y - 0.04, 1.6), (0.26, 0.02, 0.9), SPL, bevel=0.01)                                # inner splash shield / floor liner
+    for k in range(6): box((s_ * 0.66, Y - 0.025, 1.22 + k * 0.15), (0.24, 0.01, 0.012), SPL, bevel=0.002)  # moulded ribs
+    tube([(s_ * 0.55, Y + 0.02, REAR + 0.15), (s_ * 0.6, Y + 0.0, 1.3), (s_ * 0.58, Y + 0.02, 1.9), (s_ * 0.5, Y - 0.02, FRONT - 0.12)], 0.016, LOOM, res=8)  # floor harness run
+    for k in range(4): box((s_ * (0.56 + 0.01 * k), Y + 0.03, 1.15 + k * 0.25), (0.035, 0.03, 0.03), CONN if k % 2 else CONG, bevel=0.005)  # harness clips/connectors
+tube([(0.42, Y + 0.05, REAR + 0.1), (0.5, Y + 0.02, 1.2), (0.48, Y + 0.0, 1.9), (0.3, Y - 0.05, FRONT - 0.1)], 0.011, ACAL, res=8)     # A/C suction line
+tube([(0.46, Y + 0.08, REAR + 0.12), (0.54, Y + 0.05, 1.25), (0.52, Y + 0.03, 1.95), (0.36, Y - 0.04, FRONT - 0.1)], 0.007, ACAL, res=8)  # A/C liquid line
+for z_ in (1.35, 1.75): box((0.5, Y + 0.05, z_), (0.06, 0.03, 0.03), PLAS, bevel=0.006)                 # A/C line brackets
+cyl((-0.42, Y + 0.02, FRONT - 0.2), 0.045, 0.03, PLAS, axis='z', n=24)                                 # horn
+box((-0.7, Y + 0.06, 1.15), (0.16, 0.1, 0.13), CAST, bevel=0.02)                                       # ABS/ESC hydraulic unit
+for dx in (-0.04, 0.0, 0.04): tube([(-0.7 + dx, Y + 0.11, 1.15), (-0.66 + dx, Y + 0.13, 0.98), (BX + dx, Y + 0.1, REAR + 0.2)], 0.004, STEEL)  # brake lines
+box((-0.7, Y + 0.13, 1.21), (0.06, 0.03, 0.04), CONN, bevel=0.004)                                     # ABS connector
+tube([(0.2, Y - 0.02, 1.0), (0.35, Y - 0.05, 1.2), (0.62, Y - 0.03, 1.25)], 0.009, RUB)                  # PS return / cooler hose
+box((0.62, Y - 0.01, 1.25), (0.05, 0.05, 0.05), STEEL, bevel=0.008)                                    # ground strap stud block
 # ---- IPM housing surround + main harness (IPM interactive fuse box itself stays procedural) ----
 IP = (0.6, Y + 0.24, 1.58)  # ref1/manual: passenger side, jump posts either side
-box((IP[0], IP[1] - 0.07, IP[2]), (0.3, 0.06, 0.24), PLAS, bevel=0.015)  # tray
+box((IP[0], IP[1] - 0.07, IP[2]), (0.38, 0.06, 0.29), PLAS, bevel=0.015)  # tray
 tube([(IP[0] + 0.12, IP[1] - 0.05, IP[2] - 0.05), (0.25, Y + 0.35, REAR + 0.1), (0, Y + 0.4, Z - DEEP / 2 - 0.02), (-0.25, Y + 0.38, REAR + 0.1), (BX + 0.12, Y + 0.25, REAR + 0.3)], 0.018, LOOM, res=10)
 tube([(IP[0] + 0.05, IP[1] - 0.06, IP[2] + 0.12), (-0.5, Y + 0.25, Z + 0.3), (0.0, Y + 0.3, FZ + 0.05), (0.45, Y + 0.22, FRONT - 0.5)], 0.014, LOOM)
 for t in (0.25, 0.5, 0.75):  # tape wraps / clips along the main run

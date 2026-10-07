@@ -257,9 +257,9 @@ for (x, y, z, m) in [(0.3, Y + 0.33, REAR + 0.12, CONN), (-0.2, Y + 0.38, REAR +
 # battery cables from the procedural battery (bx=-0.43, bz=1.88)
 BAT = W / 2 - 0.45
 # remote jump posts (battery is in the trunk per owner's manual): + under red cap inboard-front of IPM, - stud behind IPM
-JP, JN = (0.42, Y + 0.3, 1.76), (0.62, Y + 0.3, 1.34)
+JP, JN = (0.6, Y + 0.3, 1.86), (0.62, Y + 0.3, 1.34)
 box((JP[0], JP[1] - 0.03, JP[2]), (0.06, 0.05, 0.06), PLAS, bevel=0.01)            # + post insulator base
-tube([(JP[0], JP[1] - 0.05, JP[2]), (0.3, Y + 0.05, 1.6), (0.1, Y - 0.15, 1.2)], 0.012, REDC)   # cable to trunk run
+tube([(JP[0], JP[1] - 0.05, JP[2]), (0.5, Y + 0.05, 1.7), (0.3, Y - 0.15, 1.2)], 0.012, REDC)   # cable to trunk run
 cyl((JN[0], JN[1] - 0.04, JN[2]), 0.03, 0.02, STEEL, n=6)                            # - stud weld nut
 # (no under-hood battery on the 300)
 # strut towers + inner aprons come from c300_front.py (single slim set); bay adds only cowl + mount brackets

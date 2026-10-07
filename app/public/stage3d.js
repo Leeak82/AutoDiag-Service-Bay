@@ -626,10 +626,10 @@ export function mountStage(wrap, canvas, hooks = {}) {
     if (penta) {
       // 2011-14 300: battery lives in the trunk; the bay has remote jump posts beside the IPM (owner's manual).
       // The 'battery' part and bat+/bat- probes become the + post (red cap) and the - body stud.
-      const JP = [-0.42, y + 0.3, 1.76], JN = [-0.62, y + 0.3, 1.34];  // LHD: passenger (right) side = -x
+      const JP = [-0.6, y + 0.3, 1.86], JN = [-0.62, y + 0.3, 1.34];  // LHD: passenger (right) side = -x
       const post = new THREE.Group();
       post.add(at(cyl(0.012, 0.014, 0.04, std('#b9a77a', 0.3, 0.9), 14), 0, 0.01, 0));
-      const cap = rbox(0.05, 0.035, 0.06, 0.012, std('#c4231b', 0.45, 0.05)); cap.position.set(0, 0.035, 0.012); cap.rotation.x = -0.5; post.add(cap);
+      const cap = rbox(0.05, 0.035, 0.06, 0.012, std('#c4231b', 0.45, 0.05)); cap.position.set(0, 0.03, -0.045); cap.rotation.x = 1.0; post.add(cap);  // red cap flipped open toward the cowl so the + post is reachable
       at(post, ...JP); eng.add(register(post, 'part', 'battery', 'bay', cap));
       eng.add(at(cyl(0.011, 0.011, 0.04, std('#c8ccd0', 0.3, 0.9), 8), ...JN));
       const clamp = rbox(0.04, 0.02, 0.045, 0.008, std('#8d8f91', 0.3, 0.9)); at(clamp, JN[0], JN[1] + 0.02, JN[2]); eng.add(clamp); refs.negClamp = clamp; refs.negClampHome = clamp.position.clone();
@@ -960,8 +960,11 @@ export function mountStage(wrap, canvas, hooks = {}) {
       if (p.kind === 'part' && p.id === 'cover' && state.v && state.v.cover === false) return false;
       return p.kind === 'pin' ? state.ui.available.pins.has(p.id) : (p.id === 'key' || p.id === 'engineCover' || state.ui.available.parts.has(p.id));
     });
-    const hits = raycaster.intersectObjects(live, false);
+    let hits = raycaster.intersectObjects(live, false);
     if (!hits.length) return null;
+    // The 300 engine cover is a big shell: it only takes the tap when nothing else (posts, access cover, coil) is under the finger.
+    const other = hits.filter(h => h.object.userData.pick?.id !== 'engineCover');
+    if (other.length && other.length < hits.length) hits = other;
     // Pin hit spheres overlap on tight connectors: choose the pin whose centre projects nearest the tap.
     // Hand/wrench taps go to the part under the finger; only probing tools snap to pins.
     const probing = ['dvom', 'scope', 'scopePro', 'light', 'spark'].includes(state.ui.tool);

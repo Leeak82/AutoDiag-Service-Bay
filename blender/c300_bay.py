@@ -15,7 +15,7 @@ def mat(name, color, rough, metal, alpha=1.0):
     return m
 PLAS = mat('blackPlastic', (0.018, 0.019, 0.02), 0.5, 0.0)
 TEXP = mat('texturedPlastic', (0.045, 0.047, 0.05), 0.85, 0.0)
-PLEN = mat('plenumComposite', (0.032, 0.034, 0.037), 0.42, 0.05)
+PLEN = mat('plenumComposite', (0.014, 0.015, 0.017), 0.55, 0.03)  # charcoal satin (ref1)
 PLEN.node_tree.nodes['Principled BSDF'].inputs['Coat Weight'].default_value = 0.25
 PLEN.node_tree.nodes['Principled BSDF'].inputs['Coat Roughness'].default_value = 0.35
 PLENC = mat('plenumCover', (0.042, 0.044, 0.048), 0.32, 0.05)   # oval cover: slightly lighter, smoother molded finish
@@ -168,14 +168,14 @@ o_cov = surf('engineCover', 110, 130, cover, PLEN, thick=0.006, subd=0)
 for p_ in o_cov.data.polygons: p_.use_smooth = True
 def cover_y(x, z):
     u = (x - CX0) / (CX1 - CX0); v = (z - CZ0) / (CZ1 - CZ0); return cover(u, v)[1]
-SLOT = mat('coverSlot', (0.035, 0.037, 0.04), 0.75, 0.0)
-SLOTRIM = mat('coverSlotRim', (0.16, 0.165, 0.17), 0.35, 0.3)
+SLOT = mat('coverSlot', (0.004, 0.004, 0.005), 0.9, 0.0)
+SLOTRIM = mat('coverSlotRim', (0.34, 0.35, 0.36), 0.28, 0.55)
 for s_ in (-1, 1):                     # crisp separately modelled slot inserts, 3 rows per side on the rear tier
     for k in range(3):
         xc, zc = s_ * 0.25, 1.0 + k * 0.11
         yc = min(cover_y(xc - 0.12, zc), cover_y(xc + 0.12, zc), cover_y(xc, zc))
-        box((xc, yc + 0.003, zc), (0.25, 0.008, 0.03), SLOTRIM, bevel=0.0015, seg=2)    # raised bezel
-        box((xc, yc + 0.006, zc), (0.232, 0.006, 0.016), SLOT, bevel=0.0008, seg=1)     # dark slot
+        box((xc, yc + 0.008, zc), (0.26, 0.018, 0.042), SLOTRIM, bevel=0.002, seg=2)    # raised bezel
+        box((xc, yc + 0.0125, zc), (0.236, 0.006, 0.024), SLOT, bevel=0.0006, seg=1)  # recessed ~1.5 mm below the rim     # dark slot
 box((-0.22, cover_y(-0.22, 1.58) + 0.004, 1.58), (0.15, 0.006, 0.055), PLENC, rot=(0.25, 0, 0), bevel=0.003)  # badge pad
 adopt(_c, COVERG)
 # ---- throttle body + intake tube to airbox (passenger/front-right per sim layout) ----
@@ -187,7 +187,7 @@ box((0.06, PY + 0.02, TBZ + 0.01), (0.04, 0.06, 0.05), PLAS, bevel=0.01)   # ETC
 box((0.085, PY + 0.04, TBZ + 0.01), (0.02, 0.025, 0.03), CONN, bevel=0.004)
 AB = (-0.5, Y + 0.26, 1.98)  # ref1: driver-front corner, X 0.7-0.97, Z 0.55-1.0
 box(AB, (0.48, 0.28, 0.62), TEXP, bevel=0.035, seg=4)
-for k in range(14): box((AB[0], AB[1] + 0.125 - k * 0.002, AB[2] - 0.25 + k * 0.038), (0.38, 0.006, 0.012), PLAS, rot=(0.08, 0, 0), bevel=0.002)  # fine lid ribs
+for k in range(14): box((AB[0], AB[1] + 0.146 - k * 0.0015, AB[2] - 0.25 + k * 0.038), (0.38, 0.006, 0.012), PLAS, rot=(0.08, 0, 0), bevel=0.002)  # fine lid ribs
 for dx in (-0.18, 0.18):
     for dz in (-0.24, 0.24): box((AB[0] + dx, AB[1] + 0.09, AB[2] + dz), (0.03, 0.04, 0.03), PLAS, bevel=0.006)  # clips
 INTK = [(-0.04, Y + 0.38, 1.9), (-0.12, Y + 0.33, 2.02), (-0.24, Y + 0.3, 2.06), (AB[0] + 0.2, AB[1] + 0.03, AB[2] + 0.04)]
@@ -244,8 +244,8 @@ tube([(CB[0], CB[1] - 0.06, CB[2] + 0.1), (-0.5, Y + 0.2, RZ - 0.3), (-0.6, Y + 
 WB = (0.66, Y + 0.24, 2.15)  # ref1: passenger-front corner
 # Real 300: the reservoir body sits low behind the bumper; only its top shoulder, the filler neck and the yellow cap show.
 box((WB[0], WB[1] - 0.06, WB[2]), (0.2, 0.06, 0.16), HDPE, bevel=0.02, seg=3)                        # reservoir shoulder
-cyl((WB[0] - 0.02, WB[1] + 0.03, WB[2] - 0.03), 0.026, 0.12, HDPE, n=24)                              # filler neck
-cyl((WB[0] - 0.02, WB[1] + 0.1, WB[2] - 0.03), 0.042, 0.03, CAPY, n=28)                               # yellow washer cap (ref1)
+cyl((WB[0] - 0.02, WB[1] + 0.05, WB[2] - 0.03), 0.042, 0.16, HDPE, n=28)                              # filler neck
+cyl((WB[0] - 0.02, WB[1] + 0.15, WB[2] - 0.03), 0.066, 0.045, CAPY, n=32)                               # yellow washer cap (ref1)
 box((WB[0] + 0.07, WB[1] - 0.02, WB[2] + 0.04), (0.025, 0.02, 0.02), CONN, bevel=0.003)               # pump connector
 # ---- brake master cylinder & booster (driver rear) ----
 BX = -W / 2 + 0.52
@@ -278,7 +278,7 @@ tube([(0.2, Y - 0.02, 1.0), (0.35, Y - 0.05, 1.2), (0.62, Y - 0.03, 1.25)], 0.00
 box((0.62, Y - 0.01, 1.25), (0.05, 0.05, 0.05), STEEL, bevel=0.008)                                    # ground strap stud block
 # ---- IPM housing surround + main harness (IPM interactive fuse box itself stays procedural) ----
 IP = (0.6, Y + 0.24, 1.58)  # ref1/manual: passenger side, jump posts either side
-box((IP[0], IP[1] - 0.07, IP[2]), (0.38, 0.06, 0.29), PLAS, bevel=0.015)  # tray
+box((IP[0], IP[1] - 0.07, IP[2]), (0.34, 0.06, 0.26), PLAS, bevel=0.015)  # tray
 tube([(IP[0] + 0.12, IP[1] - 0.05, IP[2] - 0.05), (0.25, Y + 0.35, REAR + 0.1), (0, Y + 0.4, Z - DEEP / 2 - 0.02), (-0.25, Y + 0.38, REAR + 0.1), (BX + 0.12, Y + 0.25, REAR + 0.3)], 0.018, LOOM, res=10)
 tube([(IP[0] + 0.05, IP[1] - 0.06, IP[2] + 0.12), (-0.5, Y + 0.25, Z + 0.3), (0.0, Y + 0.3, FZ + 0.05), (0.45, Y + 0.22, FRONT - 0.5)], 0.014, LOOM)
 for t in (0.25, 0.5, 0.75):  # tape wraps / clips along the main run

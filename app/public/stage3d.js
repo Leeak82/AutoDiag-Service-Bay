@@ -262,7 +262,7 @@ export function mountStage(wrap, canvas, hooks = {}) {
   }
   function buildIpm() {
     const fb = new THREE.Group(); fb.name = 'ipm';
-    const pl = std('#24282b', 0.62, 0.04), plD = std('#1a1d20', 0.7, 0.03);
+    const pl = std('#0f1011', 0.6, 0.03), plD = std('#08090a', 0.7, 0.02);
     const base = new THREE.Group();
     base.add(at(rbox(0.3, 0.07, 0.21, 0.006, pl), 0, -0.015, 0));
     for (const [w, d, x, z] of [[0.3, 0.008, 0, 0.101], [0.3, 0.008, 0, -0.101], [0.008, 0.21, 0.146, 0], [0.008, 0.21, -0.146, 0]]) base.add(at(rbox(w, 0.03, d, 0.002, pl), x, 0.035, z));
@@ -270,6 +270,10 @@ export function mountStage(wrap, canvas, hooks = {}) {
     for (const x of [-0.16, 0.16]) base.add(at(rbox(0.024, 0.01, 0.04, 0.003, pl), x, -0.03, 0.06));
     for (const z of [-0.06, 0.01]) base.add(at(rbox(0.018, 0.05, 0.06, 0.003, std('#33383c', 0.55, 0.05)), 0.158, -0.02, z));
     fb.add(base);
+    {  // black hinged lid, propped open behind the box so the fuses and hookups stay reachable (decor, not pickable)
+      const lid = new THREE.Group(); lid.add(at(rbox(0.3, 0.012, 0.21, 0.004, pl), 0, 0.006, -0.105)); for (const x of [-0.08, 0, 0.08]) lid.add(at(rbox(0.05, 0.006, 0.17, 0.002, plD), x, 0.014, -0.105));
+      lid.position.set(0, 0.05, -0.105); lid.rotation.x = -1.9; lid.name = 'ipmLid'; lid.traverse(o => { o.raycast = () => {}; }); fb.add(lid);
+    }
     register(base, 'part', 'goFuses', 'bay');
     const deckY = 0.031;
     const v = state.v || {};
@@ -663,7 +667,7 @@ export function mountStage(wrap, canvas, hooks = {}) {
     const fb = buildIpm();
     // 300: driver-side fender between strut tower and airbox; other vehicles keep the original spot.
     // 300: passenger side, jump posts either side (ref photos + owner's manual).
-    if (penta) { at(fb, -0.6, y + 0.24, 1.58); fb.scale.setScalar(1.2); } else at(fb, W / 2 - 0.46, y + 0.2, rear + 0.24);
+    if (penta) { at(fb, -0.6, y + 0.24, 1.58); fb.scale.setScalar(1.08); } else at(fb, W / 2 - 0.46, y + 0.2, rear + 0.24);
     eng.add(fb);
     // ground strap + stud
     eng.add(register(tube([[-wide / 2 - 0.01, y + 0.08, z - 0.15], [-wide / 2 - 0.12, y + 0.16, z - 0.2], [-W / 2 + 0.32, y + 0.2, z - 0.22]], 0.01, std('#a7845a', 0.4, 0.85)), 'part', 'groundStrap', 'bay'));

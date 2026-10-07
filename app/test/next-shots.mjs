@@ -38,6 +38,7 @@ for(const [tag,vp,mobile] of [['desktop',{width:1280,height:800},false],['phone'
   const red=await p.evaluate(()=>({pt:window.__stage.screenPoint('pin','gnd'),y:scrollY,hud:document.querySelector('#instrument')?.getBoundingClientRect().toJSON(),toast:document.querySelector('#toast')?.getBoundingClientRect().toJSON(),tray:document.querySelector('#toolTray')?.getBoundingClientRect().toJSON(),wrap:document.querySelector('#sceneWrap').getBoundingClientRect().toJSON()}));console.log('REDWHERE',await p.locator('#redWhere').innerText(),JSON.stringify(red));
   await p.waitForTimeout(900);await out('phone-meter-ground');}
  if(steps.includes('c300')){await base();await p.evaluate(()=>window.__startJob('c300-ckp-01'));await p.waitForTimeout(1500);await p.waitForFunction(()=>window.__stage,{timeout:20000});await p.evaluate(async()=>{await window.__stage.awaitCad?.();});
+  if(tag==='desktop'){await p.evaluate(()=>window.__stage.setPreset?.('front34'));await p.waitForTimeout(1200);await p.evaluate(()=>{const r=window.__stage.rig?window.__stage.rig:null;window.__stage.look([0,0.7,1.3],[2.6,1.35,4.1]);});await p.waitForTimeout(600);await p.evaluate(()=>scrollTo(0,0));await out(`${tag}-300-front34`);await p.evaluate(()=>window.__stage.setPreset?.('bay'));await p.waitForTimeout(900);}
   await part('hood');await p.waitForFunction(()=>!window.__stage.busy);await p.evaluate(()=>scrollTo(0,0));await p.waitForTimeout(1200);await out(`${tag}-300-bay`);}
  await ctx.close();
 }

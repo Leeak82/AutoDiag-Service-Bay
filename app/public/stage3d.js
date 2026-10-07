@@ -21,7 +21,9 @@ const CAD_PARTS = {
   engineTop: {url: '/assets/parts/v6_engine_top.glb', scale: 0.001},
   pentastarTop: {url: '/assets/parts/pentastar_top.glb', scale: 0.001},
   strutTower: {url: '/assets/parts/strut_tower.glb', scale: 0.001},
-  radSupport: {url: '/assets/parts/rad_support.glb', scale: 0.001}
+  radSupport: {url: '/assets/parts/rad_support.glb', scale: 0.001},
+  // Blender-modeled Chrysler 300 front end + bay shell (blender/c300_front.py). Nodes: shell300, hood300.
+  c300Front: {url: '/assets/parts/c300_front.glb', scale: 1, only: 'c300'}
 };
 const cadCache = new Map();
 function cadClone(key) {
@@ -346,6 +348,22 @@ export function mountStage(wrap, canvas, hooks = {}) {
     else { pul.position.set(0.118, 0.036, -0.05); pul.rotation.set(Math.PI / 2, 0, 0.3); pul.visible = true; }
   }
 
+  // Swap the procedural front end for the Blender model; procedural pieces stay as fallback if the GLB is missing.
+  function applyC300Front(shell, hoodPivot, b, hoodParts) {
+    const g = cadClone('c300Front'); if (!g) return false;
+    const sh = g.getObjectByName('shell300'), hd = g.getObjectByName('hood300'); if (!sh || !hd) return false;
+    for (const c of shell.children) if (c.position.z > b.cabFront - 0.02 && c.name !== 'cab') c.visible = false;
+    const clip = [new THREE.Plane(new THREE.Vector3(0, 0, -1), b.cabFront + 0.02)];
+    for (const n of ['leftPanel', 'rightPanel']) { const pnl = shell.getObjectByName(n); if (pnl) { pnl.material = pnl.material.clone(); pnl.material.clippingPlanes = clip; } }
+    renderer.localClippingEnabled = true;
+    sh.position.set(0, 0, 0); shell.add(sh);
+    for (const m of hoodParts) { if (m.material) { m.material = m.material.clone(); m.material.visible = false; } }
+    hd.position.set(0, 0, 0); hoodPivot.add(hd);
+    hd.traverse(n => { if (n.isMesh) n.raycast = () => {}; });
+    sh.traverse(n => { if (n.isMesh) n.raycast = () => {}; });
+    return true;
+  }
+
   function buildVehicle(v) {
     pickables.length = 0; anchors.clear(); groups.clear();
     const b = bodyFor(v); const id = v?.spec?.id || 'f150'; const fam = FAMILY[id] || 'v6';
@@ -435,6 +453,7 @@ export function mountStage(wrap, canvas, hooks = {}) {
     const latch = rbox(0.12, 0.03, 0.04, 0.01, std('#6f7b80', 0.4, 0.8)); at(latch, 0, -0.02, hoodLen - 0.04); hoodPivot.add(latch);
     root.add(register(hoodPivot, 'part', 'hood', 'bay', latch));
     refs.hood = hoodPivot;
+    if (id === 'c300') applyC300Front(shell, hoodPivot, b, [hood, dome, latch]);
     const penta = v?.spec?.id === 'c300';
     const engineY = penta ? b.hoodY - 0.6 : b.ride + 0.52;
     const eng = new THREE.Group(); eng.name = 'engine'; root.add(eng);
@@ -453,6 +472,10 @@ export function mountStage(wrap, canvas, hooks = {}) {
   // Chrysler 300-style bay dressing: CAD strut towers + radiator support, and a 3.6 badge decal on the cover.
   function buildPentastarBay(eng, b, y, z, front, rear) {
     const W = b.width;
+    if (cadCache.has('c300Front')) {  // Blender shell already carries towers, rad support, cowl and aprons.
+      const tag = decal(labelTexture(['3.6', 'V6 · 24V DOHC'], {w: 256, h: 128, bg: '#0b0c0d', fg: '#9aa3a8', size: 44}), 0.12, 0.06);
+      tag.rotation.x = -Math.PI / 2; tag.position.set(0, y + 0.5505, z - 0.03); eng.add(tag); return;
+    }
     for (const s of [-1, 1]) {
       const t = cadClone('strutTower');
       if (t) { t.scale.x *= -s; at(t, s * (W / 2 - 0.25), b.hoodY - 0.07, rear + 0.32); eng.add(t); }
@@ -976,6 +999,8 @@ export function mountStage(wrap, canvas, hooks = {}) {
       try {
         const {GLTFLoader} = await import('three/addons/loaders/GLTFLoader.js');
         const loader = new GLTFLoader();
+        try { const {DRACOLoader} = await import('three/addons/loaders/DRACOLoader.js'); const d = new DRACOLoader(); d.setDecoderPath('/vendor/three/examples/jsm/libs/draco/gltf/'); loader.setDRACOLoader(d); } catch {}
+        const loaded = new Map();  // fill the cache atomically so no rebuild sees a half-loaded set
         await Promise.all(Object.entries(CAD_PARTS).map(async ([key, spec]) => {
           try {
             const gltf = await loader.loadAsync(spec.url);
@@ -983,9 +1008,10 @@ export function mountStage(wrap, canvas, hooks = {}) {
             root.scale.setScalar(spec.scale);
             root.name = `cad-${key}`;
             root.traverse(n => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
-            cadCache.set(key, root);
+            loaded.set(key, root);
           } catch (err) { console.warn('CAD part failed', key, err?.message); }
         }));
+        for (const [k, r] of loaded) cadCache.set(k, r);
       } catch (err) { console.warn('CAD loader failed', err?.message); }
       return cadCache.size;
     })();
@@ -1050,6 +1076,9 @@ export function mountStage(wrap, canvas, hooks = {}) {
       if (first) setPreset(state.preset, false);
     },
     setPreset,
+    // Test/screenshot hook: place the orbit camera explicitly (world coords).
+    modelNodes() { const o = []; rig.traverse(n => { if (/300|^cad-/.test(n.name)) o.push(n.name); }); return o.concat([...cadCache.keys()].map(k => 'cache:' + k)); },
+    look(target, pos) { state.tween = null; camera.position.set(...pos); controls.target.set(...target); controls.update(); state.dirty = true; },
     get preset() { return state.preset; },
     setView(view) {
       state.ui.view = view;

@@ -322,11 +322,13 @@ export function mountStage(wrap, canvas, hooks = {}) {
     const cadEngine = fam === 'v6' ? cadClone('engineTop') : null;
     if (cadEngine) {
       at(cadEngine, 0, y, z); eng.add(cadEngine);
-    } else {
+    }
+    {
+      // Procedural block/front cover/valve covers always render so the bay still reads as an engine under the CAD top.
       const block = rbox(wide, 0.42, deep, 0.05, std('#6e7479', 0.45, 0.7)); at(block, 0, y, z); eng.add(block);
     }
     const pan = rbox(wide * 0.8, 0.14, deep * 0.9, 0.03, dark); at(pan, 0, y - 0.27, z); eng.add(pan);
-    if (!cadEngine) {
+    {
       const frontCover = rbox(wide * 0.9, 0.38, 0.05, 0.03, alu); at(frontCover, 0, y + 0.02, z + deep / 2 + 0.02); eng.add(frontCover);
     }
     const pulleyMat = std('#30363a', 0.4, 0.8);
@@ -339,7 +341,7 @@ export function mountStage(wrap, canvas, hooks = {}) {
     refs.coils = [];
     const banks = vee ? [-1, 1] : [0];
     for (const s of banks) {
-      if (!cadEngine) {
+      {
         const vc = rbox(vee ? 0.22 : 0.34, 0.1, deep * 0.92, 0.04, fam === 'diesel' ? std('#2b2f33', 0.5, 0.4) : alu);
         at(vc, s * wide * 0.33, y + 0.27, z, 0, 0, s * -0.45); eng.add(vc);
       }

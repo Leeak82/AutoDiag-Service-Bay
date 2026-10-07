@@ -16,3 +16,9 @@ The WebGL service bay is original procedural geometry: castings, bolts, hoses, a
 | three.js renderer | `app/node_modules/three` | MIT, https://github.com/mrdoob/three.js |
 
 CC0 and CC-BY model libraries (Poly Haven, Sketchfab downloadable CC models, Kenney, ambientCG) were checked as possible sources. No model from those libraries was imported, because a free mesh that matched each of these five powertrains, connectors, and test points closely enough to keep the diagnostic taps was not found without spending money. The bay is modeled in code instead. There is no CC-BY credit in the game because no CC-BY asset is shipped.
+
+## OEM reference data (app/public/oemReference.js)
+Ported read-only from Leeak82/AUTO-SIM-REBUILD `feat/oem-reference-rebuild`:
+- ef2b783 `frontend/src/fusePanelReference.js`: 2012 Chrysler 300 engine-compartment IPM (owner's guide) — cavity 4/30A Starter, 28/25A Fuel Pump, 31/25A Engine Module. Other cavities not ported.
+- 380f81a `frontend/src/simulationCore.js`: open 4 or 31 => no crank; open 28 => cranks, won't run. Exposed as `Vehicle.setIpmFuse(cavity, open)`; not yet surfaced in the fuse-box UI.
+- `frontend/src/electricalReference.js`: shared PCM 5V networks F855 (CKP, oil pressure, throttle body, A/C pressure, APP1) and F856 (CMP, MAP, APP2), as data + lookup helpers only (not yet wired into meter readings). Connector cavity numbers from that repo were intentionally not ported.

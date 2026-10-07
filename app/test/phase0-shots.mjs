@@ -12,20 +12,22 @@ for(const [tag,vp,mobile] of [['desktop',{width:1280,height:800},false],['phone'
  const p=await ctx.newPage();p.setDefaultTimeout(15000);
  p.on('pageerror',e=>problems.push(`${tag} pageerror ${e.message}`));
  p.on('console',m=>{if(m.type()==='error'&&!/404/.test(m.text()))problems.push(`${tag} console ${m.text()}`);});
- const shot=async(name)=>{await p.waitForTimeout(900);await p.screenshot({path:`${dir}/${tag}-${name}.png`});};
+ const shot=async(name)=>{await p.waitForTimeout(900);await p.screenshot({path:`${dir}/${tag}-${name}.png`,timeout:60000});};
  const click=async(s)=>{const l=p.locator(s).first();await l.scrollIntoViewIfNeeded();await (mobile?l.tap():l.click());};
  const tool=id=>click(`[data-tool="${id}"]`), view=id=>click(`[data-view="${id}"]`);
  // When the 3D stage owns the view, tap the projected 3D part/pin, which proves the 3D targets line up.
- const tap3d=async(kind,id)=>{await p.waitForFunction(()=>window.__stage&&!window.__stage.busy);await p.waitForTimeout(220);const pt=await p.evaluate(([k,i])=>window.__stage.screenPoint(k,i),[kind,id]);if(!pt||!pt.visible)throw Error(`3D ${kind} ${id} not on screen`);const hit=await p.evaluate(([x,y])=>window.__stage.pick(x,y),[pt.x,pt.y]);if(hit?.id!==id)problems.push(`${tag} 3D ${kind} ${id} occluded by ${hit?.kind}:${hit?.id}`);if(mobile)await p.touchscreen.tap(pt.x,pt.y);else await p.mouse.click(pt.x,pt.y);};
+ const tap3d=async(kind,id)=>{await p.waitForFunction(()=>window.__stage&&!window.__stage.busy);await p.waitForTimeout(220);let pt=await p.evaluate(([k,i])=>window.__stage.screenPoint(k,i),[kind,id]);if(pt&&pt.visible&&await p.evaluate(([x,y])=>document.elementFromPoint(x,y)?.tagName!=='CANVAS',[pt.x,pt.y])){await p.evaluate(()=>{document.querySelector('#bay3d').scrollIntoView({block:'end'});});await p.waitForTimeout(300);pt=await p.evaluate(([k,i])=>window.__stage.screenPoint(k,i),[kind,id]);}if(!pt||!pt.visible)throw Error(`3D ${kind} ${id} not on screen`);const hit=await p.evaluate(([x,y])=>window.__stage.pick(x,y),[pt.x,pt.y]);if(hit?.id!==id)problems.push(`${tag} 3D ${kind} ${id} occluded by ${hit?.kind}:${hit?.id}`);if(mobile)await p.touchscreen.tap(pt.x,pt.y);else await p.mouse.click(pt.x,pt.y);};
  const is3d=()=>p.evaluate(()=>document.body.classList.contains('stage3d'));
  const part=async id=>{if(await is3d())return tap3d('part',id);await click(`[data-part="${id}"] .outline`);};
  const lead1=async(c,id)=>{await click(`[data-lead="${c}"]`);if(await is3d())return tap3d('pin',id);await click(`[data-pin="${id}"] .tip`);};
  // Retry once if the tap landed while the camera was still settling (lead still unplaced).
- const lead=async(c,id)=>{await lead1(c,id);await p.waitForTimeout(250);if(/Not connected/.test(await p.locator(`#${c}Where`).innerText().catch(()=>''))){problems.length&&console.log('lead retry',c,id,problems.at(-1));await p.waitForTimeout(800);await lead1(c,id);}};
+ const lead=async(c,id)=>{const before=await p.locator(`#${c}Where`).innerText().catch(()=>'');await lead1(c,id);await p.waitForTimeout(250);const after=await p.locator(`#${c}Where`).innerText().catch(()=>'');if(/Not connected/.test(after)||(after===before&&before)){problems.length&&console.log('lead retry',c,id,problems.at(-1));await p.waitForTimeout(800);await lead1(c,id);}};
  const waitText=async(s,text)=>{try{await p.waitForFunction(({s,text})=>document.querySelector(s)?.textContent.includes(text),{s,text});}catch(e){throw Error(tag+' '+s+' wanted '+text+' got '+(await p.locator(s).innerText()).slice(0,80)+' red='+(await p.locator('#redWhere').innerText().catch(()=>''))+' black='+(await p.locator('#blackWhere').innerText().catch(()=>''))+' problems='+problems.join(' | ')+' sim='+(await p.evaluate(()=>{const v=window.__v;return JSON.stringify({gaps:v.proofGaps(),ev:Object.keys(v.evidence),rt:Math.round(v.runTime),cr:Math.round(v.clearRun),cl:v.cleared,dtc:v.dtc,key:v.key})}).catch(()=>'')));}};
  const crank=async(ms,want='CRANKING')=>{await p.locator('#crank').scrollIntoViewIfNeeded();const b=await p.locator('#crank').boundingBox();await p.mouse.move(b.x+b.width/2,b.y+b.height/2);await p.mouse.down();const deadline=Date.now()+Math.max(ms,4200);while(Date.now()<deadline){const st=await p.evaluate(()=>({k:window.__v.key,ct:window.__v.crankTime,run:window.__v.canRun()}));if(want==='RUNNING'&&st.k==='RUNNING')break;if(want!=='RUNNING'&&st.ct>=ms*0.7)break;await p.waitForTimeout(200);}await p.mouse.up();await p.waitForTimeout(200);};
  await p.goto(url);await p.evaluate(()=>localStorage.clear());await p.goto(url);
- await p.waitForTimeout(1500);
+ await p.waitForFunction(()=>window.__stage,{timeout:20000}).catch(()=>{});
+ await p.evaluate(async()=>{if(window.__stage?.awaitCad)await window.__stage.awaitCad();});
+ await p.waitForTimeout(800);
  await click('#garageButton');await shot('01-garage');
  await p.keyboard.press('Escape');await p.evaluate(()=>{const g=document.querySelector('#garage');if(g)g.hidden=true;});
  await click('#orderButton');await shot('02-work-order');await click('#closeDrawer');
@@ -56,6 +58,7 @@ for(const [tag,vp,mobile] of [['desktop',{width:1280,height:800},false],['phone'
  await waitText('#scannerScreen','Repair verified');
  await click('#orderButton');await click('#finish');await waitText('#drawerContent','JOB COMPLETE');
  await shot('06-results');
+ await p.evaluate(()=>document.querySelectorAll('dialog[open],.drawer.open').forEach(d=>d.close?.())).catch(()=>{});await view('fuses').catch(()=>{});await shot('07-fuse-box');
  }
  await ctx.close();
 }

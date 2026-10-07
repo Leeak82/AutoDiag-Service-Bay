@@ -1,3 +1,4 @@
+import {fuseEffects} from './oemReference.js';
 import {DEFAULT_SCENARIO_ID, getScenario, getVehicle} from './catalog.js';
 
 export const STATES = ['KEY OFF','KEY ON','CRANKING','RUNNING','STALLED'];
@@ -97,7 +98,7 @@ export class Vehicle {
     this.components = Object.fromEntries(parts.map(([id,role]) => [id, new Component(id, role)]));
     this.connectors = {ckp:new Connector(spec.labels?.connector || 'C101', ['ref','sig','gnd']), pcm:new Connector('C200', ['pcm'])};
     this.circuits = Object.fromEntries(CIRCUIT_IDS.map(id => [id, new Circuit(id)]));
-    this.key = 'KEY OFF'; this.hood = false; this.cover = true; this.fuseCover = true; this.bolt = 3; this.boltDirection = 'loosen'; this.compressionPeak = 0; this.obd = false; this.batteryConnected = true; this.ppe = false; this.lockedOut = false;
+    this.key = 'KEY OFF'; this.openFuses = new Set(); this.hood = false; this.cover = true; this.fuseCover = true; this.bolt = 3; this.boltDirection = 'loosen'; this.compressionPeak = 0; this.obd = false; this.batteryConnected = true; this.ppe = false; this.lockedOut = false;
     this.coilOut = false; this.plugOut = false; this.dtc = (job.codes || []).length > 0; this.time = 0; this.crankTime = 0; this.runTime = 0; this.clearRun = 0; this.cleared = false; this.verified = false; this.complete = false;
     this.evidence = {}; this.history = []; this.penalties = 0; this.replacements = 0; this.wrongParts = 0; this.meterFuse = true; this.sequence = []; this.proofPenalty = false;
     for(const f of job.faults){
@@ -272,7 +273,7 @@ export class Vehicle {
   }
   mapFaultyNow(){return this.symptomNow('map');}
   canRun(){
-    if(this.hybridLocked()) return false;
+    if(this.hybridLocked() || fuseEffects(this.openFuses).noRun) return false;
     return this.sensorOK() && this.fuel() > this.num('fuelMin', 30) && !this.coilOut && !this.plugOut && !this.blockingFault() && this.compressionAvailable() >= this.num('compressionMin', 120);
   }
   ectC(){return this.symptomNow('ect') ? -40 : this.num('ectC', 88);}
@@ -451,9 +452,11 @@ export class Vehicle {
     return {connected:true, dtc:this.dtc, rpm:this.rpm(), battery:this.battery(), fuel:this.fuel(), ready:this.verified, codes:this.dtc ? this.scenario.codes : []};
   }
   clearCodes(){if(!this.scan('', false).connected && this.spec?.obd !== 'none') return 'Connect scanner and switch ignition on'; if(this.spec?.obd === 'none') return 'This model has no DTC memory'; this.dtc = false; this.cleared = true; this.clearRun = this.runTime; this.verified = false; return this.log('DTC memory cleared. Run engine for 5 seconds, inspect live RPM and rescan.');}
+  setIpmFuse(cavity, open = true){const c = Number(cavity); if(!(this.openFuses instanceof Set)) this.openFuses = new Set(Array.isArray(this.openFuses) ? this.openFuses : []); if(open) this.openFuses.add(c); else this.openFuses.delete(c); return [...this.openFuses].sort((a,b)=>a-b);}
   ignition(key){
     if(key === 'KEY OFF'){this.key = key; this.crankTime = 0; return 'Ignition off';}
     if(!this.batteryConnected) return 'Battery disconnected';
+    if(key === 'CRANKING' && fuseEffects(this.openFuses).noCrank) return 'No crank — IPM starter/engine-module feed open';
     if(key === 'CRANKING'){
       if(this.key === 'RUNNING') return 'Engine already running';
       if(this.plugOut && this.components.relay.installed) return 'Remove fuel pump relay before cranking with spark plug removed';

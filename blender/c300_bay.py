@@ -199,11 +199,16 @@ cyl((0.22, Y + DY + 0.1, FZ - 0.05), 0.045, 0.08, CAST, axis='z', n=24)  # power
 RZ = FRONT - 0.06
 box((0, Y + 0.08, RZ), (W - 0.44, 0.52, 0.04), CORE, bevel=0.004)
 for s in (-1, 1): box((s * (W / 2 - 0.2), Y + 0.08, RZ), (0.06, 0.56, 0.06), PLAS, bevel=0.012)  # end tanks
-box((0, Y + 0.12, RZ - 0.05), (W - 0.5, 0.5, 0.05), PLAS, bevel=0.03)  # fan shroud
+SHR = mat('shroudPP', (0.075, 0.078, 0.082), 0.7, 0.0)
+FANB = mat('fanBlade', (0.11, 0.115, 0.12), 0.55, 0.0)
+box((0, Y + 0.12, RZ - 0.04), (W - 0.5, 0.5, 0.03), SHR, bevel=0.02)  # fan shroud (molded PP, lighter than trim)
+for k in range(5): box((0, Y - 0.1 + k * 0.11, RZ - 0.058), (W - 0.56, 0.008, 0.008), SHR, bevel=0.002)   # molded ribs
+for s_ in (-1, 1): box((s_ * 0.33, Y + 0.33, RZ - 0.07), (0.1, 0.05, 0.03), CONN, bevel=0.008)  # fan motor connector housings
 for s in (-1, 1):
-    torus((s * 0.33, Y + 0.12, RZ - 0.08), 0.19, 0.015, PLAS)
-    cyl((s * 0.33, Y + 0.12, RZ - 0.09), 0.06, 0.05, PLAS, axis='z')
-    for k in range(7): box((s * 0.33, Y + 0.12, RZ - 0.09), (0.03, 0.34, 0.006), PLAS, rot=(0, 0.35, k * math.pi / 7), bevel=0)
+    torus((s * 0.33, Y + 0.12, RZ - 0.08), 0.2, 0.018, SHR)
+    torus((s * 0.33, Y + 0.12, RZ - 0.095), 0.07, 0.008, STEEL)  # motor retaining ring
+    cyl((s * 0.33, Y + 0.12, RZ - 0.1), 0.065, 0.06, CAST, axis='z', n=28)  # motor can
+    for k in range(7): box((s * 0.33, Y + 0.12, RZ - 0.09), (0.05, 0.36, 0.006), FANB, rot=(0, 0.35, k * math.pi / 7), bevel=0.002)
 box((0, HOODY - 0.2, RZ + 0.1), (W - 0.3, 0.05, 0.06), EPAINT, bevel=0.015)  # upper rad support
 box((0, HOODY - 0.17, RZ + 0.12), (W - 0.6, 0.02, 0.03), PLAS, bevel=0.008)   # plastic sight shield
 cyl((0.62, Y + 0.36, RZ - 0.02), 0.03, 0.03, PLAS, axis='y')  # rad cap neck

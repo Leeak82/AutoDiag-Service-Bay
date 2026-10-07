@@ -312,3 +312,7 @@ body.stage3d .scene-controls{z-index:3}
   #toast { top: 112px !important; bottom: auto !important; max-width: calc(100vw - 24px); }
 }
 body.stage3d #scene, body.stage3d #scene * { pointer-events: none !important; }
+
+/* Zoom/control cluster must not swallow taps on pins/parts in the gaps between its buttons (phone wiring view: C200 pcm pin). */
+.scene-controls{pointer-events:none}
+.scene-controls > *{pointer-events:auto}

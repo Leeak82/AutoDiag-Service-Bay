@@ -69,6 +69,7 @@ function repair(v) {
   } else if (procedure === 'circuit') {
     v.act('wireRepair', 'replacement');
   } else if (procedure === 'coil') {
+    if (v.spec?.id === 'c300' && v.engineCover !== false) v.act('engineCover', 'hand');  // 300: cover hides the coils
     if (!v.coilOut) v.act('coilBody', 'hand');
     v.act('coilBody', 'replacement');
   } else if (procedure === 'battery') {

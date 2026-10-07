@@ -376,12 +376,14 @@ export function mountStage(wrap, canvas, hooks = {}) {
     }
     if (refs.fan) refs.fan.visible = false;
     bay.position.set(0, 0, 0); eng.add(bay);
-    bay.traverse(n => { if (n.isMesh) { n.raycast = () => {}; n.castShadow = n.receiveShadow = true; } });
+    refs.engineCover = bay.getObjectByName('engineCover300') || null; refs.underCover = bay.getObjectByName('underCover300') || null;
+    bay.traverse(n => { if (n.isMesh) { n.castShadow = n.receiveShadow = true; let c = false; for (let p = n; p; p = p.parent) if (p === refs.engineCover) c = true; if (!c) n.raycast = () => {}; } });
+    if (refs.engineCover) { register(refs.engineCover, 'part', 'engineCover', 'bay'); refs.engineCoverHome = refs.engineCover.position.clone(); }
     return true;
   }
 
   function buildVehicle(v) {
-    pickables.length = 0; anchors.clear(); groups.clear();
+    pickables.length = 0; anchors.clear(); groups.clear(); refs.engineCover = refs.underCover = refs.tag300 = null;
     const b = bodyFor(v); const id = v?.spec?.id || 'f150'; const fam = FAMILY[id] || 'v6';
     const root = new THREE.Group(); root.name = 'vehicle';
     const shell = new THREE.Group(); shell.name = 'shell'; root.add(shell);
@@ -491,7 +493,7 @@ export function mountStage(wrap, canvas, hooks = {}) {
     const W = b.width;
     if (cadCache.has('c300Front')) {  // Blender shell already carries towers, rad support, cowl and aprons.
       const tag = decal(labelTexture(['3.6', 'V6 · 24V DOHC'], {w: 256, h: 128, bg: '#0b0c0d', fg: '#9aa3a8', size: 44}), 0.12, 0.06);
-      tag.rotation.set(-Math.PI / 2 + 0.25, 0, 0); tag.position.set(-0.2, y + 0.497, 1.6); eng.add(tag); return;  // 3.6L badge on the cover's driver-front corner, read from the bumper
+      tag.rotation.set(-Math.PI / 2 + 0.25, 0, 0); tag.position.set(0.22, y + 0.535, 1.58); eng.add(tag); refs.tag300 = tag; return;  // 3.6L badge on the cover's driver-front corner, read from the bumper
     }
     for (const s of [-1, 1]) {
       const t = cadClone('strutTower');
@@ -572,7 +574,7 @@ export function mountStage(wrap, canvas, hooks = {}) {
       const tb = cyl(0.05, 0.05, 0.08, alu, 24); at(tb, 0, y + 0.38, z + deep * 0.42, Math.PI / 2); eng.add(tb);
     }
     const airbox = rbox(0.32, 0.22, 0.34, 0.04, plastic); at(airbox, penta ? -W / 2 + 0.42 : W / 2 - 0.5, y + 0.2, front - (penta ? 0.32 : 0.3)); eng.add(airbox);
-    eng.add(register(tube(penta ? [[-0.04, y + 0.38, 1.9], [-0.12, y + 0.33, 2.02], [-0.24, y + 0.3, 2.06], [-0.32, y + 0.27, 2.02]] : [[W / 2 - 0.5, y + 0.32, front - 0.42], [W / 2 - 0.5, y + 0.42, z + deep * 0.62], [0.06, y + 0.4, z + deep * 0.5]], 0.045, rubber), 'part', 'intake', 'bay'));
+    eng.add(register(tube(penta ? [[0.04, y + 0.38, 1.9], [0.12, y + 0.33, 2.02], [0.24, y + 0.3, 2.06], [0.32, y + 0.27, 2.02]] : [[W / 2 - 0.5, y + 0.32, front - 0.42], [W / 2 - 0.5, y + 0.42, z + deep * 0.62], [0.06, y + 0.4, z + deep * 0.5]], 0.045, rubber), 'part', 'intake', 'bay'));
     const railX = -wide * 0.2;
     const rail = cyl(0.012, 0.012, deep * 0.8, std('#8c939a', 0.3, 0.9), 12); at(rail, railX, y + 0.33, z, Math.PI / 2); eng.add(rail);
     const port = new THREE.Group(); const stem = cyl(0.008, 0.008, 0.035, std('#b8bec4', 0.3, 0.95), 10); stem.position.y = 0.017; port.add(stem);
@@ -624,7 +626,7 @@ export function mountStage(wrap, canvas, hooks = {}) {
     if (penta) {
       // 2011-14 300: battery lives in the trunk; the bay has remote jump posts beside the IPM (owner's manual).
       // The 'battery' part and bat+/bat- probes become the + post (red cap) and the - body stud.
-      const JP = [0.42, y + 0.3, 1.76], JN = [0.62, y + 0.3, 1.34];
+      const JP = [-0.42, y + 0.3, 1.76], JN = [-0.62, y + 0.3, 1.34];  // LHD: passenger (right) side = -x
       const post = new THREE.Group();
       post.add(at(cyl(0.012, 0.014, 0.04, std('#b9a77a', 0.3, 0.9), 14), 0, 0.01, 0));
       const cap = rbox(0.05, 0.035, 0.06, 0.012, std('#c4231b', 0.45, 0.05)); cap.position.set(0, 0.035, 0.012); cap.rotation.x = -0.5; post.add(cap);
@@ -660,7 +662,7 @@ export function mountStage(wrap, canvas, hooks = {}) {
     // Integrated power module: CAD tub + lid, stage-built fuses/relays (each one interactive).
     const fb = buildIpm();
     // 300: driver-side fender between strut tower and airbox; other vehicles keep the original spot.
-    if (penta) at(fb, 0.6, y + 0.24, 1.58);  // 300: passenger side, jump posts either side (ref photos + owner's manual) else at(fb, W / 2 - 0.46, y + 0.2, rear + 0.24);
+    if (penta) at(fb, -0.6, y + 0.24, 1.58);  // 300: passenger side, jump posts either side (ref photos + owner's manual) else at(fb, W / 2 - 0.46, y + 0.2, rear + 0.24);
     eng.add(fb);
     // ground strap + stud
     eng.add(register(tube([[-wide / 2 - 0.01, y + 0.08, z - 0.15], [-wide / 2 - 0.12, y + 0.16, z - 0.2], [-W / 2 + 0.32, y + 0.2, z - 0.22]], 0.01, std('#a7845a', 0.4, 0.85)), 'part', 'groundStrap', 'bay'));
@@ -741,8 +743,8 @@ export function mountStage(wrap, canvas, hooks = {}) {
     const W = b.width;
     const g = new THREE.Group(); g.name = 'interior'; root.add(g);
     const soft = std('#2a3036', 0.82, 0.02), hard = std('#181b1f', 0.6, 0.05), satin = std('#4a525a', 0.38, 0.6), carpet = std('#1c1e20', 0.95, 0);
-    const dz = b.cabFront - 0.3, dy = b.beltY - 0.04, dx = -W * 0.22;
-    refs.dashAnchor = new THREE.Object3D(); refs.dashAnchor.position.set(dx + 0.22, dy - 0.02, dz - 0.1); g.add(refs.dashAnchor);
+    const dz = b.cabFront - 0.3, dy = b.beltY - 0.04, sg = state.v?.spec?.id === 'c300' ? -1 : 1, dx = -W * 0.22 * sg;  // 300 is left-hand drive (driver = +x)
+    refs.dashAnchor = new THREE.Object3D(); refs.dashAnchor.position.set(dx + 0.22 * sg, dy - 0.02, dz - 0.1); g.add(refs.dashAnchor);
     g.add(at(rbox(W - 0.2, 0.2, 0.44, 0.08, soft), 0, dy, dz + 0.05));
     g.add(at(rbox(W - 0.24, 0.32, 0.22, 0.05, hard), 0, dy - 0.26, dz + 0.06));
     g.add(at(rbox(W - 0.16, 0.03, b.cabFront - b.cabRear, 0.01, carpet), 0, b.ride + 0.32, (b.cabFront + b.cabRear) / 2));
@@ -752,17 +754,17 @@ export function mountStage(wrap, canvas, hooks = {}) {
     g.add(at(rbox(0.52, 0.12, 0.14, 0.04, soft), dx, dy + 0.13, dz - 0.1));
     g.add(at(new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.165), new THREE.MeshBasicMaterial({map: ctex, toneMapped: false})), dx, dy + 0.075, dz - 0.172, -0.12, Math.PI, 0));
     const scTex = labelTexture(['AUTODIAG', 'SERVICE MODE'], {w: 256, h: 160, bg: '#0b1621', fg: '#7fc0ff', size: 30});
-    g.add(at(new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.14), new THREE.MeshBasicMaterial({map: scTex, toneMapped: false})), 0.06, dy + 0.06, dz - 0.18, -0.2, Math.PI, 0));
-    for (const vx of [dx - 0.25, 0.06 - 0.17, 0.06 + 0.17, W / 2 - 0.3]) {
+    g.add(at(new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.14), new THREE.MeshBasicMaterial({map: scTex, toneMapped: false})), 0.06 * sg, dy + 0.06, dz - 0.18, -0.2, Math.PI, 0));
+    for (const vx of [dx - 0.25 * sg, sg * (0.06 - 0.17), sg * (0.06 + 0.17), sg * (W / 2 - 0.3)]) {
       g.add(at(rbox(0.11, 0.06, 0.03, 0.015, hard), vx, dy + 0.06, dz - 0.17));
       for (let i = 0; i < 3; i++) g.add(at(rbox(0.1, 0.006, 0.012, 0.002, satin), vx, dy + 0.045 + i * 0.015, dz - 0.186));
     }
-    g.add(at(rbox(0.24, 0.07, 0.03, 0.015, hard), 0.06, dy - 0.08, dz - 0.15));
-    for (const k of [-0.07, 0, 0.07]) g.add(at(cyl(0.016, 0.016, 0.02, satin, 18), 0.06 + k, dy - 0.08, dz - 0.17, Math.PI / 2));
-    g.add(at(rbox(0.42, 0.14, 0.02, 0.02, hard), W / 2 - 0.4, dy - 0.12, dz - 0.16));
-    g.add(at(rbox(0.24, 0.24, b.cabFront - b.cabRear - 0.8, 0.04, hard), 0.06, b.ride + 0.45, dz - 0.65));
-    g.add(at(cyl(0.012, 0.016, 0.1, satin, 12), 0.06, b.ride + 0.62, dz - 0.42));
-    for (const sx of [dx, W / 2 - 0.45]) {
+    g.add(at(rbox(0.24, 0.07, 0.03, 0.015, hard), 0.06 * sg, dy - 0.08, dz - 0.15));
+    for (const k of [-0.07, 0, 0.07]) g.add(at(cyl(0.016, 0.016, 0.02, satin, 18), 0.06 * sg + k, dy - 0.08, dz - 0.17, Math.PI / 2));
+    g.add(at(rbox(0.42, 0.14, 0.02, 0.02, hard), sg * (W / 2 - 0.4), dy - 0.12, dz - 0.16));
+    g.add(at(rbox(0.24, 0.24, b.cabFront - b.cabRear - 0.8, 0.04, hard), 0.06 * sg, b.ride + 0.45, dz - 0.65));
+    g.add(at(cyl(0.012, 0.016, 0.1, satin, 12), 0.06 * sg, b.ride + 0.62, dz - 0.42));
+    for (const sx of [dx, sg * (W / 2 - 0.45)]) {
       g.add(at(rbox(0.48, 0.12, 0.5, 0.06, soft), sx, b.ride + 0.58, dz - 0.9));
       g.add(at(rbox(0.48, 0.62, 0.12, 0.06, soft), sx, b.ride + 0.94, dz - 1.17, -0.18, 0, 0));
     }
@@ -780,10 +782,10 @@ export function mountStage(wrap, canvas, hooks = {}) {
     keyPivot.add(at(rbox(0.008, 0.003, 0.03, 0.001, std('#cfd3d6', 0.25, 1)), 0, 0, -0.016));
     keyPivot.add(at(rbox(0.034, 0.008, 0.036, 0.008, std('#111', 0.6, 0.1)), 0, 0, -0.048));
     keyPivot.add(at(cyl(0.004, 0.004, 0.012, std('#cfd3d6', 0.2, 1), 12), 0, 0, -0.068, 0, 0, Math.PI / 2));
-    at(ign, dx + 0.12, dy - 0.06, dz - 0.3);
+    at(ign, dx + 0.12 * sg, dy - 0.06, dz - 0.3);
     ign.rotation.set(-0.35, 0.35, 0);
     g.add(register(ign, 'part', 'key', 'interior')); refs.keyPivot = keyPivot;
-    for (const [px, w] of [[dx - 0.06, 0.06], [dx + 0.09, 0.1]]) g.add(at(rbox(w, 0.08, 0.015, 0.01, satin), px, b.ride + 0.46, dz - 0.12, -0.4, 0, 0));
+    for (const [px, w] of [[dx - 0.06 * sg, 0.06], [dx + 0.09 * sg, 0.1]]) g.add(at(rbox(w, 0.08, 0.015, 0.01, satin), px, b.ride + 0.46, dz - 0.12, -0.4, 0, 0));
     // OBD-II DLC under the dash, left of the column, opening facing down/rearward
     const dlc = new THREE.Group();
     const housing = new THREE.Group();
@@ -800,11 +802,11 @@ export function mountStage(wrap, canvas, hooks = {}) {
     plugG.add(at(rbox(0.032, 0.015, 0.03, 0.006, std('#dfe5ea', 0.6, 0.0)), 0, 0, -0.026));
     plugG.add(tube([[0, 0, -0.04], [0, -0.03, -0.11], [0.06, -0.22, -0.22], [0.14, -0.36, -0.42]], 0.0055, std('#111', 0.6, 0.05), 24));
     plugG.position.z = 0.0; dlc.add(plugG); refs.scanPlug = plugG;
-    at(dlc, dx - 0.2, dy - 0.36, dz - 0.06);
+    at(dlc, dx - 0.2 * sg, dy - 0.36, dz - 0.06);
     dlc.rotation.set(-Math.PI / 2 - 0.5, 0, 0); // opening faces down and toward the driver
     g.add(register(dlc, 'part', 'obd', 'interior', housing));
-    refs.dlcAnchor = new THREE.Object3D(); refs.dlcAnchor.position.set(dx - 0.18, dy - 0.33, dz - 0.07); g.add(refs.dlcAnchor);
-    refs.cabLight = new THREE.PointLight('#fff4e0', 2.4, 2.6, 1.4); refs.cabLight.position.set(dx + 0.2, b.roofY - 0.15, dz - 0.45); refs.cabLight.visible = false; g.add(refs.cabLight);
+    refs.dlcAnchor = new THREE.Object3D(); refs.dlcAnchor.position.set(dx - 0.18 * sg, dy - 0.33, dz - 0.07); g.add(refs.dlcAnchor);
+    refs.cabLight = new THREE.PointLight('#fff4e0', 2.4, 2.6, 1.4); refs.cabLight.position.set(dx + 0.2 * sg, b.roofY - 0.15, dz - 0.45); refs.cabLight.visible = false; g.add(refs.cabLight);
     for (const side of [-1, 1]) { const card = rbox(0.04, 0.5, b.cabFront - b.cabRear - 0.15, 0.03, soft); at(card, side * (W / 2 - 0.1), b.beltY - 0.25, (b.cabFront + b.cabRear) / 2); card.name = side < 0 ? 'doorL' : 'doorR'; g.add(card); }
   }
 
@@ -840,6 +842,14 @@ export function mountStage(wrap, canvas, hooks = {}) {
     const v = state.v; if (!v) return;
     const ui = state.ui;
     if (refs.hood) refs.hood.rotation.x = v.hood || ui.view === 'fuses' ? -1.1 : 0;
+    if (refs.engineCover) {
+      const off = v.engineCover === false; const c = refs.engineCover;
+      c.position.copy(refs.engineCoverHome); c.rotation.set(0, 0, 0);
+      if (off) { c.position.x += 1.55; c.position.y -= 0.35; c.rotation.z = 0.12; }   // lifted off and set on the fender cover beside the car
+      if (refs.underCover) refs.underCover.visible = off;
+      if (refs.coils?.[0]) refs.coils[0].visible = off;
+      if (refs.tag300) refs.tag300.visible = !off;
+    }
     // 300: re-aim when the hood opens/closes so the bay view swaps between the closed-hood and open-bay framing.
     if (v.spec?.id === 'c300' && state.preset === 'engine' && state.lastHood !== undefined && state.lastHood !== !!v.hood) setPreset('engine');
     state.lastHood = !!v.hood;
@@ -907,7 +917,9 @@ export function mountStage(wrap, canvas, hooks = {}) {
     p.set(...t); const vehicle = rig.getObjectByName('vehicle'); if (vehicle) p.y += vehicle.position.y; return p;
   }
   function presetPose(id) {
-    const pr = presetById(id === 'engine' && state.v?.spec?.id === 'c300' && state.v?.hood ? 'engine300' : id);
+    const pr0 = presetById(id === 'engine' && state.v?.spec?.id === 'c300' && state.v?.hood ? 'engine300' : id);
+    // 300 is left-hand drive: mirror interior camera directions so they look at the driver side.
+    const pr = state.v?.spec?.id === 'c300' && pr0.view === 'interior' ? {...pr0, dir: [-pr0.dir[0], pr0.dir[1], pr0.dir[2]]} : pr0;
     const target = targetPoint(pr.target);
     const dir = new THREE.Vector3(...pr.dir).normalize();
     const r = pr.radius;
@@ -946,7 +958,7 @@ export function mountStage(wrap, canvas, hooks = {}) {
       // Raised hood / removed cover should not steal taps aimed at bay hardware underneath.
       if (p.kind === 'part' && p.id === 'hood' && state.v?.hood) return false;
       if (p.kind === 'part' && p.id === 'cover' && state.v && state.v.cover === false) return false;
-      return p.kind === 'pin' ? state.ui.available.pins.has(p.id) : (p.id === 'key' || state.ui.available.parts.has(p.id));
+      return p.kind === 'pin' ? state.ui.available.pins.has(p.id) : (p.id === 'key' || p.id === 'engineCover' || state.ui.available.parts.has(p.id));
     });
     const hits = raycaster.intersectObjects(live, false);
     if (!hits.length) return null;

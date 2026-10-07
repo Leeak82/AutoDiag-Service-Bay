@@ -587,6 +587,9 @@ export class Vehicle {
       this.batteryConnected = !this.batteryConnected;
       return this.log(`Battery negative ${this.batteryConnected ? 'connected' : 'disconnected'}`);
     }
+    // 300: one-piece engine cover hides the coils; it lifts off by hand (hood up first).
+    if(target === 'engineCover'){if(!this.hood) return 'Open the hood first'; if(tool !== 'hand') return 'Lift the engine cover off by hand'; this.engineCover = this.engineCover === false; return this.log(this.engineCover ? 'Engine cover refitted' : 'Engine cover lifted off: coils exposed');}
+    if(target === 'coilBody' && this.spec?.id === 'c300' && this.engineCover !== false) return 'Remove the engine cover first';
     if(target === 'coilBody'){
       if(tool === 'replacement' && this.repair?.component === 'coil'){
         if(!this.coilOut) return 'Lift the coil before replacing it';

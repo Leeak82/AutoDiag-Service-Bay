@@ -99,11 +99,17 @@ def label(loc, w, d, m, rows=3, warn=False, rot=0.0):
     for k in range(rows):
         ww = w * (0.8 if k % 2 == 0 else 0.6)
         box((x - (w * 0.82 - ww) / 2, y + 0.0008, z + d * (0.12 - k * 0.22)), (ww, 0.0004, d * 0.07), INK, rot=(0, rot, 0), bevel=0)
+def group(name):
+    g = bpy.data.objects.new(name, None); bpy.context.collection.objects.link(g); g.parent = root; return g
+def adopt(before, g):
+    for o in bpy.data.objects:
+        if o not in before and o is not g and o.parent is root: o.parent = g
 # ---- layout (matches stage3d buildEngine for fullsize-sedan: y=engine base, z=engine center) ----
 W = 1.9; Y = 0.42; Z = 1.485; FRONT = 2.30; REAR = 0.77; HOODY = 1.02
 WIDE, DEEP = 0.78, 0.76
 # ---- long block, heads, timing cover, oil pan rail ----
 box((0, Y - 0.02, Z), (0.44, 0.36, DEEP * 0.95), CAST, bevel=0.03)
+_b = set(bpy.data.objects); UNDER = group('underCover300')
 for s in (-1, 1):
     # cylinder heads leaning out 30deg
     box((s * 0.22, Y + 0.17, Z), (0.2, 0.14, DEEP * 0.96), CAST, rot=(0, 0, s * 0.52), bevel=0.02)
@@ -115,7 +121,7 @@ for s in (-1, 1):
     # 3 coil-on-plug packs per bank (driver-bank front coil is the interactive procedural coil1 -> skip)
     for i in range(3):
         cz = Z + DEEP * 0.35 - i * DEEP * 0.35
-        if s == -1 and i == 0: continue
+        if s == 1 and i == 0: continue  # (mirrored to -x at export) interactive procedural coil1 sits here
         cx, cy = s * 0.31, Y + 0.33
         box((cx, cy + 0.035, cz), (0.075, 0.04, 0.05), PLAS, rot=(0, 0, s * 0.45), bevel=0.01)
         box((cx + s * 0.05, cy + 0.035, cz), (0.035, 0.03, 0.03), CONN, rot=(0, 0, s * 0.45), bevel=0.005)
@@ -124,6 +130,7 @@ for s in (-1, 1):
     tube([(s * 0.36, Y + 0.38, Z + 0.33), (s * 0.37, Y + 0.385, Z), (s * 0.36, Y + 0.38, Z - 0.32), (s * 0.2, Y + 0.36, Z - 0.42)], 0.011, LOOM)
     # exhaust manifold heat shields (integrated manifold heads) down the outside
     box((s * 0.42, Y + 0.06, Z), (0.06, 0.14, DEEP * 0.7), STEEL, rot=(0, 0, s * 0.25), bevel=0.02)
+adopt(_b, UNDER)
 # timing cover
 box((0, Y + 0.05, Z + DEEP / 2 + 0.015), (0.62, 0.44, 0.04), CAST, bevel=0.025)
 # ---- upper intake plenum: wide composite runner box with a raised center cover (Pentastar-style, no text) ----
@@ -139,26 +146,28 @@ def surf(name, nu, nv, fn, m, thick=0.006, subd=1):
     if thick: md = o.modifiers.new('s', 'SOLIDIFY'); md.thickness = thick; md.offset = -1
     if subd: md = o.modifiers.new('sub', 'SUBSURF'); md.levels = subd; md.render_levels = subd
     return o
+_c = set(bpy.data.objects); COVERG = group('engineCover300')
 # One-piece engine cover (ref1): raised flat-topped rear block with stacked slot ribs each half, big rounded front lobe
 # sloping down to the passenger front, intake tube entering under the front-center. Hides plenum and coils as on the car.
 def lerp(a, b, t): return a + (b - a) * t
 def smooth(t): return t * t * (3 - 2 * t)
-CX0, CX1, CZ0, CZ1 = -0.38, 0.38, 1.0, 1.98
+CX0, CX1, CZ0, CZ1 = -0.47, 0.47, 0.9, 2.06
 def cover(u, v):
     x = lerp(CX0, CX1, u); z = lerp(CZ0, CZ1, v)
-    zf = 1.98 if x > -0.02 else 1.8 - 0.1 * smooth(min(1, (-0.02 - x) / 0.3))           # front lobe longer on passenger (+x) side
-    ex = min(1, abs(x) / 0.38); fz = (z - CZ0) / max(0.05, zf - CZ0)
+    zf = 2.06 if x > -0.02 else 1.86 - 0.1 * smooth(min(1, (-0.02 - x) / 0.36))           # front lobe longer on passenger (+x) side
+    ex = min(1, abs(x) / 0.47); fz = (z - CZ0) / max(0.05, zf - CZ0)
     if fz > 1: return (x, Y + 0.3, min(z, zf + 0.002))
     edge = (1 - ex ** 6) * (1 - max(0, fz) ** 8) * (1 - max(0, (0.05 - fz) / 0.05) ** 2 if fz < 0.05 else 1)
-    rear = smooth(max(0, min(1, (0.55 - fz) / 0.12)))                                       # raised rear block
-    h = 0.3 + edge * (0.12 + 0.07 * rear - 0.05 * fz * (1 - rear) * (0.5 + 0.5 * max(0, x) / 0.38))
-    if rear > 0.9 and 0.12 < abs(x) < 0.33:
+    rear = smooth(max(0, min(1, (0.55 - fz) / 0.05)))   # crisp step between the two tiers                                       # raised rear block
+    h = 0.3 + edge * (0.15 + 0.08 * rear - 0.05 * fz * (1 - rear) * (0.5 + 0.5 * max(0, x) / 0.47))
+    if rear > 0.95 and 0.1 < abs(x) < 0.4:
         for k in range(3):
             c = 0.12 + k * 0.1; d = abs(fz - c)
-            if d < 0.03: h += 0.008 * (1 - d / 0.03)                                        # slot ribs
+            if d < 0.016: h -= 0.012 * min(1, (0.016 - d) / 0.004)   # crisp recessed slot rows                                        # slot ribs
     return (x, Y + h, z)
-surf('engineCover', 56, 56, cover, PLEN, thick=0.006, subd=1)
-box((-0.2, Y + 0.49, 1.6), (0.14, 0.006, 0.05), PLENC, rot=(0.25, 0, 0), bevel=0.003)  # raised badge pad (text decal from the stage)
+surf('engineCover', 96, 120, cover, PLEN, thick=0.006, subd=0)
+box((-0.22, Y + 0.525, 1.58), (0.15, 0.006, 0.055), PLENC, rot=(0.25, 0, 0), bevel=0.003)  # raised badge pad (text decal from the stage)
+adopt(_c, COVERG)
 # ---- throttle body + intake tube to airbox (passenger/front-right per sim layout) ----
 TBZ = Z + DEEP * 0.42
 box((0, PY, TBZ - 0.04), (0.14, 0.09, 0.06), PLAS, bevel=0.02)
@@ -166,8 +175,8 @@ cyl((0, PY, TBZ + 0.01), 0.048, 0.05, CAST, axis='z', n=28)
 cyl((0, PY, TBZ + 0.037), 0.04, 0.006, MACH, axis='z', n=28)
 box((0.06, PY + 0.02, TBZ + 0.01), (0.04, 0.06, 0.05), PLAS, bevel=0.01)   # ETC motor housing
 box((0.085, PY + 0.04, TBZ + 0.01), (0.02, 0.025, 0.03), CONN, bevel=0.004)
-AB = (-0.52, Y + 0.24, 1.98)  # ref1: driver-front corner, X 0.7-0.97, Z 0.55-1.0
-box(AB, (0.4, 0.24, 0.56), TEXP, bevel=0.035, seg=4)
+AB = (-0.5, Y + 0.26, 1.98)  # ref1: driver-front corner, X 0.7-0.97, Z 0.55-1.0
+box(AB, (0.48, 0.28, 0.62), TEXP, bevel=0.035, seg=4)
 for k in range(14): box((AB[0], AB[1] + 0.125 - k * 0.002, AB[2] - 0.25 + k * 0.038), (0.38, 0.006, 0.012), PLAS, rot=(0.08, 0, 0), bevel=0.002)  # fine lid ribs
 for dx in (-0.18, 0.18):
     for dz in (-0.24, 0.24): box((AB[0] + dx, AB[1] + 0.09, AB[2] + dz), (0.03, 0.04, 0.03), PLAS, bevel=0.006)  # clips
@@ -306,6 +315,7 @@ for o in bpy.data.objects:
         for p in o.data.polygons: p.use_smooth = True
         md = o.modifiers.new('wn', 'WEIGHTED_NORMAL'); md.keep_sharp = True
         if o.parent is None: o.parent = root
+root.scale = (-1, 1, 1)  # authored RHD; 300 is LHD (driver = +x)
 bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_apply=True, export_draco_mesh_compression_enable=True,
     export_draco_mesh_compression_level=6, export_yup=True)
 print('EXPORTED', out)

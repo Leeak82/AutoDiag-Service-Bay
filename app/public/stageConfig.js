@@ -68,7 +68,8 @@ export const CAMERA_PRESETS = [
   {id: 'interior', label: 'Interior', view: 'interior', target: 'dlc', dir: [0.5, 0.42, -0.75], dist: 0.46},
   {id: 'engine', label: 'Engine', view: 'bay', target: 'engine', dir: [0.22, 0.9, 0.75], radius: 1.15},
   // Chrysler 300 only: from above the cowl looking down and forward so plenum, belt drive, fans and radiator are in frame.
-  {id: 'engine300', label: 'Engine', view: 'bay', target: [0, 0.5, 1.88], dir: [0.1, 0.95, -0.3], dist: 1.38}  // camera must stay under the open hood plane (y < 1.02 + (z - 0.79) * 1.96),
+  // engine300 camera must stay under the open hood plane (y < 1.02 + (z - 0.79) * 1.96)
+  {id: 'engine300', label: 'Engine', view: 'bay', target: [0, 0.5, 1.88], dir: [0.1, 0.95, -0.3], dist: 1.38},
   {id: 'fusebox', label: 'Fuse box', view: 'fuses', target: 'ipm', dir: [0.08, 1, 0.38], dist: 0.36},
   {id: 'underbody', label: 'Underbody', view: 'under', target: 'ckp', dir: [-1, 0.12, 0.42], dist: 0.42}
 ];

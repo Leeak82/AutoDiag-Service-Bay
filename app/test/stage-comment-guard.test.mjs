@@ -22,3 +22,8 @@ test('engine bay adds battery, IPM and declares battery coords in live code', ()
   assert.match(code, /probePoint\(eng, 'bat\+'/);
   assert.match(code, /if \(penta\) applyC300Bay\(eng\)/);
 });
+test('stageConfig has no trailing comment that swallows a closing brace/comma', () => {
+  const cfg = readFileSync(new URL('../public/stageConfig.js', import.meta.url), 'utf8');
+  const bad = cfg.split('\n').map((l, n) => [n + 1, l]).filter(([, l]) => /\/\/ .*[}\]],?\s*$|^\s*\{id:.*\/\/(?!.*\},?\s*$)/.test(l) && !/^\s*\/\//.test(l));
+  assert.deepEqual(bad, []);
+});

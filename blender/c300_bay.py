@@ -26,7 +26,7 @@ LABY = mat('labelYellow', (0.9, 0.72, 0.1), 0.6, 0.0)
 CAST = mat('castAluminum', (0.66, 0.67, 0.68), 0.5, 0.85)
 MACH = mat('machinedAluminum', (0.7, 0.71, 0.72), 0.25, 1.0)
 STEEL = mat('steel', (0.35, 0.36, 0.37), 0.35, 0.95)
-EPAINT = mat('bodyEcoat', (0.13, 0.135, 0.14), 0.45, 0.6)
+EPAINT = mat('bodyEcoat', (0.45, 0.46, 0.47), 0.4, 0.8)
 RUB = mat('rubber', (0.01, 0.01, 0.01), 0.9, 0.0)
 BELT = mat('belt', (0.015, 0.015, 0.015), 0.75, 0.0)
 CORE = mat('radCore', (0.08, 0.085, 0.09), 0.7, 0.6)
@@ -139,31 +139,26 @@ def surf(name, nu, nv, fn, m, thick=0.006, subd=1):
     if thick: md = o.modifiers.new('s', 'SOLIDIFY'); md.thickness = thick; md.offset = -1
     if subd: md = o.modifiers.new('sub', 'SUBSURF'); md.levels = subd; md.render_levels = subd
     return o
-# Sculpted upper intake: one composite shell. Six runner ribs sweep out and rearward to each head; raised oval center cover.
-PHW, PZ0, PZ1 = 0.36, Z - 0.36, Z + 0.3
-def plenum(u, v):
-    x = (u * 2 - 1) * PHW; z = PZ0 + v * (PZ1 - PZ0); ax = abs(x) / PHW
-    edge = 1 - min(1, max(0, (ax - 0.82) / 0.18)) ** 2          # rolls down at the outboard edges onto the heads
-    ez = min(v, 1 - v) / 0.08; ez = 1 if ez > 1 else ez * ez * (3 - 2 * ez)
-    h = 0.055 * edge * ez - 0.06 * (1 - edge * ez)
-    if ax > 0.3:  # runner ribs: curve rearward as they flow outboard
-        t = (ax - 0.3) / 0.7; zc = z + 0.07 * t * t
-        ph = ((zc - (Z - 0.3)) / 0.105) % 1.0
-        h += 0.022 * math.sin(math.pi * ph) ** 2 * edge * ez * (1 - 0.5 * t)
-    ex, ezz = x / 0.15, (z - (Z - 0.04)) / 0.24; r = ex * ex + ezz * ezz
-    if r < 1.3: k = min(1, (1.3 - r) / 0.35); h += 0.03 * k * k * (3 - 2 * k)   # raised oval cover
-    return (x, PY + h, z)
-surf('upperIntake', 44, 40, plenum, PLEN, thick=0.008, subd=1)
-def oval(u, v):
-    a = u * 2 * math.pi; rr = v * 1.0; ex, ez = 0.15 * 1.12 * rr * math.cos(a), 0.24 * 1.12 * rr * math.sin(a)
-    x, z = ex, Z - 0.04 + ez; return (x, PY + 0.003 + plenum((x / PHW + 1) / 2, (z - PZ0) / (PZ1 - PZ0))[1] - PY, z)
-surf('intakeCover', 48, 8, oval, PLENC, thick=0.004, subd=1)
-for s_ in (-1, 1):   # lower runner necks into each head (rounded, not boxes)
-    for k in range(3):
-        zz = Z - 0.25 + k * 0.2 + 0.05
-        tube([(s_ * 0.3, PY - 0.03, zz), (s_ * 0.34, PY - 0.09, zz + 0.02), (s_ * 0.33, PY - 0.14, zz + 0.03)], 0.03, PLENN)
-for (xx, zz) in ((-0.12, -0.24), (0.12, -0.24), (-0.12, 0.17), (0.12, 0.17)): cyl((xx, PY + 0.05, Z + zz), 0.009, 0.012, STEEL, n=6)
-torus((0, PY + 0.083, Z - 0.04), 0.135, 0.004, PLAS)   # cover parting line
+# One-piece engine cover (ref1): raised flat-topped rear block with stacked slot ribs each half, big rounded front lobe
+# sloping down to the passenger front, intake tube entering under the front-center. Hides plenum and coils as on the car.
+def lerp(a, b, t): return a + (b - a) * t
+def smooth(t): return t * t * (3 - 2 * t)
+CX0, CX1, CZ0, CZ1 = -0.38, 0.38, 1.0, 1.98
+def cover(u, v):
+    x = lerp(CX0, CX1, u); z = lerp(CZ0, CZ1, v)
+    zf = 1.98 if x > -0.02 else 1.8 - 0.1 * smooth(min(1, (-0.02 - x) / 0.3))           # front lobe longer on passenger (+x) side
+    ex = min(1, abs(x) / 0.38); fz = (z - CZ0) / max(0.05, zf - CZ0)
+    if fz > 1: return (x, Y + 0.3, min(z, zf + 0.002))
+    edge = (1 - ex ** 6) * (1 - max(0, fz) ** 8) * (1 - max(0, (0.05 - fz) / 0.05) ** 2 if fz < 0.05 else 1)
+    rear = smooth(max(0, min(1, (0.55 - fz) / 0.12)))                                       # raised rear block
+    h = 0.3 + edge * (0.12 + 0.07 * rear - 0.05 * fz * (1 - rear) * (0.5 + 0.5 * max(0, x) / 0.38))
+    if rear > 0.9 and 0.12 < abs(x) < 0.33:
+        for k in range(3):
+            c = 0.12 + k * 0.1; d = abs(fz - c)
+            if d < 0.03: h += 0.008 * (1 - d / 0.03)                                        # slot ribs
+    return (x, Y + h, z)
+surf('engineCover', 56, 56, cover, PLEN, thick=0.006, subd=1)
+box((-0.2, Y + 0.49, 1.6), (0.14, 0.006, 0.05), PLENC, rot=(0.25, 0, 0), bevel=0.003)  # raised badge pad (text decal from the stage)
 # ---- throttle body + intake tube to airbox (passenger/front-right per sim layout) ----
 TBZ = Z + DEEP * 0.42
 box((0, PY, TBZ - 0.04), (0.14, 0.09, 0.06), PLAS, bevel=0.02)
@@ -171,15 +166,17 @@ cyl((0, PY, TBZ + 0.01), 0.048, 0.05, CAST, axis='z', n=28)
 cyl((0, PY, TBZ + 0.037), 0.04, 0.006, MACH, axis='z', n=28)
 box((0.06, PY + 0.02, TBZ + 0.01), (0.04, 0.06, 0.05), PLAS, bevel=0.01)   # ETC motor housing
 box((0.085, PY + 0.04, TBZ + 0.01), (0.02, 0.025, 0.03), CONN, bevel=0.004)
-AB = (-W / 2 + 0.42, Y + 0.2, FRONT - 0.32)  # driver-side front
-box(AB, (0.34, 0.2, 0.36), TEXP, bevel=0.03, seg=4)
-box((AB[0], AB[1] + 0.105, AB[2]), (0.3, 0.02, 0.32), PLAS, bevel=0.012)
-for dx in (-0.14, 0.14):
-    for dz in (-0.15, 0.15): box((AB[0] + dx, AB[1] + 0.1, AB[2] + dz), (0.03, 0.03, 0.025), PLAS, bevel=0.006)  # clips
-tube([(AB[0] + 0.08, AB[1] + 0.1, AB[2] - 0.14), (-0.3, PY + 0.02, TBZ + 0.14), (-0.06, PY, TBZ + 0.1), (0, PY, TBZ + 0.05)], 0.045, RUB, res=8)
-for k in range(5): torus((-0.14 - k * 0.025, PY + 0.01, TBZ + 0.13), 0.047, 0.004, RUB, axis='x')
-label((AB[0], AB[1] + 0.117, AB[2]), 0.12, 0.07, LABW)  # filter label  # bellows ribs
-tube([(AB[0] + 0.05, AB[1] - 0.08, AB[2] + 0.17), (AB[0] + 0.1, AB[1] - 0.12, FRONT + 0.02)], 0.035, TEXP)  # fresh-air snorkel
+AB = (-0.52, Y + 0.24, 1.98)  # ref1: driver-front corner, X 0.7-0.97, Z 0.55-1.0
+box(AB, (0.4, 0.24, 0.56), TEXP, bevel=0.035, seg=4)
+for k in range(14): box((AB[0], AB[1] + 0.125 - k * 0.002, AB[2] - 0.25 + k * 0.038), (0.38, 0.006, 0.012), PLAS, rot=(0.08, 0, 0), bevel=0.002)  # fine lid ribs
+for dx in (-0.18, 0.18):
+    for dz in (-0.24, 0.24): box((AB[0] + dx, AB[1] + 0.09, AB[2] + dz), (0.03, 0.04, 0.03), PLAS, bevel=0.006)  # clips
+INTK = [(-0.04, Y + 0.38, 1.9), (-0.12, Y + 0.33, 2.02), (-0.24, Y + 0.3, 2.06), (AB[0] + 0.2, AB[1] + 0.03, AB[2] + 0.04)]
+tube(INTK, 0.06, RUB, res=10)    # big corrugated intake tube, cover front-center -> airbox
+for k in range(16):              # corrugations
+    t = k / 15; px = (1 - t) * -0.06 + t * (AB[0] + 0.2); pz = 1.92 + 0.13 * math.sin(t * math.pi * 0.9); py = Y + 0.37 - 0.1 * t
+    torus((px, py, pz), 0.062, 0.006, RUB, axis='x' if t > 0.35 else 'z')
+tube([(AB[0] - 0.1, AB[1] - 0.1, AB[2] + 0.28), (AB[0] - 0.1, AB[1] - 0.12, FRONT + 0.05)], 0.04, TEXP)  # fresh-air snorkel
 # ---- accessory drive (front of engine) ----
 FZ = Z + DEEP / 2 + 0.06
 DY = 0.05  # accessory drive raised so it reads from the bumper-side bay camera
@@ -219,11 +216,14 @@ tube([(0.15, Y + 0.32, Z - DEEP / 2), (0.45, Y + 0.25, REAR + 0.06)], 0.01, RUB)
 tube([(0.2, Y + 0.3, Z - DEEP / 2 + 0.04), (0.5, Y + 0.22, REAR + 0.08)], 0.01, RUB)
 tube([(-0.12, PY + 0.02, Z - 0.35), (-0.3, PY - 0.05, REAR + 0.12), (-0.43, Y + 0.13, REAR + 0.14)], 0.008, RUB)  # brake booster vacuum
 # ---- coolant (degas) bottle, washer bottle ----
-CB = (W / 2 - 0.3, Y + 0.3, Z + 0.1)
-box(CB, (0.13, 0.15, 0.22), HDPE, bevel=0.04, seg=4); cyl((CB[0], CB[1] + 0.09, CB[2] + 0.05), 0.03, 0.03, CAPY)
-tube([(CB[0], CB[1] - 0.06, CB[2] + 0.1), (0.45, Y + 0.3, RZ - 0.2), (0.6, Y + 0.35, RZ - 0.04)], 0.007, RUB)
-WB = (W / 2 - 0.2, Y + 0.24, FRONT - 0.13)
-box(WB, (0.12, 0.2, 0.18), HDPE, bevel=0.035, seg=4); cyl((WB[0], WB[1] + 0.12, WB[2] - 0.04), 0.024, 0.04, CAPB)
+CB = (-0.47, Y + 0.33, 1.45)  # ref1: driver side behind airbox
+COOL = mat('coolantOrange', (0.85, 0.4, 0.08), 0.3, 0.0, alpha=0.85)
+box(CB, (0.15, 0.15, 0.26), HDPE, bevel=0.04, seg=4); box((CB[0], CB[1] - 0.03, CB[2]), (0.152, 0.07, 0.262), COOL, bevel=0.03)
+cyl((CB[0], CB[1] + 0.09, CB[2] + 0.06), 0.034, 0.03, STEEL, n=24)  # pressure cap (silver/black per ref1)
+cyl((CB[0], CB[1] + 0.107, CB[2] + 0.06), 0.03, 0.006, PLAS, n=24)
+tube([(CB[0], CB[1] - 0.06, CB[2] + 0.1), (-0.5, Y + 0.2, RZ - 0.3), (-0.6, Y + 0.35, RZ - 0.04)], 0.007, RUB)
+WB = (0.66, Y + 0.24, 2.15)  # ref1: passenger-front corner
+box(WB, (0.12, 0.2, 0.18), HDPE, bevel=0.035, seg=4); cyl((WB[0], WB[1] + 0.13, WB[2] - 0.04), 0.035, 0.03, CAPY, n=24)  # yellow washer cap (ref1)
 # ---- brake master cylinder & booster (driver rear) ----
 BX = -W / 2 + 0.52
 cyl((BX, Y + 0.12, REAR + 0.06), 0.14, 0.11, EPAINT, axis='z', n=40, bevel=0.02)
@@ -237,7 +237,7 @@ box((BX + 0.065, Y + 0.19, REAR + 0.2), (0.02, 0.025, 0.03), CONN, bevel=0.004) 
 tube([(BX + 0.075, Y + 0.19, REAR + 0.2), (BX + 0.2, Y + 0.24, REAR + 0.3), (-0.6, HOODY - 0.14, REAR + 0.5)], 0.005, LOOM)
 for dx in (-0.03, 0.03): tube([(BX + dx, Y + 0.12, REAR + 0.26), (BX + dx * 3, Y + 0.05, REAR + 0.32), (BX + dx * 6, Y - 0.05, REAR + 0.2)], 0.004, STEEL)
 # ---- IPM housing surround + main harness (IPM interactive fuse box itself stays procedural) ----
-IP = (-W / 2 + 0.3, Y + 0.24, Z - 0.02)
+IP = (0.6, Y + 0.24, 1.58)  # ref1/manual: passenger side, jump posts either side
 box((IP[0], IP[1] - 0.07, IP[2]), (0.3, 0.06, 0.24), PLAS, bevel=0.015)  # tray
 tube([(IP[0] + 0.12, IP[1] - 0.05, IP[2] - 0.05), (0.25, Y + 0.35, REAR + 0.1), (0, Y + 0.4, Z - DEEP / 2 - 0.02), (-0.25, Y + 0.38, REAR + 0.1), (BX + 0.12, Y + 0.25, REAR + 0.3)], 0.018, LOOM, res=10)
 tube([(IP[0] + 0.05, IP[1] - 0.06, IP[2] + 0.12), (-0.5, Y + 0.25, Z + 0.3), (0.0, Y + 0.3, FZ + 0.05), (0.45, Y + 0.22, FRONT - 0.5)], 0.014, LOOM)
@@ -247,9 +247,12 @@ for (x, y, z, m) in [(0.3, Y + 0.33, REAR + 0.12, CONN), (-0.2, Y + 0.38, REAR +
     box((x, y, z), (0.04, 0.03, 0.035), m, bevel=0.006)
 # battery cables from the procedural battery (bx=-0.43, bz=1.88)
 BAT = W / 2 - 0.45
-tube([(BAT - 0.09, 0.66, 1.88), (BAT - 0.25, 0.7, 1.7), (-0.1, Y + 0.12, FZ - 0.05), (-0.22, Y + 0.12, FZ - 0.14)], 0.011, REDC)
-tube([(BAT + 0.09, 0.66, 1.88), (BAT + 0.18, 0.56, 1.73), (W / 2 - 0.3, 0.37, 1.58)], 0.011, RUB)
-box((BAT, 0.46, 1.88), (0.3, 0.03, 0.22), PLAS, bevel=0.01)  # battery tray
+# remote jump posts (battery is in the trunk per owner's manual): + under red cap inboard-front of IPM, - stud behind IPM
+JP, JN = (0.42, Y + 0.3, 1.76), (0.62, Y + 0.3, 1.34)
+box((JP[0], JP[1] - 0.03, JP[2]), (0.06, 0.05, 0.06), PLAS, bevel=0.01)            # + post insulator base
+tube([(JP[0], JP[1] - 0.05, JP[2]), (0.3, Y + 0.05, 1.6), (0.1, Y - 0.15, 1.2)], 0.012, REDC)   # cable to trunk run
+cyl((JN[0], JN[1] - 0.04, JN[2]), 0.03, 0.02, STEEL, n=6)                            # - stud weld nut
+# (no under-hood battery on the 300)
 # strut towers + inner aprons come from c300_front.py (single slim set); bay adds only cowl + mount brackets
 box((0, HOODY - 0.05, REAR - 0.02), (W - 0.2, 0.05, 0.16), TEXP, bevel=0.02)  # cowl
 for s in (-1, 1): box((s * 0.35, HOODY - 0.21, Z + 0.15), (0.03, 0.12, 0.1), STEEL, rot=(0, 0, s * 0.3), bevel=0.006)  # engine-mount brackets

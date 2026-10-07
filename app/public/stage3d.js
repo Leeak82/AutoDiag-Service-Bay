@@ -491,7 +491,7 @@ export function mountStage(wrap, canvas, hooks = {}) {
     const W = b.width;
     if (cadCache.has('c300Front')) {  // Blender shell already carries towers, rad support, cowl and aprons.
       const tag = decal(labelTexture(['3.6', 'V6 · 24V DOHC'], {w: 256, h: 128, bg: '#0b0c0d', fg: '#9aa3a8', size: 44}), 0.12, 0.06);
-      tag.rotation.set(-Math.PI / 2, 0, Math.PI); tag.position.set(0, y + 0.495, z - 0.09); eng.add(tag); return;  // reads upright from the cowl-side bay camera
+      tag.rotation.set(-Math.PI / 2 + 0.25, 0, 0); tag.position.set(-0.2, y + 0.497, 1.6); eng.add(tag); return;  // 3.6L badge on the cover's driver-front corner, read from the bumper
     }
     for (const s of [-1, 1]) {
       const t = cadClone('strutTower');
@@ -572,7 +572,7 @@ export function mountStage(wrap, canvas, hooks = {}) {
       const tb = cyl(0.05, 0.05, 0.08, alu, 24); at(tb, 0, y + 0.38, z + deep * 0.42, Math.PI / 2); eng.add(tb);
     }
     const airbox = rbox(0.32, 0.22, 0.34, 0.04, plastic); at(airbox, penta ? -W / 2 + 0.42 : W / 2 - 0.5, y + 0.2, front - (penta ? 0.32 : 0.3)); eng.add(airbox);
-    eng.add(register(tube(penta ? [[-W / 2 + 0.5, y + 0.3, front - 0.46], [-0.3, y + 0.42, z + deep * 0.62], [-0.04, y + 0.41, z + deep * 0.48]] : [[W / 2 - 0.5, y + 0.32, front - 0.42], [W / 2 - 0.5, y + 0.42, z + deep * 0.62], [0.06, y + 0.4, z + deep * 0.5]], 0.045, rubber), 'part', 'intake', 'bay'));
+    eng.add(register(tube(penta ? [[-0.04, y + 0.38, 1.9], [-0.12, y + 0.33, 2.02], [-0.24, y + 0.3, 2.06], [-0.32, y + 0.27, 2.02]] : [[W / 2 - 0.5, y + 0.32, front - 0.42], [W / 2 - 0.5, y + 0.42, z + deep * 0.62], [0.06, y + 0.4, z + deep * 0.5]], 0.045, rubber), 'part', 'intake', 'bay'));
     const railX = -wide * 0.2;
     const rail = cyl(0.012, 0.012, deep * 0.8, std('#8c939a', 0.3, 0.9), 12); at(rail, railX, y + 0.33, z, Math.PI / 2); eng.add(rail);
     const port = new THREE.Group(); const stem = cyl(0.008, 0.008, 0.035, std('#b8bec4', 0.3, 0.95), 10); stem.position.y = 0.017; port.add(stem);
@@ -621,32 +621,46 @@ export function mountStage(wrap, canvas, hooks = {}) {
     eng.add(tube([[-0.1, y - 0.18, z + deep / 2], [-0.25, y - 0.2, front - 0.2], [-0.35, y - 0.15, front - 0.08]], 0.022, rubber));
     for (const s of [-1, 1]) eng.add(tube([[s * wide * 0.5, y - 0.02, z + 0.1], [s * (wide * 0.5 + 0.05), y - 0.22, z - 0.1], [s * 0.12, y - 0.36, z - deep / 2 - 0.4]], 0.03, std('#5d5753', 0.5, 0.7)));
     // battery, posts, clamps (CAD GLB when available)
-    const bx = penta ? W / 2 - 0.45 : -W / 2 + 0.52, bz = front - 0.42, by = y + 0.06;  // passenger front corner (300 layout: IPM + airbox own the driver side)
-    const bat = new THREE.Group();
-    const cadBat = cadClone('battery');
-    let batAnchor = bat;
-    if (cadBat) {
-      bat.add(cadBat); batAnchor = cadBat;
+    if (penta) {
+      // 2011-14 300: battery lives in the trunk; the bay has remote jump posts beside the IPM (owner's manual).
+      // The 'battery' part and bat+/bat- probes become the + post (red cap) and the - body stud.
+      const JP = [0.42, y + 0.3, 1.76], JN = [0.62, y + 0.3, 1.34];
+      const post = new THREE.Group();
+      post.add(at(cyl(0.012, 0.014, 0.04, std('#b9a77a', 0.3, 0.9), 14), 0, 0.01, 0));
+      const cap = rbox(0.05, 0.035, 0.06, 0.012, std('#c4231b', 0.45, 0.05)); cap.position.set(0, 0.035, 0.012); cap.rotation.x = -0.5; post.add(cap);
+      at(post, ...JP); eng.add(register(post, 'part', 'battery', 'bay', cap));
+      eng.add(at(cyl(0.011, 0.011, 0.04, std('#c8ccd0', 0.3, 0.9), 8), ...JN));
+      const clamp = rbox(0.04, 0.02, 0.045, 0.008, std('#8d8f91', 0.3, 0.9)); at(clamp, JN[0], JN[1] + 0.02, JN[2]); eng.add(clamp); refs.negClamp = clamp; refs.negClampHome = clamp.position.clone();
+      probePoint(eng, 'bat+', 'bay', JP[0], JP[1] + 0.035, JP[2] - 0.01, [0, 1, 0.3]);
+      probePoint(eng, 'bat-', 'bay', JN[0], JN[1] + 0.03, JN[2], [0, 1, 0.3]);
     } else {
-      bat.add(rbox(0.3, 0.22, 0.18, 0.02, std('#1b1e21', 0.55, 0.1)));
-      const lid = rbox(0.31, 0.03, 0.19, 0.01, std('#2c3034', 0.5, 0.1)); lid.position.y = 0.12; bat.add(lid);
-      const lab = decal(labelTexture(['AUTODIAG', '12V · 760 CCA'], {w: 256, h: 128, bg: '#1b1e21', fg: '#c9d1d6', size: 34}), 0.22, 0.1); lab.position.set(0, 0, 0.0905); bat.add(lab);
-      batAnchor = lid;
-      const postMat = std('#b9a77a', 0.3, 0.9);
-      eng.add(at(cyl(0.013, 0.015, 0.03, postMat, 14), bx - 0.09, by + 0.15, bz));
-      eng.add(at(cyl(0.013, 0.015, 0.03, postMat, 14), bx + 0.09, by + 0.15, bz));
-      eng.add(at(rbox(0.05, 0.03, 0.05, 0.01, std('#b8241c', 0.5, 0.1)), bx - 0.09, by + 0.165, bz));
+      const bx = penta ? W / 2 - 0.45 : -W / 2 + 0.52, bz = front - 0.42, by = y + 0.06;  // passenger front corner (300 layout: IPM + airbox own the driver side)
+      const bat = new THREE.Group();
+      const cadBat = cadClone('battery');
+      let batAnchor = bat;
+      if (cadBat) {
+        bat.add(cadBat); batAnchor = cadBat;
+      } else {
+        bat.add(rbox(0.3, 0.22, 0.18, 0.02, std('#1b1e21', 0.55, 0.1)));
+        const lid = rbox(0.31, 0.03, 0.19, 0.01, std('#2c3034', 0.5, 0.1)); lid.position.y = 0.12; bat.add(lid);
+        const lab = decal(labelTexture(['AUTODIAG', '12V · 760 CCA'], {w: 256, h: 128, bg: '#1b1e21', fg: '#c9d1d6', size: 34}), 0.22, 0.1); lab.position.set(0, 0, 0.0905); bat.add(lab);
+        batAnchor = lid;
+        const postMat = std('#b9a77a', 0.3, 0.9);
+        eng.add(at(cyl(0.013, 0.015, 0.03, postMat, 14), bx - 0.09, by + 0.15, bz));
+        eng.add(at(cyl(0.013, 0.015, 0.03, postMat, 14), bx + 0.09, by + 0.15, bz));
+        eng.add(at(rbox(0.05, 0.03, 0.05, 0.01, std('#b8241c', 0.5, 0.1)), bx - 0.09, by + 0.165, bz));
+      }
+      at(bat, bx, by, bz); eng.add(register(bat, 'part', 'battery', 'bay', batAnchor));
+      const clamp = rbox(0.045, 0.025, 0.05, 0.008, std('#8d8f91', 0.3, 0.9)); at(clamp, bx + 0.09, by + 0.165, bz); eng.add(clamp); refs.negClamp = clamp; refs.negClampHome = clamp.position.clone();
+      eng.add(tube([[bx - 0.09, by + 0.18, bz], [bx - 0.15, by + 0.25, bz - 0.2], [-0.1, y + 0.1, z + 0.2]], 0.012, std('#8a1d16', 0.6, 0.1)));
+      eng.add(tube([[bx + 0.09, by + 0.18, bz], [bx + 0.18, by + 0.1, bz - 0.15], [penta ? W / 2 - 0.3 : -W / 2 + 0.32, y - 0.05, bz - 0.3]], 0.012, rubber));
+      probePoint(eng, 'bat+', 'bay', bx - 0.09, by + 0.185, bz - 0.035, [0, 1, -0.5]);
+      probePoint(eng, 'bat-', 'bay', bx + 0.09, by + 0.185, bz - 0.035, [0, 1, -0.5]);
     }
-    at(bat, bx, by, bz); eng.add(register(bat, 'part', 'battery', 'bay', batAnchor));
-    const clamp = rbox(0.045, 0.025, 0.05, 0.008, std('#8d8f91', 0.3, 0.9)); at(clamp, bx + 0.09, by + 0.165, bz); eng.add(clamp); refs.negClamp = clamp; refs.negClampHome = clamp.position.clone();
-    eng.add(tube([[bx - 0.09, by + 0.18, bz], [bx - 0.15, by + 0.25, bz - 0.2], [-0.1, y + 0.1, z + 0.2]], 0.012, std('#8a1d16', 0.6, 0.1)));
-    eng.add(tube([[bx + 0.09, by + 0.18, bz], [bx + 0.18, by + 0.1, bz - 0.15], [penta ? W / 2 - 0.3 : -W / 2 + 0.32, y - 0.05, bz - 0.3]], 0.012, rubber));
-    probePoint(eng, 'bat+', 'bay', bx - 0.09, by + 0.185, bz - 0.035, [0, 1, -0.5]);
-    probePoint(eng, 'bat-', 'bay', bx + 0.09, by + 0.185, bz - 0.035, [0, 1, -0.5]);
     // Integrated power module: CAD tub + lid, stage-built fuses/relays (each one interactive).
     const fb = buildIpm();
     // 300: driver-side fender between strut tower and airbox; other vehicles keep the original spot.
-    if (penta) at(fb, -W / 2 + 0.3, y + 0.24, z - 0.02); else at(fb, W / 2 - 0.46, y + 0.2, rear + 0.24);
+    if (penta) at(fb, 0.6, y + 0.24, 1.58);  // 300: passenger side, jump posts either side (ref photos + owner's manual) else at(fb, W / 2 - 0.46, y + 0.2, rear + 0.24);
     eng.add(fb);
     // ground strap + stud
     eng.add(register(tube([[-wide / 2 - 0.01, y + 0.08, z - 0.15], [-wide / 2 - 0.12, y + 0.16, z - 0.2], [-W / 2 + 0.32, y + 0.2, z - 0.22]], 0.01, std('#a7845a', 0.4, 0.85)), 'part', 'groundStrap', 'bay'));

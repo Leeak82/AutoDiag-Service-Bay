@@ -1,7 +1,7 @@
 // Pure configuration and state helpers for the 3D service stage.
 // Nothing in here touches the DOM or WebGL, so it is covered by node tests.
 
-export const STAGE_VIEWS = ['bay', 'interior', 'under'];
+export const STAGE_VIEWS = ['bay', 'interior', 'under', 'fuses'];
 
 // Every interactive id the 3D stage models. The stage only takes over a view
 // when every part and pin the simulator draws for that view is in this set,
@@ -10,11 +10,12 @@ export const MODELED_PARTS = new Set([
   'hood', 'cover', 'cmp', 'coilBody', 'plug', 'battery', 'goFuses', 'fuelPort', 'intake', 'fuelFilter',
   'groundStrap', 'map', 'ect', 'glowRelay', 'injectorBank', 'frp', 'rings', 'isolation', 'inverter',
   'hvPack', 'hvCable', 'ppe', 'lockout', 'interlock', 'resolver',
-  'obd', 'sensor', 'bolt', 'connector', 'key'
+  'obd', 'sensor', 'bolt', 'connector', 'key',
+  'fuseCover', 'fuse', 'relay', 'ipm4', 'ipm28', 'ipm31'
 ]);
 export const MODELED_PINS = new Set([
   'bat+', 'bat-', 'ground', 'cmp', 'injector', 'coil', 'map', 'ect', 'glow', 'interlock', 'resolver',
-  'ref', 'sig', 'gnd'
+  'ref', 'sig', 'gnd', 'fuseIn', 'fuseOut', 'ipm4a', 'ipm4b', 'ipm28a', 'ipm28b', 'ipm31a', 'ipm31b'
 ]);
 
 export function idsInMarkup(markup) {
@@ -64,9 +65,10 @@ export const CAMERA_PRESETS = [
   {id: 'driver', label: 'Driver', view: 'interior', target: 'dash', dir: [-0.12, 0.34, -1], dist: 0.9},
   {id: 'interior', label: 'Interior', view: 'interior', target: 'dlc', dir: [0.5, 0.42, -0.75], dist: 0.46},
   {id: 'engine', label: 'Engine', view: 'bay', target: 'engine', dir: [0.22, 0.9, 0.75], radius: 1.15},
+  {id: 'fusebox', label: 'Fuse box', view: 'fuses', target: 'ipm', dir: [0.08, 1, 0.38], dist: 0.36},
   {id: 'underbody', label: 'Underbody', view: 'under', target: 'ckp', dir: [-1, 0.12, 0.42], dist: 0.42}
 ];
-export const VIEW_DEFAULT_PRESET = {bay: 'engine', interior: 'interior', under: 'underbody'};
+export const VIEW_DEFAULT_PRESET = {bay: 'engine', interior: 'interior', under: 'underbody', fuses: 'fusebox'};
 export function presetById(id) {
   return CAMERA_PRESETS.find(p => p.id === id) || CAMERA_PRESETS[0];
 }

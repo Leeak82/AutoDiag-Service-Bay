@@ -198,8 +198,8 @@ export function mountStage(wrap, canvas, hooks = {}) {
     anchors.get(k).push({obj: anchor, view});
     return obj;
   }
-  function probePoint(parent, id, view, x, y, z, normal = [0, 1, 0]) {
-    const g = new THREE.Group(); g.position.set(x, y, z);
+  function probePoint(parent, id, view, x, y, z, normal = [0, 1, 0], size = 1) {
+    const g = new THREE.Group(); g.position.set(x, y, z); g.scale.setScalar(size);
     g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...normal).normalize());
     const term = cyl(0.008, 0.008, 0.018, std('#d8b56a', 0.25, 0.95), 12); term.position.y = 0.005; g.add(term);
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.0035, 8, 32), new THREE.MeshBasicMaterial({color: '#7fd1ff', transparent: true, opacity: 0.9, depthTest: false}));
@@ -210,6 +210,137 @@ export function mountStage(wrap, canvas, hooks = {}) {
     register(g, 'pin', id, view, g);
     g.userData.ring = ring;
     return g;
+  }
+
+
+  // ---- IPM (fuse box) -------------------------------------------------
+  const FUSE_COLORS = {5: '#c9a86a', 10: '#c8312a', 15: '#2f62c9', 20: '#e2c62c', 25: '#e9e6dc', 30: '#3f9b4a'};
+  const CART_COLORS = {30: '#e46aa0', 40: '#3f9b4a', 50: '#c8312a', 20: '#2f62c9'};
+  function miniFuse(amps, blown) {
+    const g = new THREE.Group();
+    const col = FUSE_COLORS[amps] || '#999';
+    const body = new THREE.Mesh(new RoundedBoxGeometry(0.0115, 0.012, 0.0042, 2, 0.0008), std(col, 0.25, 0.0, {transparent: true, opacity: 0.82}));
+    body.position.y = 0.006; g.add(body);
+    const cap = new THREE.Mesh(new RoundedBoxGeometry(0.0125, 0.0035, 0.0048, 2, 0.0009), std(col, 0.4, 0.0));
+    cap.position.y = 0.0135; g.add(cap);
+    const metal = std('#d9d4c6', 0.25, 0.95);
+    for (const sx of [-1, 1]) {
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.0028, 0.01, 0.0007), metal); blade.position.set(sx * 0.0034, -0.002, 0); g.add(blade);
+      const tp = new THREE.Mesh(new THREE.BoxGeometry(0.0018, 0.0012, 0.0016), metal); tp.position.set(sx * 0.0034, 0.0155, 0); g.add(tp);
+    }
+    // fusible element, visible through the housing; a blown fuse has a gap
+    const el = std('#e8e2cf', 0.3, 0.9);
+    const lw = blown ? 0.0022 : 0.0068;
+    for (const sx of blown ? [-1, 1] : [0]) { const e = new THREE.Mesh(new THREE.BoxGeometry(lw, 0.0009, 0.0006), el); e.position.set(sx * 0.0024, 0.0075, 0); g.add(e); }
+    if (blown) { const scorch = new THREE.Mesh(new THREE.BoxGeometry(0.003, 0.003, 0.0045), std('#2a1a12', 0.9, 0)); scorch.position.y = 0.0075; g.add(scorch); }
+    g.userData.amps = amps;
+    return g;
+  }
+  function cartridgeFuse(amps) {
+    const g = new THREE.Group();
+    const col = CART_COLORS[amps] || '#999';
+    const body = rbox(0.03, 0.017, 0.018, 0.0018, std(col, 0.45, 0.0)); body.position.y = 0.008; g.add(body);
+    const win = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.0008, 0.009), std('#f3efe6', 0.1, 0.0, {transparent: true, opacity: 0.6})); win.position.y = 0.0168; g.add(win);
+    const lab = decal(labelTexture([`${amps}`], {w: 96, h: 64, bg: col, fg: '#16181a', size: 40}), 0.012, 0.008); lab.rotation.x = -Math.PI / 2; lab.position.set(-0.008, 0.0171, 0.005); lab.renderOrder = 2; g.add(lab);
+    return g;
+  }
+  function relayCube(label) {
+    const g = new THREE.Group();
+    g.add(at(rbox(0.028, 0.026, 0.028, 0.002, std('#141618', 0.55, 0.05)), 0, 0.013, 0));
+    const lab = decal(labelTexture([label, '12V DC'], {w: 128, h: 128, bg: '#141618', fg: '#c8ced2', size: 26}), 0.022, 0.022); lab.rotation.x = -Math.PI / 2; lab.position.y = 0.0262; g.add(lab);
+    return g;
+  }
+  function fuseNumber(n) {
+    const d = decal(labelTexture([String(n)], {w: 64, h: 48, bg: '#1d2023', fg: '#e8eef0', size: 34}), 0.009, 0.0065); d.rotation.x = -Math.PI / 2; return d;
+  }
+  function buildIpm() {
+    const fb = new THREE.Group(); fb.name = 'ipm';
+    const pl = std('#24282b', 0.62, 0.04), plD = std('#1a1d20', 0.7, 0.03);
+    const base = new THREE.Group();
+    base.add(at(rbox(0.3, 0.07, 0.21, 0.006, pl), 0, -0.015, 0));
+    for (const [w, d, x, z] of [[0.3, 0.008, 0, 0.101], [0.3, 0.008, 0, -0.101], [0.008, 0.21, 0.146, 0], [0.008, 0.21, -0.146, 0]]) base.add(at(rbox(w, 0.03, d, 0.002, pl), x, 0.035, z));
+    base.add(at(rbox(0.284, 0.004, 0.194, 0.001, plD), 0, 0.029, 0));
+    for (const x of [-0.16, 0.16]) base.add(at(rbox(0.024, 0.01, 0.04, 0.003, pl), x, -0.03, 0.06));
+    for (const z of [-0.06, 0.01]) base.add(at(rbox(0.018, 0.05, 0.06, 0.003, std('#33383c', 0.55, 0.05)), 0.158, -0.02, z));
+    fb.add(base);
+    register(base, 'part', 'goFuses', 'bay');
+    const deckY = 0.031;
+    const v = state.v || {};
+    const blownSet = v.openFuses instanceof Set ? v.openFuses : new Set();
+    const job = {'1,2': {id: 'fuse', amps: 15, label: 'F27'}, '0,4': {id: 'ipm28', amps: 25, label: '28'}, '0,6': {id: 'ipm31', amps: 25, label: '31'}};
+    const ampsCycle = [10, 15, 20, 5, 10, 25, 15, 20, 10, 30, 5, 15];
+    refs.ipmFuses = {};
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 8; c++) {
+      const x = -0.115 + c * 0.022, z = -0.07 + r * 0.03;
+      const spec = job[`${r},${c}`];
+      const amps = spec ? spec.amps : ampsCycle[(r * 8 + c) % ampsCycle.length];
+      const cav = spec?.id?.startsWith('ipm') ? Number(spec.id.slice(3)) : null;
+      const f = miniFuse(amps, spec?.id === 'fuse' ? v.components?.fuse?.condition !== 'healthy' : cav ? blownSet.has(cav) : false);
+      at(f, x, deckY + 0.002, z);
+      if (spec) {
+        fb.add(register(f, 'part', spec.id, 'fuses'));
+        const pa = spec.id === 'fuse' ? 'fuseIn' : `${spec.id}a`, pb = spec.id === 'fuse' ? 'fuseOut' : `${spec.id}b`;
+        probePoint(f, pa, 'fuses', -0.0034, 0.0162, 0, [0, 1, 0], 0.32);
+        probePoint(f, pb, 'fuses', 0.0034, 0.0162, 0, [0, 1, 0], 0.32);
+        refs.ipmFuses[spec.id] = {obj: f, home: f.position.clone()};
+        const n = fuseNumber(spec.label); n.position.set(x, deckY + 0.0032, z + 0.0095); fb.add(n);
+      } else fb.add(f);
+    }
+    const cartAmps = [30, 40, 50, 40];
+    for (let c = 0; c < 4; c++) {
+      const f = cartridgeFuse(cartAmps[c]); at(f, -0.1 + c * 0.05, deckY + 0.001, 0.025);
+      if (c === 0) {
+        fb.add(register(f, 'part', 'ipm4', 'fuses'));
+        probePoint(f, 'ipm4a', 'fuses', -0.011, 0.0172, -0.004, [0, 1, 0], 0.32);
+        probePoint(f, 'ipm4b', 'fuses', 0.011, 0.0172, -0.004, [0, 1, 0], 0.32);
+        refs.ipmFuses.ipm4 = {obj: f, home: f.position.clone()};
+        const n = fuseNumber(4); n.position.set(-0.1, deckY + 0.0032, 0.042); fb.add(n);
+      } else fb.add(f);
+    }
+    const relays = [['FP', -0.045, 'relay'], ['ST', 0.0], ['ASD', 0.045], ['RAD', 0.09]];
+    for (const [lab, x, id] of relays) {
+      const rl = relayCube(lab); at(rl, x, deckY, 0.074);
+      if (id) { fb.add(register(rl, 'part', 'relay', 'fuses')); refs.ipmRelay = {obj: rl, home: rl.position.clone()}; } else fb.add(rl);
+    }
+    const leg = decal(labelTexture(['INTEGRATED POWER MODULE', '4 STARTER 30A · 28 FUEL PUMP 25A · 31 ENGINE MODULE 25A'], {w: 1024, h: 96, bg: '#1d2023', fg: '#aeb8bf', size: 30}), 0.27, 0.025); leg.rotation.x = -Math.PI / 2; leg.position.set(0, deckY + 0.003, -0.093); fb.add(leg);
+    // ground stud on the box flange for the black lead
+    const stud = at(cyl(0.006, 0.006, 0.012, std('#b9bcbe', 0.3, 0.9), 12), 0.13, 0.056, 0.09); fb.add(stud);
+    probePoint(fb, 'bat-', 'fuses', 0.13, 0.063, 0.09, [0, 1, 0], 0.6);
+    // removable lid hinged off the rear edge
+    const lidPivot = new THREE.Group(); lidPivot.position.set(0, 0.05, -0.108); fb.add(lidPivot);
+    const lid = new THREE.Group(); lid.position.set(0, 0.017, 0.108); lidPivot.add(lid);
+    const lpl = std('#1f2326', 0.55, 0.05);
+    lid.add(at(rbox(0.31, 0.008, 0.22, 0.004, lpl), 0, 0.014, 0));
+    for (const [w, d, x, z] of [[0.31, 0.006, 0, 0.107], [0.31, 0.006, 0, -0.107], [0.006, 0.22, 0.152, 0], [0.006, 0.22, -0.152, 0]]) lid.add(at(rbox(w, 0.03, d, 0.002, lpl), x, 0.0, z));
+    for (let i = 0; i < 5; i++) lid.add(at(rbox(0.004, 0.004, 0.19, 0.0015, std('#2a2f33', 0.5, 0.05)), -0.12 + i * 0.06, 0.019, 0));
+    for (const x of [-0.11, 0.11]) lid.add(at(rbox(0.036, 0.024, 0.008, 0.002, std('#2c3135', 0.5, 0.05)), x, -0.002, 0.113));
+    const lidLab = decal(labelTexture(['IPM', 'LIFT TABS TO REMOVE'], {w: 256, h: 96, bg: '#202326', fg: '#b4bec4', size: 26}), 0.11, 0.04); lidLab.rotation.x = -Math.PI / 2; lidLab.position.set(0, 0.0365, 0.108 + 0.05); lidPivot.add(lidLab);
+    register(lidPivot, 'part', 'fuseCover', 'fuses');
+    refs.ipmLid = lidPivot;
+    // fuse puller: clipped inside the lid, or in hand when a fuse is pulled
+    const pul = new THREE.Group();
+    const pm = std('#e8e6df', 0.45, 0.0);
+    for (const sx of [-1, 1]) { const arm = at(rbox(0.004, 0.05, 0.007, 0.0012, pm), sx * 0.0065, 0.025, 0, 0, 0, sx * 0.05); pul.add(arm); const jaw = at(rbox(0.0035, 0.006, 0.009, 0.001, pm), sx * 0.0052, -0.002, 0); pul.add(jaw); }
+    pul.add(at(rbox(0.017, 0.008, 0.008, 0.002, pm), 0, 0.051, 0));
+    fb.add(pul); refs.puller = pul;
+    refs.ipmAnchor = new THREE.Object3D(); refs.ipmAnchor.position.set(0, 0.03, 0); fb.add(refs.ipmAnchor);
+    return fb;
+  }
+  function applyIpm(v, ui) {
+    if (!refs.ipmLid) return;
+    refs.ipmLid.rotation.x = v.fuseCover ? 0 : -1.85;
+    const pulled = v.ipmPulled instanceof Set ? v.ipmPulled : new Set();
+    let held = null;
+    for (const [id, f] of Object.entries(refs.ipmFuses || {})) {
+      const out = id === 'fuse' ? v.components?.fuse && !v.components.fuse.installed : pulled.has(Number(id.slice(3)));
+      f.obj.position.copy(f.home); f.obj.rotation.set(0, 0, 0);
+      if (out) { f.obj.position.y += 0.07; f.obj.position.z += 0.05; f.obj.rotation.x = 1.05; held = f.obj; }
+    }
+    if (refs.ipmRelay) { const r = refs.ipmRelay; r.obj.position.copy(r.home); if (v.components?.relay && !v.components.relay.installed) { r.obj.position.x -= 0.2; r.obj.position.y -= 0.0; r.obj.position.z += 0.12; } }
+    const pul = refs.puller;
+    if (held) { pul.position.copy(held.position); pul.position.y += 0.012; pul.rotation.set(held.rotation.x, 0, 0); pul.visible = true; }
+    else if (v.fuseCover) pul.visible = false;
+    else { pul.position.set(0.118, 0.036, -0.05); pul.rotation.set(Math.PI / 2, 0, 0.3); pul.visible = true; }
   }
 
   function buildVehicle(v) {
@@ -448,15 +579,9 @@ export function mountStage(wrap, canvas, hooks = {}) {
     eng.add(tube([[bx + 0.09, by + 0.18, bz], [bx + 0.18, by + 0.1, bz - 0.15], [-W / 2 + 0.32, y - 0.05, bz - 0.3]], 0.012, rubber));
     probePoint(eng, 'bat+', 'bay', bx - 0.09, by + 0.185, bz - 0.035, [0, 1, -0.5]);
     probePoint(eng, 'bat-', 'bay', bx + 0.09, by + 0.185, bz - 0.035, [0, 1, -0.5]);
-    // power distribution box (CAD GLB when available)
-    const fb = new THREE.Group();
-    const cadFuse = cadClone('goFuses');
-    if (cadFuse) fb.add(cadFuse);
-    else {
-      fb.add(rbox(0.26, 0.14, 0.2, 0.025, plastic));
-      const flab = decal(labelTexture(['FUSE · RELAY', 'POWER DISTRIBUTION'], {w: 256, h: 96, bg: '#15181a', fg: '#9fb0bf', size: 30}), 0.2, 0.075); flab.rotation.x = -Math.PI / 2; flab.position.y = 0.0705; fb.add(flab);
-    }
-    at(fb, W / 2 - 0.46, y + 0.2, rear + 0.24); eng.add(register(fb, 'part', 'goFuses', 'bay'));
+    // Integrated power module: CAD tub + lid, stage-built fuses/relays (each one interactive).
+    const fb = buildIpm();
+    at(fb, W / 2 - 0.46, y + 0.2, rear + 0.24); eng.add(fb);
     // ground strap + stud
     eng.add(register(tube([[-wide / 2 - 0.01, y + 0.08, z - 0.15], [-wide / 2 - 0.12, y + 0.16, z - 0.2], [-W / 2 + 0.32, y + 0.2, z - 0.22]], 0.01, std('#a7845a', 0.4, 0.85)), 'part', 'groundStrap', 'bay'));
     eng.add(at(cyl(0.014, 0.014, 0.02, std('#cfcfcf', 0.3, 0.95), 6), -wide / 2 - 0.01, y + 0.08, z - 0.15, 0, 0, Math.PI / 2));
@@ -634,7 +759,8 @@ export function mountStage(wrap, canvas, hooks = {}) {
   function applyState() {
     const v = state.v; if (!v) return;
     const ui = state.ui;
-    if (refs.hood) refs.hood.rotation.x = v.hood ? -1.1 : 0;
+    if (refs.hood) refs.hood.rotation.x = v.hood || ui.view === 'fuses' ? -1.1 : 0;
+    applyIpm(v, ui);
     const coilOut = Boolean(v.coilOut);
     const c1 = groups.get('part:coilBody')?.[0];
     if (c1 && refs.coil1Home) { c1.position.copy(refs.coil1Home); c1.rotation.z = refs.coil1Rot; if (coilOut) { c1.position.y += 0.15; c1.position.x -= 0.1; c1.rotation.z = refs.coil1Rot + 0.7; } }
@@ -684,7 +810,7 @@ export function mountStage(wrap, canvas, hooks = {}) {
       const id = state.ui[color]; const t = tips[color];
       const a = id ? anchorFor('pin', id) : null;
       if (!a || !isVisible(a)) { t.visible = false; continue; }
-      a.getWorldPosition(t.position); a.getWorldQuaternion(t.quaternion);
+      a.getWorldPosition(t.position); a.getWorldQuaternion(t.quaternion); t.scale.setScalar(state.ui.view === 'fuses' ? 0.35 : 1);
       t.rotateZ(color === 'red' ? 0.3 : -0.3);
       t.visible = true;
     }
@@ -692,7 +818,7 @@ export function mountStage(wrap, canvas, hooks = {}) {
   function isVisible(o) { for (let n = o; n; n = n.parent) if (n.visible === false) return false; return true; }
 
   function targetPoint(t) {
-    const named = {dash: refs.dashAnchor, dlc: refs.dlcAnchor, engine: refs.engineAnchor, ckp: refs.ckpAnchor}[t];
+    const named = {ipm: refs.ipmAnchor, dash: refs.dashAnchor, dlc: refs.dlcAnchor, engine: refs.engineAnchor, ckp: refs.ckpAnchor}[t];
     const p = new THREE.Vector3();
     if (named) { named.getWorldPosition(p); return p; }
     p.set(...t); const vehicle = rig.getObjectByName('vehicle'); if (vehicle) p.y += vehicle.position.y; return p;
@@ -710,6 +836,9 @@ export function mountStage(wrap, canvas, hooks = {}) {
     const under = state.ui.view === 'under';
     const set = (name, vis) => { const o = rig.getObjectByName(name); if (o) o.visible = vis; };
     set('cab', !inside); set('doorL', !inside); set('leftPanel', !under && !inside); set('wheelLF', !under); set('innerL', !under); set('shelfL', !under); set('towerL', !under);
+    const fz = state.ui.view === 'fuses';
+    if (refs.hood) refs.hood.visible = !fz;
+    for (const n of ['towerR', 'innerR', 'shelfR']) set(n, !fz);
     if (refs.cabLight) refs.cabLight.visible = inside;
     state.dirty = true;
   }
@@ -900,7 +1029,7 @@ export function mountStage(wrap, canvas, hooks = {}) {
     setView(view) {
       state.ui.view = view;
       const pr = presetById(state.preset);
-      if (pr.view !== view) setPreset({bay: 'engine', interior: 'interior', under: 'underbody'}[view] || 'bay');
+      if (pr.view !== view) setPreset({bay: 'engine', interior: 'interior', under: 'underbody', fuses: 'fusebox'}[view] || 'bay');
       else applyCutaways();
       applyState();
     },
@@ -919,6 +1048,7 @@ export function mountStage(wrap, canvas, hooks = {}) {
       if (show) resize();
     },
     get badge() { return state.badge; },
+    debugBox(name) { const o = rig.getObjectByName(name); if (!o) return null; const b = new THREE.Box3().setFromObject(o); const c = camera.position; return {min: b.min.toArray().map(n => +n.toFixed(3)), max: b.max.toArray().map(n => +n.toFixed(3)), cam: c.toArray().map(n => +n.toFixed(3)), tgt: controls.target.toArray().map(n => +n.toFixed(3))}; },
     get busy() { return Boolean(state.tween) || Boolean(state.cadBusy); },
     get cadReady() { return cadCache.size > 0 && cadApplied; },
     awaitCad() { return loadCadParts().then(() => { if (state.v && !cadApplied) { cadApplied = true; rebuild(state.v); applyState(); state.dirty = true; } return cadCache.size; }); }

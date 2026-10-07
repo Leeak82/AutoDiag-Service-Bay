@@ -1,4 +1,4 @@
-import {fuseEffects} from './oemReference.js';
+import {fuseEffects, getFuseByCavity} from './oemReference.js';
 import {DEFAULT_SCENARIO_ID, getScenario, getVehicle} from './catalog.js';
 
 export const STATES = ['KEY OFF','KEY ON','CRANKING','RUNNING','STALLED'];
@@ -25,6 +25,9 @@ export const pins = {
   injector:{label:'Injector control backprobe',circuit:'injector'},
   coil:{label:'Coil control backprobe',circuit:'ignition'},
   fuseIn:{label:'F27 supply',circuit:'battery'},fuseOut:{label:'F27 output',circuit:'fused'},
+  ipm4a:{label:'IPM 4 · 30A starter · test pt A',circuit:'battery'},ipm4b:{label:'IPM 4 · 30A starter · test pt B',circuit:'battery'},
+  ipm28a:{label:'IPM 28 · 25A fuel pump · test pt A',circuit:'battery'},ipm28b:{label:'IPM 28 · 25A fuel pump · test pt B',circuit:'battery'},
+  ipm31a:{label:'IPM 31 · 25A engine module · test pt A',circuit:'battery'},ipm31b:{label:'IPM 31 · 25A engine module · test pt B',circuit:'battery'},
   ect:{label:'ECT signal',circuit:'ect'},
   map:{label:'MAP signal',circuit:'map'},
   glow:{label:'Glow plug supply',circuit:'glow'},
@@ -98,7 +101,7 @@ export class Vehicle {
     this.components = Object.fromEntries(parts.map(([id,role]) => [id, new Component(id, role)]));
     this.connectors = {ckp:new Connector(spec.labels?.connector || 'C101', ['ref','sig','gnd']), pcm:new Connector('C200', ['pcm'])};
     this.circuits = Object.fromEntries(CIRCUIT_IDS.map(id => [id, new Circuit(id)]));
-    this.key = 'KEY OFF'; this.openFuses = new Set(); this.hood = false; this.cover = true; this.fuseCover = true; this.bolt = 3; this.boltDirection = 'loosen'; this.compressionPeak = 0; this.obd = false; this.batteryConnected = true; this.ppe = false; this.lockedOut = false;
+    this.key = 'KEY OFF'; this.openFuses = new Set(); this.ipmPulled = new Set(); this.ipmInspected = null; this.hood = false; this.cover = true; this.fuseCover = true; this.bolt = 3; this.boltDirection = 'loosen'; this.compressionPeak = 0; this.obd = false; this.batteryConnected = true; this.ppe = false; this.lockedOut = false;
     this.coilOut = false; this.plugOut = false; this.dtc = (job.codes || []).length > 0; this.time = 0; this.crankTime = 0; this.runTime = 0; this.clearRun = 0; this.cleared = false; this.verified = false; this.complete = false;
     this.evidence = {}; this.history = []; this.penalties = 0; this.replacements = 0; this.wrongParts = 0; this.meterFuse = true; this.sequence = []; this.proofPenalty = false;
     for(const f of job.faults){
@@ -273,7 +276,7 @@ export class Vehicle {
   }
   mapFaultyNow(){return this.symptomNow('map');}
   canRun(){
-    if(this.hybridLocked() || fuseEffects(this.openFuses).noRun) return false;
+    if(this.hybridLocked() || fuseEffects(this.ipmOpen()).noRun) return false;
     return this.sensorOK() && this.fuel() > this.num('fuelMin', 30) && !this.coilOut && !this.plugOut && !this.blockingFault() && this.compressionAvailable() >= this.num('compressionMin', 120);
   }
   ectC(){return this.symptomNow('ect') ? -40 : this.num('ectC', 88);}
@@ -297,6 +300,7 @@ export class Vehicle {
     return rows;
   }
   voltage(pin){
+    if(/^ipm\d+[ab]$/.test(pin)) return this.ipmVoltage(pin);
     if(!pins[pin]) return null;
     const circuit = this.circuits[pins[pin].circuit];
     const b = this.battery();
@@ -330,6 +334,7 @@ export class Vehicle {
     if(a === b) return 0.1;
     if(['sig','pcm'].includes(a) && ['sig','pcm'].includes(b)) return !this.connectors.ckp.connected && !this.connectors.pcm.connected ? this.circuits.signal.resistance(this.time) : null;
     if(['ground','bat-','gnd'].includes(a) && ['ground','bat-','gnd'].includes(b)) return this.circuits.sensorGround.resistance(this.time);
+    {const ma = /^ipm(\d+)[ab]$/.exec(a), mb = /^ipm(\d+)[ab]$/.exec(b); if(ma && mb && ma[1] === mb[1]){const c = Number(ma[1]); return this.ipmPulled?.has?.(c) || this.openFuses?.has?.(c) ? Infinity : 0.1;}}
     if(['fuseIn','fuseOut'].includes(a) && ['fuseIn','fuseOut'].includes(b)) return this.components.fuse.installed && this.components.fuse.condition === 'healthy' ? 0.1 : Infinity;
     return Infinity;
   }
@@ -452,11 +457,13 @@ export class Vehicle {
     return {connected:true, dtc:this.dtc, rpm:this.rpm(), battery:this.battery(), fuel:this.fuel(), ready:this.verified, codes:this.dtc ? this.scenario.codes : []};
   }
   clearCodes(){if(!this.scan('', false).connected && this.spec?.obd !== 'none') return 'Connect scanner and switch ignition on'; if(this.spec?.obd === 'none') return 'This model has no DTC memory'; this.dtc = false; this.cleared = true; this.clearRun = this.runTime; this.verified = false; return this.log('DTC memory cleared. Run engine for 5 seconds, inspect live RPM and rescan.');}
+  ipmOpen(){const out = new Set(this.openFuses instanceof Set ? this.openFuses : []); if(this.ipmPulled instanceof Set) for(const c of this.ipmPulled) out.add(c); return out;}
+  ipmVoltage(pin){const m = /^ipm(\d+)([ab])$/.exec(pin); if(!m) return null; const c = Number(m[1]); const b = this.battery(); if(m[2] === 'a') return b; if(this.ipmPulled?.has?.(c)) return 0; return this.openFuses?.has?.(c) ? 0 : b;}
   setIpmFuse(cavity, open = true){const c = Number(cavity); if(!(this.openFuses instanceof Set)) this.openFuses = new Set(Array.isArray(this.openFuses) ? this.openFuses : []); if(open) this.openFuses.add(c); else this.openFuses.delete(c); return [...this.openFuses].sort((a,b)=>a-b);}
   ignition(key){
     if(key === 'KEY OFF'){this.key = key; this.crankTime = 0; return 'Ignition off';}
     if(!this.batteryConnected) return 'Battery disconnected';
-    if(key === 'CRANKING' && fuseEffects(this.openFuses).noCrank) return 'No crank — IPM starter/engine-module feed open';
+    if(key === 'CRANKING' && fuseEffects(this.ipmOpen()).noCrank) return 'No crank — IPM starter/engine-module feed open';
     if(key === 'CRANKING'){
       if(this.key === 'RUNNING') return 'Engine already running';
       if(this.plugOut && this.components.relay.installed) return 'Remove fuel pump relay before cranking with spark plug removed';
@@ -542,11 +549,28 @@ export class Vehicle {
       this.finishCircuit(circuitId);
       return this.log('Harness repair completed');
     }
+    if(/^ipm\d+$/.test(target)){
+      if(this.fuseCover) return 'Remove the IPM lid first';
+      const c = Number(target.slice(3)); const f = getFuseByCavity(c); if(!f) return 'No documented fuse in that cavity';
+      if(!(this.ipmPulled instanceof Set)) this.ipmPulled = new Set(Array.isArray(this.ipmPulled) ? this.ipmPulled : []);
+      const tag = `IPM ${c} · ${f.amps}A ${f.description}`;
+      if(!this.ipmPulled.has(c)){
+        if(this.key !== 'KEY OFF') return 'Turn ignition OFF before pulling fuses';
+        if(f.type === 'mini' && tool !== 'puller') return 'Use the fuse puller on mini fuses';
+        if(tool !== 'puller' && tool !== 'hand') return 'Pull fuses with the fuse puller or by hand';
+        this.ipmPulled.add(c); this.ipmInspected = c;
+        const blown = this.openFuses?.has?.(c);
+        return this.log(`${tag} pulled · ${blown ? 'element OPEN (blown)' : 'element intact'} — tap again to reinsert`);
+      }
+      if(tool !== 'puller' && tool !== 'hand') return 'Reinsert by hand or with the puller';
+      this.ipmPulled.delete(c); this.ipmInspected = null;
+      return this.log(`${tag} reinserted`);
+    }
     if(target === 'fuse' || target === 'relay'){
       if(this.fuseCover) return 'Release fuse box cover first';
       const c = this.components[target];
       const name = target === 'fuse' ? (this.spec.labels?.fuseName || 'F27') : (this.spec.labels?.relayName || 'Fuel pump relay');
-      if(c.installed){if(tool !== 'hand') return 'Pull this part by hand'; c.installed = false; return this.log(`${name} removed`);}
+      if(c.installed){if(tool !== 'hand' && !(tool === 'puller' && target === 'fuse')) return 'Pull this part by hand'; c.installed = false; return this.log(`${name} removed`);}
       if(tool !== 'hand' && tool !== 'replacement') return 'Pull this part by hand';
       if(c.condition !== 'healthy' && tool !== 'replacement') return 'This part failed. Choose a replacement from the parts tray.';
       c.installed = true;

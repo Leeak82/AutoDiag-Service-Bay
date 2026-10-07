@@ -918,7 +918,7 @@ export function mountStage(wrap, canvas, hooks = {}) {
     p.set(...t); const vehicle = rig.getObjectByName('vehicle'); if (vehicle) p.y += vehicle.position.y; return p;
   }
   function presetPose(id) {
-    const pr0 = presetById(id === 'engine' && state.v?.spec?.id === 'c300' && state.v?.hood ? 'engine300' : id);
+    const pr0 = presetById(id === 'engine' && state.v?.spec?.id === 'c300' ? (state.v?.hood ? 'engine300' : 'front34') : id);  // 300 hood closed: front 3/4, not the hood top
     // 300 is left-hand drive: mirror interior camera directions so they look at the driver side.
     const pr = state.v?.spec?.id === 'c300' && pr0.view === 'interior' ? {...pr0, dir: [-pr0.dir[0], pr0.dir[1], pr0.dir[2]]} : pr0;
     const target = targetPoint(pr.target);

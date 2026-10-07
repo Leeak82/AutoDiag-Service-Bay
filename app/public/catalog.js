@@ -4,7 +4,7 @@
 
 export const DEFAULT_SCENARIO_ID = 'f150-ckp-01';
 // What a new or migrated player lands on (the Razr build). DEFAULT_SCENARIO_ID stays the engine/test fixture.
-export const PLAYER_DEFAULT_SCENARIO_ID = 'c300-coil-02';
+export const PLAYER_DEFAULT_SCENARIO_ID = 'c300-ckp-01';
 
 const F150_LABELS = {
   hood: 'PULL HOOD LATCH',

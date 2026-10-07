@@ -621,7 +621,7 @@ export function mountStage(wrap, canvas, hooks = {}) {
     eng.add(tube([[-0.1, y - 0.18, z + deep / 2], [-0.25, y - 0.2, front - 0.2], [-0.35, y - 0.15, front - 0.08]], 0.022, rubber));
     for (const s of [-1, 1]) eng.add(tube([[s * wide * 0.5, y - 0.02, z + 0.1], [s * (wide * 0.5 + 0.05), y - 0.22, z - 0.1], [s * 0.12, y - 0.36, z - deep / 2 - 0.4]], 0.03, std('#5d5753', 0.5, 0.7)));
     // battery, posts, clamps (CAD GLB when available)
-    const bx = W / 2 - 0.45, bz = front - 0.42  // passenger front corner (300 layout: IPM + airbox own the driver side), by = y + 0.06;
+    const bx = W / 2 - 0.45, bz = front - 0.42, by = y + 0.06;  // passenger front corner (300 layout: IPM + airbox own the driver side)
     const bat = new THREE.Group();
     const cadBat = cadClone('battery');
     let batAnchor = bat;

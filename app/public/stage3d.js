@@ -826,6 +826,9 @@ export function mountStage(wrap, canvas, hooks = {}) {
     const v = state.v; if (!v) return;
     const ui = state.ui;
     if (refs.hood) refs.hood.rotation.x = v.hood || ui.view === 'fuses' ? -1.1 : 0;
+    // 300: re-aim when the hood opens/closes so the bay view swaps between the closed-hood and open-bay framing.
+    if (v.spec?.id === 'c300' && state.preset === 'engine' && state.lastHood !== undefined && state.lastHood !== !!v.hood) setPreset('engine');
+    state.lastHood = !!v.hood;
     applyIpm(v, ui);
     const coilOut = Boolean(v.coilOut);
     const c1 = groups.get('part:coilBody')?.[0];
@@ -890,7 +893,7 @@ export function mountStage(wrap, canvas, hooks = {}) {
     p.set(...t); const vehicle = rig.getObjectByName('vehicle'); if (vehicle) p.y += vehicle.position.y; return p;
   }
   function presetPose(id) {
-    const pr = presetById(id === 'engine' && state.v?.spec?.id === 'c300' ? 'engine300' : id);
+    const pr = presetById(id === 'engine' && state.v?.spec?.id === 'c300' && state.v?.hood ? 'engine300' : id);
     const target = targetPoint(pr.target);
     const dir = new THREE.Vector3(...pr.dir).normalize();
     const r = pr.radius;

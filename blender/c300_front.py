@@ -11,7 +11,7 @@ def mat(name, color, rough, metal, coat=0.0, alpha=1.0, emit=None):
     p.inputs['Base Color'].default_value = (*color, 1); p.inputs['Roughness'].default_value = rough; p.inputs['Metallic'].default_value = metal
     p.inputs['Coat Weight'].default_value = coat; p.inputs['Coat Roughness'].default_value = 0.05
     if alpha < 1: p.inputs['Alpha'].default_value = alpha; m.blend_method = 'BLEND'
-    if emit: p.inputs['Emission Color'].default_value = (*emit, 1); p.inputs['Emission Strength'].default_value = 2.0
+    if emit: p.inputs['Emission Color'].default_value = (*emit, 1); p.inputs['Emission Strength'].default_value = 6.0
     return m
 PAINT = mat('paint', (0.022, 0.025, 0.03), 0.28, 0.6, coat=1.0)
 BLACK = mat('blackPlastic', (0.012, 0.012, 0.013), 0.55, 0.0)
@@ -190,6 +190,7 @@ def ring(name, w, hgt, r, depth, m, loc, tube=0.016):
     bpy.ops.object.convert(target='MESH'); return bpy.context.active_object
 # ---------- 300 FRONT: square upright nose, tall flat chrome grille, wide wrap headlamps ----------
 NZ = 2.52
+prim('box', 'headlampBezel', (0, 0.76, NZ + 0.0), (1.82, 0.19, 0.02), BLACK, bevel=0.01).parent = shell
 prim('box', 'frontFascia', (0, 0.6, NZ - 0.07), (1.84, 0.66, 0.16), PAINT, bevel=0.045).parent = shell
 prim('box', 'hoodEdgeFiller', (0, 0.9, NZ - 0.12), (1.5, 0.05, 0.1), PAINT, bevel=0.02).parent = shell
 GY, GW, GH = 0.69, 0.98, 0.37
@@ -211,15 +212,15 @@ for s_ in (-1, 1):
     prim('cyl', 'fogReflector', (s_ * 0.7, 0.4, NZ + 0.003), (0.07, 0.01, 0.07), REFL, rot=(math.pi / 2, 0, 0)).parent = shell
     # headlamps: wide, slightly wrapping housing with twin projectors and LED strip
     hx = s_ * 0.72
-    prim('box', 'headlampHousing', (hx, 0.76, NZ - 0.03), (0.4, 0.17, 0.1), BLACK, rot=(0, -s_ * 0.12, 0), bevel=0.03).parent = shell
-    prim('box', 'headlampWrap', (s_ * 0.9, 0.76, NZ - 0.14), (0.06, 0.15, 0.2), BLACK, rot=(0, -s_ * 0.5, 0), bevel=0.025).parent = shell
+    prim('box', 'headlampHousing', (hx, 0.76, NZ - 0.03), (0.4, 0.17, 0.1), REFL, rot=(0, -s_ * 0.12, 0), bevel=0.03).parent = shell
+    prim('box', 'headlampWrap', (s_ * 0.9, 0.76, NZ - 0.14), (0.06, 0.15, 0.2), REFL, rot=(0, -s_ * 0.5, 0), bevel=0.025).parent = shell
     prim('box', 'headlampLens', (hx, 0.76, NZ + 0.02), (0.41, 0.17, 0.03), LENS, rot=(0, -s_ * 0.12, 0), bevel=0.012).parent = shell
     prim('box', 'headlampWrapLens', (s_ * 0.915, 0.76, NZ - 0.13), (0.03, 0.15, 0.2), LENS, rot=(0, -s_ * 0.5, 0)).parent = shell
     for k, off in enumerate((-0.09, 0.07)):
-        prim('cyl', 'reflectorBowl', (hx + s_ * off, 0.77, NZ + 0.0), (0.1, 0.02, 0.1), REFL, rot=(math.pi / 2, 0, 0)).parent = shell
-        prim('sph', 'projector', (hx + s_ * off, 0.77, NZ + 0.012), (0.06, 0.06, 0.03), CHROME).parent = shell
-    prim('box', 'ledStrip', (hx, 0.69, NZ + 0.012), (0.36, 0.01, 0.01), LED, rot=(0, -s_ * 0.12, 0)).parent = shell
-    prim('box', 'ledWrap', (s_ * 0.91, 0.69, NZ - 0.13), (0.01, 0.01, 0.18), LED, rot=(0, -s_ * 0.5, 0)).parent = shell
+        prim('cyl', 'reflectorBowl', (hx + s_ * off, 0.77, NZ + 0.0), (0.13, 0.02, 0.13), CHROME, rot=(math.pi / 2, 0, 0)).parent = shell
+        prim('sph', 'projector', (hx + s_ * off, 0.77, NZ + 0.014), (0.075, 0.075, 0.035), LENS).parent = shell
+    prim('box', 'ledStrip', (hx, 0.695, NZ + 0.022), (0.37, 0.016, 0.012), LED, rot=(0, -s_ * 0.12, 0)).parent = shell
+    prim('box', 'ledWrap', (s_ * 0.925, 0.695, NZ - 0.13), (0.014, 0.016, 0.18), LED, rot=(0, -s_ * 0.5, 0)).parent = shell
     prim('box', 'amber', (s_ * 0.9, 0.79, NZ - 0.16), (0.012, 0.05, 0.08), AMBER, rot=(0, -s_ * 0.5, 0)).parent = shell
 # ---------- ENGINE BAY SHELL ----------
 BF, BR = ZF - 0.32, ZR + 0.06

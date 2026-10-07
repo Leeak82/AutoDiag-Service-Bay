@@ -356,7 +356,7 @@ export function mountStage(wrap, canvas, hooks = {}) {
     sh.position.set(0, 0, 0); shell.add(sh);
     for (const m of hoodParts) { if (m.material) { m.material = m.material.clone(); m.material.visible = false; } }
     hd.position.set(0, 0, 0); hoodPivot.add(hd);
-    hd.traverse(n => { if (n.isMesh) n.raycast = () => {}; });
+    hd.traverse(n => { if (n.isMesh) { n.raycast = () => {}; n.userData.noHover = true; } });
     sh.traverse(n => { if (n.isMesh) n.raycast = () => {}; });
     return true;
   }
@@ -927,7 +927,7 @@ export function mountStage(wrap, canvas, hooks = {}) {
   function setHover(p) {
     const key = p ? `${p.kind}:${p.id}` : null;
     if (key === state.hover) return;
-    const each = (k, fn) => { for (const o of groups.get(k) || []) o.traverse(n => { if (n.isMesh && n.material?.emissive && n.material.visible !== false) fn(n); }); };
+    const each = (k, fn) => { for (const o of groups.get(k) || []) o.traverse(n => { if (n.isMesh && !n.userData.noHover && n.material?.emissive && n.material.visible !== false) fn(n); }); };
     if (state.hover) each(state.hover, n => { n.material.emissive.copy(n.userData.e0 || new THREE.Color(0)); n.material.emissiveIntensity = n.userData.i0 ?? 1; });
     state.hover = key;
     if (key) each(key, n => { if (!n.userData.e0) { n.userData.e0 = n.material.emissive.clone(); n.userData.i0 = n.material.emissiveIntensity; } n.material.emissive.copy(ACCENT); n.material.emissiveIntensity = 0.6; });

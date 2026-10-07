@@ -37,10 +37,29 @@ function heal(v) {
   }
 }
 
+export function open300(v) {  // battery - off at the jump post, lift up, pan pins + pan off, shield back, harness retainer released
+  if (v.batteryConnected) v.act('jumpNeg', 'wrench10');
+  if (!v.lifted) v.act('lift', 'hand');
+  while (v.panRetainers > 0 && v.bellyPan) v.act('panRetainer', 'hand');
+  if (v.bellyPan) v.act('bellyPan', 'hand'); if (v.heatShield) v.act('heatShield', 'hand'); if (v.harnessClip) v.act('harnessClip', 'hand');
+}
+export function ckp300(v) {  // 2011 300 3.6 factory CKP procedure (CKP_REFERENCE.md), pass 1: no torque/relearn yet
+  v.ignition('KEY OFF');
+  open300(v);
+  if (v.connectors.ckp.connected) v.act('connector', 'hand');
+  v.boltDirection = 'loosen'; for (let i = 0; i < 3; i++) v.act('bolt', 'socket10');
+  v.act('sensor', 'hand'); v.act('sensor', 'sandpaper'); v.act('sensor', 'oil'); v.act('sensor', 'replacement'); v.act('sensor', 'hand');
+  v.boltDirection = 'tighten'; for (let i = 0; i < 3; i++) v.act('bolt', 'socket10');
+  v.act('connector', 'hand'); v.act('harnessClip', 'hand'); v.act('heatShield', 'hand'); v.act('bellyPan', 'hand');
+  for (let i = 0; i < 4; i++) v.act('panRetainer', 'hand');
+  v.act('lift', 'hand'); v.act('jumpNeg', 'wrench10');
+  if (!v.connectors.pcm.connected) v.act('pcmConnector', 'hand');
+}
 function repair(v) {
   v.ignition('KEY OFF');
   if (!v.hood) v.act('hood', 'hand');
   const procedure = v.repair.procedure;
+  if (procedure === 'sensor-bolt' && v.ckpUnder) { ckp300(v); } else
   if (procedure === 'sensor-bolt') {
     if (!v.cover) v.act('cover', 'hand');
     else {v.act('cover', 'hand');}
@@ -111,7 +130,7 @@ function gatherProof(v) {
   }
   if (need.has('continuity')) {
     v.ignition('KEY OFF');
-    if (v.cover) v.act('cover', 'hand');
+    if (v.ckpUnder) open300(v); else if (v.cover) v.act('cover', 'hand');
     if (v.connectors.ckp.connected) v.act('connector', 'hand');
     if (v.connectors.pcm.connected) v.act('pcmConnector', 'hand');
     v.measure('ohm', 'sig', 'pcm');

@@ -102,6 +102,8 @@ export class Vehicle {
     this.connectors = {ckp:new Connector(spec.labels?.connector || 'C101', ['ref','sig','gnd']), pcm:new Connector('C200', ['pcm'])};
     this.circuits = Object.fromEntries(CIRCUIT_IDS.map(id => [id, new Circuit(id)]));
     this.key = 'KEY OFF'; this.openFuses = new Set(); this.ipmPulled = new Set(); this.ipmInspected = null; this.hood = false; this.cover = true; this.fuseCover = true; this.bolt = 3; this.boltDirection = 'loosen'; this.compressionPeak = 0; this.obd = false; this.batteryConnected = true; this.ppe = false; this.lockedOut = false;
+    // 300 CKP (factory procedure): reached from underneath, behind belly pan + heat shield, 10 mm bolt, oiled O-ring, flush seat.
+    this.ckpUnder = spec.id === 'c300'; this.panRetainers = 4; this.bellyPan = true; this.panRefit = false; this.heatShield = true; this.harnessClip = true; this.boreClean = false; this.oringOiled = false; this.ckpSeat = 'flush'; this.badSeat = 0;
     this.coilOut = false; this.plugOut = false; this.dtc = (job.codes || []).length > 0; this.time = 0; this.crankTime = 0; this.runTime = 0; this.clearRun = 0; this.cleared = false; this.verified = false; this.complete = false;
     this.evidence = {}; this.history = []; this.penalties = 0; this.replacements = 0; this.wrongParts = 0; this.meterFuse = true; this.sequence = []; this.proofPenalty = false;
     for(const f of job.faults){
@@ -517,7 +519,9 @@ export class Vehicle {
     if(target === 'fuseCover'){if(tool !== 'hand') return 'Use your hand to release the cover'; const bike = this.spec?.kind === 'motorcycle'; this.fuseCover = !this.fuseCover; return this.log(bike ? (this.fuseCover ? 'Seat panel closed' : 'Fuse and relay panel opened') : ('Fuse box cover ' + (this.fuseCover ? 'closed' : 'opened')));}
     if(target === 'lift'){this.lifted = !this.lifted; this.note('lift', this.lifted ? 'Two-post lift raised. The underbody is in reach.' : 'Lift lowered.'); return this.log(this.evidence.lift);}
     if(['connector','pcmConnector','bolt','sensor','fuse','relay','battery','coilBody','plug','servicePart','wireRepair'].includes(target) && !off) return 'Turn ignition OFF before disconnecting or removing parts';
-    if(['connector','bolt','sensor'].includes(target) && (!this.hood || this.cover)) return this.spec?.kind === 'motorcycle' ? 'Lift the seat and remove the side cover first' : 'Open the hood and remove the access cover first';
+    if(target === 'jumpNeg') target = 'battery';  // 300: remote negative jump post (battery is in the trunk)
+    if(this.ckpUnder){const r = this.ckpUnderAct(target, tool, off, conn); if(r !== undefined) return r;}
+    if(['connector','bolt','sensor'].includes(target) && !this.ckpUnder && (!this.hood || this.cover)) return this.spec?.kind === 'motorcycle' ? 'Lift the seat and remove the side cover first' : 'Open the hood and remove the access cover first';
     if(target === 'connector' || target === 'pcmConnector'){if(tool !== 'hand') return 'Use your hand to release the connector latch'; const c = this.connectors[target === 'connector' ? 'ckp' : 'pcm']; c.connected = !c.connected; this.verified = false; return this.log(`${c.id} ${c.connected ? 'reconnected' : 'disconnected'}`);}
     if(target === 'bolt'){
       if(tool !== 'socket8') return 'The retaining bolt needs an 8 mm socket';
@@ -604,6 +608,79 @@ export class Vehicle {
     if(target === 'plug'){if(!this.coilOut) return 'Lift cylinder 1 coil first'; if(tool !== 'socket16') return 'Use a 16 mm spark-plug socket'; this.plugOut = !this.plugOut; return this.log(this.plugOut ? 'Spark plug removed' : 'Spark plug installed');}
     return 'Select a tool and work on a terminal or fastener';
   }
+  ckpUnderAct(target, tool, off, conn){
+    const access = () => !this.lifted ? 'Raise the car on the lift first; the CKP is reached from underneath' : this.bellyPan ? 'Remove the belly pan first' : this.heatShield ? 'Push back the CKP heat shield first' : null;
+    if(target === 'panRetainer'){
+      if(!this.lifted) return 'Raise the car on the lift first';
+      if(tool !== 'hand') return 'Pop the push-pin retainers by hand';
+      if(!this.bellyPan) return 'Fit the belly pan before its retainers';
+      if(this.panRefit){this.panRetainers = Math.min(4, this.panRetainers + 1); if(this.panRetainers === 4) this.panRefit = false; return this.log(`Belly pan retainer fitted · ${this.panRetainers}/4`);}
+      if(this.panRetainers === 0) return 'All belly pan retainers are out';
+      this.panRetainers -= 1; return this.log(`Belly pan retainer removed · ${4 - this.panRetainers}/4`);
+    }
+    if(target === 'bellyPan'){
+      if(!this.lifted) return 'Raise the car on the lift first';
+      if(tool !== 'hand') return 'Handle the belly pan by hand';
+      if(this.bellyPan){if(this.panRetainers > 0) return `Remove the ${this.panRetainers} remaining belly pan retainer${this.panRetainers > 1 ? 's' : ''} first`; this.bellyPan = false; return this.log('Belly pan removed');}
+      if(!this.heatShield) return 'Reposition the CKP heat shield before fitting the belly pan';
+      this.bellyPan = true; this.panRefit = true; this.verified = false; return this.log('Belly pan fitted; refit its 4 retainers');
+    }
+    if(target === 'heatShield'){
+      if(!this.lifted || this.bellyPan) return access() || 'Remove the belly pan first';
+      if(tool !== 'hand') return 'Push the heat shield back by hand';
+      if(!this.heatShield && (this.connectors.ckp.connected === false || this.bolt < 3)) return 'Bolt the sensor and connect it before repositioning the heat shield';
+      this.heatShield = !this.heatShield; return this.log(this.heatShield ? 'CKP heat shield repositioned' : 'CKP heat shield pushed back; sensor in view below the exhaust manifold');
+    }
+    if(target === 'harnessClip'){
+      const a = access(); if(a) return a;
+      if(tool !== 'hand') return 'Release the harness retainer by hand';
+      this.harnessClip = !this.harnessClip; return this.log(this.harnessClip ? 'CKP harness retainer clipped' : 'CKP harness retainer released');
+    }
+    if(!['connector','bolt','sensor'].includes(target)) return undefined;
+    const a = access(); if(a) return a;
+    if(target === 'connector'){
+      if(tool !== 'hand') return 'Use your hand to release the connector latch';
+      const c = this.connectors.ckp;
+      if(c.connected && this.batteryConnected) return 'Disconnect battery negative at the remote jump post first (10 mm wrench)';
+      if(c.connected && this.harnessClip) return 'Release the harness retainer first';
+      return undefined;
+    }
+    if(target === 'bolt'){
+      if(tool !== 'socket10') return 'The CKP retaining bolt needs a 10 mm socket';
+      if(this.connectors.ckp.connected) return `Disconnect ${conn} before working on the retaining bolt`;
+      if(!this.components.ckp.installed) return 'Install the sensor before fitting its bolt';
+      if(this.boltDirection === 'tighten' && this.ckpSeat !== 'flush'){this.badSeat += 1; if(this.badSeat === 1) this.penalties += 10; return this.log('Sensor is NOT flush to the block. Tightening now would break its mounting tang. Rock and twist it until it seats flush.');}
+      this.bolt = Math.max(0, Math.min(3, this.bolt + (this.boltDirection === 'tighten' ? 1 : -1))); this.verified = false;
+      return this.log(this.bolt === 0 ? '10 mm retaining bolt removed' : this.bolt === 3 ? '10 mm retaining bolt snug' : `Ratchet turned · ${this.boltDirection === 'tighten' ? this.bolt : 3 - this.bolt}/3`);
+    }
+    if(target === 'sensor'){
+      if(this.connectors.ckp.connected) return `Release ${conn} connector first`;
+      if(this.bolt > 0) return 'Remove the retaining bolt with the 10 mm socket';
+      const ckp = this.components.ckp;
+      if(ckp.installed){
+        if(tool !== 'hand') return 'Pull the sensor out by hand';
+        if(this.ckpSeat !== 'flush'){this.ckpSeat = 'flush'; return this.log('Rocked and twisted: sensor now sits flush to the block');}
+        ckp.installed = false; this.verified = false; this.oringOiled = false; this.boreClean = false; return this.log('Sensor rocked and pulled straight out of the bore');
+      }
+      if(tool === 'sandpaper'){this.boreClean = true; return this.log('Bore cleaned: fine sandpaper wrapped on a bolt, rust and old O-ring residue out');}
+      if(tool === 'oil'){this.oringOiled = true; return this.log('New sensor O-ring inspected and lubed (engine oil or silicone paste)');}
+      if(tool !== 'replacement') return 'Choose a replacement sensor from the parts tray';
+      if(!this.boreClean) return 'Clean the bore first (sandpaper wrapped on a bolt), or the new sensor will not seat';
+      if(!this.oringOiled) return 'Lube the new O-ring first (engine oil or silicone paste), or it can tear going in';
+      ckp.installed = true; this.ckpSeat = 'cocked'; this.boltDirection = 'tighten'; this.finishReplacement('ckp');
+      return this.log('Replacement sensor started in the bore; rock and twist it (hand) until it sits flush');
+    }
+  }
+  ckpReassembly(){
+    if(!this.ckpUnder) return null;
+    const left = [];
+    if(!this.heatShield) left.push('reposition the heat shield');
+    if(!this.harnessClip) left.push('clip the harness retainer');
+    if(!this.bellyPan || this.panRetainers < 4) left.push('refit the belly pan and its 4 retainers');
+    if(this.lifted) left.push('lower the lift');
+    if(!this.batteryConnected) left.push('reconnect battery negative');
+    return left.length ? 'Finish reassembly: ' + left.join(', ') + '.' : null;
+  }
   shopTool(id, ctx = {}){
     if(id === 'transducer' || id === 'railGauge'){
       const value = this.spec?.fuelSystem === 'diesel' ? this.railPsi() : this.fuel();
@@ -661,6 +738,7 @@ export class Vehicle {
     return Math.max(0, Math.min(100, keys * 7 + (this.verified ? 23 : 0) + bonus - this.penalties));
   }
   finish(){
+    const re = this.ckpReassembly(); if(re) return re;
     const gaps = this.proofGaps();
     if(gaps.length){
       if(!this.proofPenalty){this.penalties += 15; this.proofPenalty = true;}

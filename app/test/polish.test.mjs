@@ -257,6 +257,7 @@ test('every job repair, test point, and required proof is reachable in a rendere
     vehicle.act('hood', 'hand');
     if (vehicle.cover) vehicle.act('cover', 'hand');
     vehicle.fuseCover = false;
+    if (vehicle.ckpUnder) Object.assign(vehicle, {lifted: true, bellyPan: false, panRetainers: 0, heatShield: false});  // 300: CKP reached from underneath
     vehicle.coilOut = true;
     const bay = drawScene('bay', vehicle);
     const under = drawScene('under', vehicle);

@@ -25,7 +25,9 @@ const CAD_PARTS = {
   // Blender-modeled Chrysler 300 front end + bay shell (blender/c300_front.py). Nodes: shell300, hood300.
   c300Front: {url: '/assets/parts/c300_front.glb', scale: 1, only: 'c300'},
   // Blender-modeled 3.6 Pentastar-style bay dressing (blender/c300_bay.py). Node: bay300. Non-interactive.
-  c300Bay: {url: '/assets/parts/c300_bay.glb', scale: 1, only: 'c300'}
+  c300Bay: {url: '/assets/parts/c300_bay.glb', scale: 1, only: 'c300'},
+  // Blender belly pan section under the 300 CKP (blender/c300_bellypan.py). Retainers stay procedural.
+  c300Pan: {url: '/assets/parts/c300_bellypan.glb', scale: 1, only: 'c300'}
 };
 const cadCache = new Map();
 function cadClone(key) {
@@ -636,7 +638,7 @@ export function mountStage(wrap, canvas, hooks = {}) {
       const cap = rbox(0.05, 0.035, 0.06, 0.012, std('#c4231b', 0.45, 0.05)); cap.position.set(0, 0.03, -0.045); cap.rotation.x = 1.0; post.add(cap);  // red cap flipped open toward the cowl so the + post is reachable
       at(post, ...JP); eng.add(register(post, 'part', 'battery', 'bay', cap));
       eng.add(at(cyl(0.011, 0.011, 0.04, std('#c8ccd0', 0.3, 0.9), 8), ...JN));
-      const clamp = rbox(0.04, 0.02, 0.045, 0.008, std('#8d8f91', 0.3, 0.9)); at(clamp, JN[0], JN[1] + 0.02, JN[2]); eng.add(clamp); refs.negClamp = clamp; refs.negClampHome = clamp.position.clone();
+      const clamp = rbox(0.04, 0.02, 0.045, 0.008, std('#8d8f91', 0.3, 0.9)); at(clamp, JN[0], JN[1] + 0.02, JN[2]); eng.add(register(clamp, 'part', 'jumpNeg', 'bay')); refs.negClamp = clamp; refs.negClampHome = clamp.position.clone();  // 300: battery negative is undone here (factory step 1)
       probePoint(eng, 'bat+', 'bay', JP[0], JP[1] + 0.035, JP[2] - 0.01, [0, 1, 0.3]);
       probePoint(eng, 'bat-', 'bay', JN[0], JN[1] + 0.03, JN[2], [0, 1, 0.3]);
     } else {
@@ -741,7 +743,25 @@ export function mountStage(wrap, canvas, hooks = {}) {
     });
     g.add(at(cyl(0.01, 0.01, 0.02, std('#cfcfcf', 0.3, 0.95), 6), sx + 0.02, sy - 0.07, sz + 0.07, 0, 0, Math.PI / 2));
     probePoint(g, 'ground', 'under', sx + 0.0, sy - 0.07, sz + 0.07, [-1, -0.1, 0]);
+    if (state.v?.spec?.id === 'c300') buildCkpAccess300(g, sx, sy, sz);
     g.add(at(rbox(b.width - 0.3, 0.08, 0.12, 0.02, std('#1f2427', 0.6, 0.5)), 0, b.ride + 0.14, z - deep / 2 - 0.32));
+  }
+
+  // 300 factory CKP access (passenger rear of block, below the exhaust manifold, near the bellhousing): exhaust manifold
+  // above, a heat shield in front of the sensor, a harness retainer on the pigtail, and a belly pan section with 4 push-pins below.
+  function buildCkpAccess300(g, sx, sy, sz) {
+    const cast = std('#5e5650', 0.55, 0.6), alu = std('#c9ccce', 0.3, 0.9), blk = std('#141516', 0.7, 0.02);
+    g.add((at(tube([[sx - 0.02, sy + 0.16, sz + 0.3], [sx - 0.03, sy + 0.11, sz + 0.12], [sx - 0.02, sy + 0.1, sz - 0.05], [sx + 0.05, sy + 0.04, sz - 0.2]], 0.035, cast, 16), 0, 0, 0)));  // exhaust manifold runner (decor)
+    const hs = new THREE.Group(); hs.add(at(rbox(0.006, 0.075, 0.1, 0.003, alu), 0, 0, 0)); for (const dz of [-0.03, 0, 0.03]) hs.add(at(rbox(0.004, 0.07, 0.006, 0.001, std('#e2e4e5', 0.25, 0.95)), -0.004, 0, dz));
+    hs.position.set(sx - 0.06, sy + 0.005, sz + 0.005); g.add(register(hs, 'part', 'heatShield', 'under')); refs.heatShield300 = hs; refs.heatShieldHome = hs.position.clone();
+    const clip = rbox(0.018, 0.016, 0.026, 0.004, blk); at(clip, sx - 0.13, sy + 0.035, sz + 0.02); g.add(register(clip, 'part', 'harnessClip', 'under')); refs.harnessClip300 = clip; refs.harnessClipHome = clip.position.clone();
+    const pan = new THREE.Group(); const cad = cadClone('c300Pan'); pan.add(cad || at(rbox(0.52, 0.012, 0.46, 0.008, blk), 0, 0, 0));
+    pan.position.set(sx + 0.05, sy - 0.115, sz); g.add(register(pan, 'part', 'bellyPan', 'under')); refs.pan300 = pan; refs.panHome = pan.position.clone();
+    refs.panPins = [];
+    for (const [dx, dz] of [[-0.21, -0.205], [0.21, -0.205], [-0.21, 0.205], [0.21, 0.205]]) {  // corners, clear of the moulded ribs
+      const pin = new THREE.Group(); pin.add(at(cyl(0.014, 0.014, 0.006, std('#2a2c2e', 0.5, 0.05), 14), 0, 0, 0)); pin.add(at(cyl(0.005, 0.005, 0.02, blk, 8), 0, 0.012, 0));
+      pin.position.set(sx + 0.05 + dx, sy - 0.136, sz + dz); g.add(register(pin, 'part', 'panRetainer', 'under')); refs.panPins.push(pin);
+    }
   }
 
   function buildInterior(root, b) {
@@ -866,6 +886,12 @@ export function mountStage(wrap, canvas, hooks = {}) {
     if (refs.bore) refs.bore.visible = coilOut && Boolean(v.plugOut);
     if (refs.shield) refs.shield.visible = Boolean(v.cover);
     if (refs.negClamp) { refs.negClamp.position.copy(refs.negClampHome); if (v.batteryConnected === false) { refs.negClamp.position.y += 0.06; refs.negClamp.position.x += 0.05; } }
+    if (refs.pan300) {  // 300 CKP access layers follow the sim state
+      refs.pan300.position.copy(refs.panHome); if (v.bellyPan === false) { refs.pan300.position.x += 0.25; refs.pan300.position.y -= 0.02; refs.pan300.rotation.z = 0.12; }  // slid inboard behind the sensor (clear of the line of sight), still in reach else refs.pan300.rotation.z = 0;
+      const n = Number.isFinite(v.panRetainers) ? v.panRetainers : 4; refs.panPins.forEach((p, i) => { p.visible = i < n || !!v.panRefit; if (v.bellyPan === false) p.visible = false; });
+      refs.heatShield300.position.copy(refs.heatShieldHome); refs.heatShield300.rotation.z = 0; if (v.heatShield === false) { refs.heatShield300.position.y += 0.07; refs.heatShield300.rotation.z = -0.9; }
+      refs.harnessClip300.position.copy(refs.harnessClipHome); if (v.harnessClip === false) { refs.harnessClip300.position.y -= 0.025; refs.harnessClip300.position.x -= 0.02; }
+    }
     const ckpC = v.connectors?.ckp;
     if (refs.conn) { refs.conn.position.copy(refs.connHome); refs.conn.rotation.z = 0; if (ckpC && !ckpC.connected) { refs.conn.position.x -= 0.055; refs.conn.rotation.z = 0.3; } }
     const sensorIn = v.components?.ckp ? v.components.ckp.installed : true;
@@ -901,7 +927,9 @@ export function mountStage(wrap, canvas, hooks = {}) {
   const tips = {red: makeTip('red'), black: makeTip('black')};
   function anchorFor(kind, id) {
     const list = anchors.get(`${kind}:${id}`) || [];
-    return list.find(a => a.view === state.ui.view)?.obj || null;
+    const here = list.filter(a => a.view === state.ui.view); const shown = o => { for (let n = o; n; n = n.parent) if (n.visible === false) return false; return true; };
+    if (id === 'panRetainer') return (here.find(a => shown(a.obj)) || here[0])?.obj || null;
+    return here[0]?.obj || null;  // first VISIBLE one (300 belly pan push-pins share an id)
   }
   function placeProbeTips() {
     for (const color of ['red', 'black']) {
@@ -922,7 +950,7 @@ export function mountStage(wrap, canvas, hooks = {}) {
     p.set(...t); const vehicle = rig.getObjectByName('vehicle'); if (vehicle) p.y += vehicle.position.y; return p;
   }
   function presetPose(id) {
-    const pr0 = presetById(id === 'engine' && state.v?.spec?.id === 'c300' ? (state.v?.hood ? 'engine300' : 'front34') : id);  // 300 hood closed: front 3/4, not the hood top
+    const pr0 = presetById(id === 'engine' && state.v?.spec?.id === 'c300' ? (state.v?.hood ? 'engine300' : 'front34') : id === 'underbody' && state.v?.spec?.id === 'c300' ? 'underbody300' : id);  // 300 hood closed: front 3/4, not the hood top
     // 300 is left-hand drive: mirror interior camera directions so they look at the driver side.
     const pr = state.v?.spec?.id === 'c300' && pr0.view === 'interior' ? {...pr0, dir: [-pr0.dir[0], pr0.dir[1], pr0.dir[2]]} : pr0;
     const target = targetPoint(pr.target);
@@ -963,6 +991,8 @@ export function mountStage(wrap, canvas, hooks = {}) {
       // Raised hood / removed cover should not steal taps aimed at bay hardware underneath.
       if (p.kind === 'part' && p.id === 'hood' && state.v?.hood) return false;
       if (p.kind === 'part' && p.id === 'cover' && state.v && state.v.cover === false) return false;
+      // Hand/socket taps never land on probe-pin hit spheres (they sit over the connector body when seen from below the 300).
+      if (p.kind === 'pin' && ['hand', 'socket8', 'socket10', 'socket16', 'wrench10', 'replacement', 'oil', 'sandpaper'].includes(state.ui.tool)) return false;
       return p.kind === 'pin' ? state.ui.available.pins.has(p.id) : (p.id === 'key' || p.id === 'engineCover' || state.ui.available.parts.has(p.id));
     });
     let hits = raycaster.intersectObjects(live, false);
@@ -974,7 +1004,7 @@ export function mountStage(wrap, canvas, hooks = {}) {
     // Hand/wrench taps go to the part under the finger; only probing tools snap to pins.
     const probing = ['dvom', 'scope', 'scopePro', 'light', 'spark'].includes(state.ui.tool);
     // Fasteners sit tight against the sensor: a socket tap goes to the fastener under the finger if any ray hit touches it.
-    const toolPref = {socket8: ['bolt'], socket10: ['battery'], socket16: ['plug']}[state.ui.tool];
+    const toolPref = {socket8: ['bolt'], socket10: ['bolt', 'battery'], socket16: ['plug']}[state.ui.tool];
     const prefHit = toolPref && hits.find(h => toolPref.includes(h.object.userData.pick.id));
     if (prefHit) return {...prefHit.object.userData.pick};
     const partHit = hits.find(h => h.object.userData.pick.kind !== 'pin' && !(h.object.userData.pick.id === 'bolt' && !toolPref && hits.some(o => o.object.userData.pick.kind !== 'pin' && o.object.userData.pick.id !== 'bolt'))) || hits.find(h => h.object.userData.pick.kind !== 'pin');
@@ -1159,6 +1189,8 @@ export function mountStage(wrap, canvas, hooks = {}) {
     },
     setInset(px) { state.inset = Math.max(0, px | 0); resize(); },
     pick: pickAt,
+    get _refs() { return refs; },  // debug/test access (layout probes)
+    redraw() { state.dirty = true; },
     screenPoint(kind, id) {
       const a = anchorFor(kind, id); if (!a) return null;
       const p = new THREE.Vector3(); if (kind === 'part') new THREE.Box3().setFromObject(a).getCenter(p); else a.getWorldPosition(p); p.project(camera);

@@ -6,7 +6,7 @@ export const STAGE_VIEWS = ['bay', 'interior', 'under', 'fuses'];
 // Every interactive id the 3D stage models. The stage only takes over a view
 // when every part and pin the simulator draws for that view is in this set,
 // so no interaction is ever lost to the 3D layer.
-export const MODELED_PARTS = new Set([
+export const MODELED_PARTS = new Set(['jumpNeg', 'panRetainer', 'bellyPan', 'heatShield', 'harnessClip', 
   'hood', 'cover', 'cmp', 'coilBody', 'plug', 'battery', 'goFuses', 'fuelPort', 'intake', 'fuelFilter',
   'groundStrap', 'map', 'ect', 'glowRelay', 'injectorBank', 'frp', 'rings', 'isolation', 'inverter',
   'hvPack', 'hvCable', 'ppe', 'lockout', 'interlock', 'resolver',
@@ -71,7 +71,9 @@ export const CAMERA_PRESETS = [
   // engine300: matches the straight-on front reference photo: centered at the bumper, looking down and back into the bay.
   {id: 'engine300', label: 'Engine', view: 'bay', target: [0.0, 0.6, 1.5], dir: [0, 0.62, 0.78], dist: 2.0, distPortrait: 2.9},
   {id: 'fusebox', label: 'Fuse box', view: 'fuses', target: 'ipm', dir: [0.08, 1, 0.38], dist: 0.36},
-  {id: 'underbody', label: 'Underbody', view: 'under', target: 'ckp', dir: [-1, 0.12, 0.42], dist: 0.42}
+  {id: 'underbody', label: 'Underbody', view: 'under', target: 'ckp', dir: [-1, 0.12, 0.42], dist: 0.42},
+  // 300: car on the lift, looking up at the passenger rear of the block from below (belly pan, heat shield, CKP).
+  {id: 'underbody300', label: 'Underbody', view: 'under', target: 'ckp', dir: [-0.8, -0.45, 0.4], dist: 0.62}
 ];
 export const VIEW_DEFAULT_PRESET = {bay: 'engine', interior: 'interior', under: 'underbody', fuses: 'fusebox'};
 export function presetById(id) {

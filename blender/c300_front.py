@@ -55,58 +55,125 @@ ZR, ZF = 0.79, 2.50     # windshield base -> bumper face
 HW = 0.955              # half width at fenders
 AXZ, AXY, AR = 1.52, 0.53, 0.43  # front axle / arch radius
 
-# ---------- HOOD (its own node; origin at hinge so the app can rotate it) ----------
-hinge = bpy.data.objects.new('hood300', None); bpy.context.collection.objects.link(hinge); hinge.location = V(0, 1.02, ZR + 0.04)
-def hood_y(z, x):  # long flat hood, gentle crown, nose drop
-    t = min(1.0, max(0.0, (z - ZR) / (ZF - 0.12 - ZR)))
-    return 1.025 - 0.07 * t ** 1.6 - 0.05 * smooth(max(0, (t - 0.82) / 0.18)) - 0.035 * (x / 0.8) ** 2 + 0.012 * math.exp(-((abs(x) - 0.28) / 0.06) ** 2) * (1 - t)
-def hood_xy(u, v):
-    z = lerp(ZR + 0.04, ZF - 0.1, v); half = lerp(0.80, 0.72, smooth(v)) - 0.06 * smooth(max(0, (v - .85) / .15)); x = lerp(-half, half, u)
-    return (x, hood_y(z, x) - 1.02, z - (ZR + 0.04))
-h = grid_obj('hoodSkin', 32, 40, hood_xy, PAINT, thick=0.012, parent=hinge)
-def inner_xy(u, v):
-    x, y, z = hood_xy(lerp(.04, .96, u), lerp(.03, .96, v)); return (x, y - 0.045, z)
-hi = grid_obj('hoodInner', 24, 30, inner_xy, METAL, keep=lambda u, v: not (0.18 < u < 0.82 and 0.15 < v < 0.85 and (int(u * 24) % 6 != 0) and (int(v * 30) % 7 != 0)), subd=1, thick=0.01, parent=hinge)
-prim('box', 'hoodInsulator', (0, -0.04, 0.75), (1.1, 0.012, 1.0), TEX, bevel=0.02, parent=hinge)
 
-# ---------- SHELL ----------
-shell = bpy.data.objects.new('shell300', None); bpy.context.collection.objects.link(shell)
-# Front fenders: side sheet with tumblehome, shoulder line and wheel-arch cutout.
+HOOD_HALF = 0.80
+def ytop(z):
+    """Top surface height along the car: raked hood, cowl, belt, rear deck."""
+    if z > 0.79: t = (z - 0.79) / (ZF - 0.79); return 1.0 - 0.03 * t - 0.15 * smooth(max(0, (t - 0.62) / 0.38)) ** 1.3
+    if z > -1.75: return 1.0 + 0.04 * (0.79 - z) / 2.54
+    t = (-1.75 - z) / 0.75; return 1.04 - 0.03 * t - 0.12 * smooth(max(0, (t - 0.7) / 0.3))
+def ybot(z):
+    return 0.22 + 0.12 * smooth(max(0, (z - 2.2) / 0.3)) + 0.1 * smooth(max(0, (-2.2 - z) / 0.32))
+def wscale(z):
+    return 1 - 0.07 * smooth(max(0, (z - 1.95) / 0.57)) ** 1.5 - 0.06 * smooth(max(0, (-2.0 - z) / 0.52)) ** 1.5
+def body_sec(a, z):
+    """Closed section; a in [0,1): 0..0.2 top, 0.2..0.45 right side, 0.45..0.55 floor, 0.55..0.8 left side, 0.8..1 top."""
+    yt, yb, ws = ytop(z), ybot(z), wscale(z)
+    def side(t):  # t 0 top -> 1 bottom
+        y = lerp(yt, yb, t)
+        if y > 0.78: hw = 0.952 - 0.075 * ((y - 0.78) / max(0.05, yt - 0.78)) ** 2
+        else: hw = 0.952 - 0.05 * ((0.78 - y) / 0.56) ** 2
+        hw += 0.006 * math.exp(-((y - 0.82) / 0.025) ** 2)  # shoulder crease
+        return hw * ws, y
+    if a < 0.2 or a >= 0.8:
+        u = (a if a < 0.2 else a - 1) / 0.2  # -1..1
+        x = u * 0.877 * ws; return (x, yt + 0.018 * (1 - u * u), z)
+    if a < 0.45: x, y = side((a - 0.2) / 0.25); return (x, y, z)
+    if a < 0.55: u = (a - 0.45) / 0.1; return (lerp(0.9, -0.9, u) * ws, yb, z)
+    x, y = side(1 - (a - 0.55) / 0.25); return (-x, y, z)
+AXLES = [(1.52, 0.51), (-1.53, 0.51)]; AR = 0.415
+NU, NV = 64, 110
+bm = bmesh.new(); zs = [lerp(-2.52, 2.52, j / NV) for j in range(NV + 1)]
+grid = [[bm.verts.new(V(*body_sec(i / NU, z))) for i in range(NU)] for z in zs]
+for j in range(NV):
+    for i in range(NU):
+        i2 = (i + 1) % NU; ac = (i + 0.5) / NU; zc = (zs[j] + zs[j + 1]) / 2
+        x, y, _ = body_sec(ac, zc)
+        if 0.2 <= ac < 0.45 or 0.55 <= ac < 0.8:
+            if any(math.hypot(zc - az, y - ay) < AR + 0.02 for az, ay in AXLES): continue
+        if (ac < 0.2 or ac >= 0.8):
+            if 0.79 < zc < ZF - 0.08 and abs(x) < HOOD_HALF: continue      # hood opening
+            if -1.76 < zc < 0.79 and abs(x) < 0.84: continue               # cabin opening (greenhouse sits here)
+        f = bm.faces.new((grid[j][i], grid[j][i2], grid[j + 1][i2], grid[j + 1][i]))
+        f.material_index = 1 if 0.45 <= ac < 0.55 else 0
+for ring_ in (grid[0], grid[-1]): bm.faces.new(ring_ if ring_ is grid[0] else list(reversed(ring_)))
+loose = [v for v in bm.verts if not v.link_faces]; bmesh.ops.delete(bm, geom=loose, context='VERTS')
+bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+me = bpy.data.meshes.new('body'); bm.to_mesh(me); bm.free()
+body = bpy.data.objects.new('body300', me); bpy.context.collection.objects.link(body); me.materials.append(PAINT); me.materials.append(BLACK)
+md = body.modifiers.new('s', 'SOLIDIFY'); md.thickness = 0.012; md.offset = -1
+md = body.modifiers.new('sub', 'SUBSURF'); md.levels = 2; md.render_levels = 2
+shell = bpy.data.objects.new('shell300', None); bpy.context.collection.objects.link(shell); body.parent = shell
+# ---------- GREENHOUSE: small side glass, thick C-pillar, fastback backlight ----------
+ZW, ZRF, ZRR, ZBL = 0.78, 0.02, -0.82, -1.74
+def yroof(z):
+    if z > ZRF: return lerp(1.47, ytop(ZW) + 0.02, smooth((z - ZRF) / (ZW - ZRF)) ** 0.8)
+    if z > ZRR: return 1.47 - 0.03 * ((ZRF - z) / (ZRF - ZRR)) ** 2
+    t = (ZRR - z) / (ZRR - ZBL); return lerp(1.44, ytop(ZBL) + 0.02, t ** 1.35)
+def gh(u, v):
+    z = lerp(ZBL, ZW, v); yb = ytop(z) + 0.01; yr = max(yb + 0.001, yroof(z)); a = lerp(-1, 1, u)
+    wb, wr = 0.875, 0.66
+    if abs(a) > 0.55:
+        t = (abs(a) - 0.55) / 0.45; return (math.copysign(lerp(wr, wb, t) + 0.015 * math.sin(math.pi * t), a), lerp(yr, yb, t), z)
+    w = a / 0.55; return (w * wr, yr + 0.03 * (1 - w * w), z)
+GN, GV = 32, 60
+bm = bmesh.new(); gv = [[bm.verts.new(V(*gh(i / GN, j / GV))) for j in range(GV + 1)] for i in range(GN + 1)]
+for i in range(GN):
+    for j in range(GV):
+        f = bm.faces.new((gv[i][j], gv[i + 1][j], gv[i + 1][j + 1], gv[i][j + 1]))
+        a = lerp(-1, 1, (i + .5) / GN); z = lerp(ZBL, ZW, (j + .5) / GV); x, y, _ = gh((i + .5) / GN, (j + .5) / GV)
+        sideband = abs(a) > 0.6 and y < 1.37 and y > ytop(z) + 0.07
+        glass = (sideband and -0.98 < z < 0.42 and not (-0.34 < z < -0.24)) or (abs(a) < 0.6 and z > ZRF + 0.12) or (abs(a) < 0.55 and z < ZRR - 0.08 and y > ytop(z) + 0.05)
+        f.material_index = 1 if glass else 0
+bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+me = bpy.data.meshes.new('gh'); bm.to_mesh(me); bm.free()
+GLASS = mat('glass', (0.02, 0.03, 0.035), 0.03, 0.2, coat=1.0, alpha=0.55)
+g = bpy.data.objects.new('greenhouse', me); bpy.context.collection.objects.link(g); me.materials.append(PAINT); me.materials.append(GLASS); g.parent = shell
+md = g.modifiers.new('sub', 'SUBSURF'); md.levels = 1
+# trim: black window surrounds, door cut lines, handles, mirrors, rocker, wheel liners
 for s in (-1, 1):
-    def fen(u, v, s=s):
-        z = lerp(ZR - 0.02, ZF - 0.16, u); y = lerp(0.36, 1.0, v)
-        shoulder = 0.96 - 0.06 * u
-        y = min(y, hood_y(z, 0.82) - 0.005) if v > 0.97 else min(y, shoulder + (hood_y(z, .82) - shoulder) * max(0, (v - .9) / .1))
-        bulge = 0.02 * math.sin(math.pi * min(1, max(0, (y - 0.4) / 0.55)))
-        tuck = 0.07 * max(0, (y - 0.85) / 0.17) ** 2 + 0.05 * smooth(max(0, (u - 0.8) / 0.2))
-        return (s * (HW + bulge - tuck), y, z)
-    def keep(u, v):
-        z = lerp(ZR - 0.02, ZF - 0.16, u); y = lerp(0.36, 1.0, v); return math.hypot(z - AXZ, y - AXY) > AR + 0.005
-    grid_obj(f'fender{"L" if s < 0 else "R"}', 56, 30, fen, PAINT, keep=keep, subd=2, thick=0.01).parent = shell
-    # arch lip flare + black liner
-    bpy.ops.mesh.primitive_torus_add(major_radius=AR + 0.012, minor_radius=0.014, major_segments=64, minor_segments=8)
-    t = bpy.context.active_object; t.name = 'archLip'; t.location = V(s * (HW + 0.004), AXY, AXZ); t.rotation_euler = (0, math.pi / 2, 0); t.data.materials.append(PAINT); t.parent = shell
-    bm = bmesh.new(); bmesh.ops.create_circle(bm, cap_ends=False, segments=48, radius=AR - 0.01)
-    me = bpy.data.meshes.new('liner'); bm.to_mesh(me); bm.free()
-    li = bpy.data.objects.new('liner', me); bpy.context.collection.objects.link(li); li.data.materials.append(TEX)
-    md = li.modifiers.new('sc', 'SCREW'); md.angle = 0; md.screw_offset = 0.32; md.steps = 4; md.render_steps = 4
-    li.location = V(s * (HW - 0.33), AXY, AXZ); li.rotation_euler = (0, math.pi / 2, 0); li.parent = shell
-# Fascia / bumper cover: wraps around corners; grille + lower intake openings cut out.
-def fas(u, v):
-    a = lerp(-1, 1, u); y = lerp(0.2, 0.93, v)
-    x = a * (HW - 0.01) * (1 - 0.06 * (1 - v) ** 2)
-    wrap = smooth(max(0, (abs(a) - 0.72) / 0.28))
-    zf = ZF - 0.03 * a * a - 0.04 * (v - 0.55) ** 2 * 4 - 0.05 * max(0, v - 0.85) / 0.15
-    z = zf - wrap * 0.36
-    return (x * (1 - 0.02 * wrap), y, z)
-def fas_keep(u, v):
-    a = lerp(-1, 1, u); y = lerp(0.2, 0.93, v)
-    grille = abs(a) < 0.46 and 0.52 < y < 0.86
-    lower = abs(a) < 0.58 and 0.27 < y < 0.40
-    lamp = 0.5 < abs(a) < 0.92 and y > 0.74
-    fog = 0.66 < abs(a) < 0.8 and 0.3 < y < 0.42
-    return not (grille or lower or lamp or fog)
-grid_obj('fascia', 72, 40, fas, PAINT, keep=fas_keep, subd=1, thick=0.012).parent = shell
+    prim('box', 'beltTrim', (s * 0.885, ytop(-0.3) + 0.02, -0.28), (0.012, 0.012, 1.42), CHROME).parent = shell
+    for z in (0.66, -0.29, -1.3):
+        prim('box', 'doorCut', (s * 0.951, 0.62, z), (0.004, 0.66, 0.006), BLACK).parent = shell
+    for z in (0.02, -0.98): prim('box', 'handle', (s * 0.958, 0.86, z), (0.014, 0.028, 0.14), CHROME, bevel=0.006).parent = shell
+    prim('box', 'mirror', (s * 0.99, 1.08, 0.5), (0.13, 0.09, 0.16), PAINT, bevel=0.035).parent = shell
+    prim('box', 'rocker', (s * 0.9, 0.27, 0.0), (0.06, 0.08, 2.0), BLACK, bevel=0.02).parent = shell
+    for az, ay in AXLES:
+        bpy.ops.mesh.primitive_torus_add(major_radius=AR + 0.012, minor_radius=0.012, major_segments=64, minor_segments=8)
+        t = bpy.context.active_object; t.name = 'archLip'; t.location = V(s * 0.95, ay, az); t.rotation_euler = (0, math.pi / 2, 0); t.data.materials.append(PAINT); t.parent = shell
+        bm = bmesh.new(); bmesh.ops.create_circle(bm, cap_ends=False, segments=48, radius=AR); me = bpy.data.meshes.new('liner'); bm.to_mesh(me); bm.free()
+        li = bpy.data.objects.new('liner', me); bpy.context.collection.objects.link(li); li.data.materials.append(TEX)
+        m2 = li.modifiers.new('sc', 'SCREW'); m2.angle = 0; m2.screw_offset = 0.3; m2.steps = 4; m2.render_steps = 4
+        li.location = V(s * 0.63, ay, az); li.rotation_euler = (0, math.pi / 2, 0); li.parent = shell
+# rear: tail lamps across corners, deck lid line, rear fascia, exhaust
+RED = mat('tailLens', (0.55, 0.02, 0.02), 0.08, 0.0, coat=1.0, emit=(0.5, 0.0, 0.0))
+for s in (-1, 1):
+    prim('box', 'tailLamp', (s * 0.66, 0.88, -2.47), (0.48, 0.12, 0.06), RED, rot=(0, 0, -s * 0.18), bevel=0.03).parent = shell
+    prim('box', 'tailLampSide', (s * 0.905, 0.88, -2.3), (0.06, 0.1, 0.3), RED, rot=(0, s * 0.25, 0), bevel=0.02).parent = shell
+    prim('cyl', 'exhaust', (s * 0.55, 0.3, -2.45), (0.085, 0.12, 0.085), CHROME, rot=(math.pi / 2, 0, 0)).parent = shell
+prim('box', 'deckCut', (0, 0.98, -2.3), (1.4, 0.004, 0.006), BLACK).parent = shell
+prim('box', 'plateRecess', (0, 0.62, -2.5), (0.34, 0.16, 0.02), BLACK, bevel=0.01).parent = shell
+# ---------- HOOD: painted outer skin, painted ribbed inner panel, insulation pad ----------
+hinge = bpy.data.objects.new('hood300', None); bpy.context.collection.objects.link(hinge); hinge.location = V(0, 1.02, ZR + 0.04)
+HS = ZR + 0.04
+def hood_pt(u, v, drop=0.0):
+    z = lerp(HS, ZF - 0.1, v); half = HOOD_HALF * wscale(z) - 0.004; x = lerp(-half, half, u)
+    w = x / 0.877 / wscale(z); y = ytop(z) + 0.018 * (1 - w * w) + 0.004 - drop
+    y += 0.008 * math.exp(-((abs(x) - 0.3) / 0.05) ** 2) * (1 - v)  # twin power-bulge creases
+    return (x, y - 1.02, z - HS)
+grid_obj('hoodSkin', 32, 44, hood_pt, PAINT, thick=0.01, parent=hinge)
+HINNER = mat('hoodInnerPaint', (0.022, 0.025, 0.03), 0.4, 0.5, coat=0.5)
+def hk(u, v):  # perimeter frame + X-braces with lightening holes
+    if u < 0.1 or u > 0.9 or v < 0.08 or v > 0.9: return True
+    d1, d2 = abs((u - 0.1) / 0.8 - (v - 0.08) / 0.82), abs((u - 0.1) / 0.8 - (0.9 - v) / 0.82)
+    return d1 < 0.07 or d2 < 0.07 or abs(v - 0.5) < 0.035
+grid_obj('hoodInner', 40, 48, lambda u, v: hood_pt(lerp(.02, .98, u), lerp(.02, .97, v), 0.035), HINNER, keep=hk, subd=1, thick=0.012, parent=hinge)
+PAD = mat('insulationPad', (0.05, 0.05, 0.052), 0.98, 0.0)
+grid_obj('hoodPad', 16, 16, lambda u, v: hood_pt(lerp(.16, .84, u), lerp(.14, .84, v), 0.028), PAD, subd=1, thick=0.015, parent=hinge)
+for (u, v) in ((0.2, 0.2), (0.8, 0.2), (0.2, 0.8), (0.8, 0.8), (0.5, 0.15), (0.5, 0.85)):
+    x, y, z = hood_pt(u, v, 0.045); prim('cyl', 'padClip', (x, y, z), (0.022, 0.006, 0.022), BLACK, n=12, parent=hinge)
+x, y, z = hood_pt(0.5, 0.985, 0.05); prim('box', 'hoodStriker', (x, y, z), (0.05, 0.04, 0.02), METAL, parent=hinge)
+GZ = ZF - 0.025
 # Signature tall grille: rounded chrome surround + black egg-crate.
 def ring(name, w, hgt, r, depth, m, loc, tube=0.016):
     bpy.ops.curve.primitive_bezier_curve_add(); c = bpy.context.active_object; c.name = name
@@ -121,30 +188,30 @@ def ring(name, w, hgt, r, depth, m, loc, tube=0.016):
     sp.use_cyclic_u = True; c.data.dimensions = '3D'; c.data.bevel_depth = tube; c.data.bevel_resolution = 3
     c.location = V(*loc); c.data.materials.append(m); c.parent = shell
     bpy.ops.object.convert(target='MESH'); return bpy.context.active_object
-GZ = ZF - 0.03
-ring('grilleSurround', 0.92, 0.36, 0.07, 0, CHROME, (0, 0.69, GZ + 0.012), tube=0.02)
-prim('box', 'grilleBack', (0, 0.69, GZ - 0.06), (0.9, 0.34, 0.01), BLACK)
+GY = 0.6
+ring('grilleSurround', 0.9, 0.3, 0.07, 0, CHROME, (0, GY, GZ + 0.012), tube=0.02)
+prim('box', 'grilleBack', (0, GY, GZ - 0.06), (0.88, 0.29, 0.01), BLACK)
 for i in range(-10, 11):
-    prim('box', 'gV', (i * 0.042, 0.69, GZ - 0.02), (0.008, 0.33, 0.07), TEX).parent = shell
-for j in range(-3, 4):
-    prim('box', 'gH', (0, 0.69 + j * 0.045, GZ - 0.02), (0.88, 0.006, 0.07), TEX).parent = shell
-prim('box', 'grilleBar', (0, 0.69, GZ + 0.006), (0.86, 0.02, 0.02), CHROME, bevel=0.006).parent = shell
+    prim('box', 'gV', (i * 0.042, 0.69, GZ - 0.02), (0.008, 0.28, 0.07), TEX).parent = shell
+for j in range(-3, 4):  # egg-crate
+    prim('box', 'gH', (0, GY + j * 0.04, GZ - 0.02), (0.88, 0.006, 0.07), TEX).parent = shell
+prim('box', 'grilleBar', (0, GY, GZ + 0.006), (0.86, 0.02, 0.02), CHROME, bevel=0.006).parent = shell
 # Lower intake
-prim('box', 'lowerIntake', (0, 0.335, ZF - 0.11), (1.08, 0.12, 0.05), TEX, bevel=0.02).parent = shell
-for i in range(-6, 7): prim('box', 'liS', (i * 0.08, 0.335, ZF - 0.085), (0.01, 0.11, 0.03), BLACK).parent = shell
-prim('box', 'splitter', (0, 0.215, ZF - 0.1), (1.5, 0.025, 0.12), TEX, bevel=0.01).parent = shell
+prim('box', 'lowerIntake', (0, 0.36, ZF - 0.07), (1.08, 0.12, 0.05), TEX, bevel=0.02).parent = shell
+for i in range(-6, 7): prim('box', 'liS', (i * 0.08, 0.36, ZF - 0.045), (0.01, 0.11, 0.03), BLACK).parent = shell
+prim('box', 'splitter', (0, 0.33, ZF - 0.1), (1.5, 0.025, 0.12), TEX, bevel=0.01).parent = shell
 # Headlamps: long swept housings with projector + reflector + LED strip
 for s in (-1, 1):
     hx = s * 0.68
-    hz = ZF - 0.06 - 0.06 * abs(hx) ** 2
-    housing = prim('box', 'headlampHousing', (hx, 0.82, hz - 0.08), (0.42, 0.13, 0.2), BLACK, rot=(0, 0, s * 0.22), bevel=0.04); housing.parent = shell
-    lens = prim('sph', 'headlampLens', (hx, 0.82, hz - 0.01), (0.44, 0.15, 0.1), LENS, rot=(0, 0, s * 0.22)); lens.parent = shell
+    hz = ZF - 0.1 - 0.12 * abs(hx) ** 2
+    housing = prim('box', 'headlampHousing', (hx, 0.73, hz - 0.08), (0.42, 0.13, 0.2), BLACK, rot=(0, 0, s * 0.22), bevel=0.04); housing.parent = shell
+    lens = prim('sph', 'headlampLens', (hx, 0.73, hz - 0.01), (0.44, 0.15, 0.1), LENS, rot=(0, 0, s * 0.22)); lens.parent = shell
     for k, off in enumerate((-0.09, 0.09)):
-        r = prim('sph', 'reflector', (hx + s * off, 0.82, hz - 0.03), (0.13, 0.1, 0.05), REFL); r.parent = shell
-    prim('sph', 'projector', (hx - s * 0.09, 0.82, hz + 0.005), (0.07, 0.07, 0.05), CHROME).parent = shell
-    prim('box', 'ledStrip', (hx + s * 0.04, 0.765, hz - 0.005), (0.3, 0.008, 0.008), LED, rot=(0, 0, s * 0.2)).parent = shell
-    prim('box', 'amber', (hx + s * 0.18, 0.8, hz - 0.06), (0.05, 0.05, 0.01), AMBER, rot=(0, s * 0.9, 0)).parent = shell
-    prim('cyl', 'fogLamp', (s * 0.73, 0.36, ZF - 0.14), (0.08, 0.02, 0.08), LENS, rot=(math.pi / 2, 0, 0)).parent = shell
+        r = prim('sph', 'reflector', (hx + s * off, 0.73, hz - 0.03), (0.13, 0.1, 0.05), REFL); r.parent = shell
+    prim('sph', 'projector', (hx - s * 0.09, 0.73, hz + 0.005), (0.07, 0.07, 0.05), CHROME).parent = shell
+    prim('box', 'ledStrip', (hx + s * 0.04, 0.675, hz - 0.005), (0.3, 0.008, 0.008), LED, rot=(0, 0, s * 0.2)).parent = shell
+    prim('box', 'amber', (hx + s * 0.18, 0.71, hz - 0.06), (0.05, 0.05, 0.01), AMBER, rot=(0, s * 0.9, 0)).parent = shell
+    prim('cyl', 'fogLamp', (s * 0.7, 0.4, ZF - 0.12), (0.08, 0.02, 0.08), LENS, rot=(math.pi / 2, 0, 0)).parent = shell
 # ---------- ENGINE BAY SHELL ----------
 BF, BR = ZF - 0.32, ZR + 0.06
 for s in (-1, 1):
@@ -153,7 +220,7 @@ for s in (-1, 1):
         z = lerp(BR, BF, u); y = lerp(0.42, 0.97, v)
         return (s * (0.72 + 0.06 * v - 0.05 * math.exp(-((z - AXZ) / 0.25) ** 2) * (1 - v)), y, z)
     grid_obj('apron', 30, 12, apron, METAL, subd=1, thick=0.008).parent = shell
-    prim('box', 'upperRail', (s * 0.8, 0.96, (BR + BF) / 2), (0.1, 0.05, BF - BR), METAL, bevel=0.012).parent = shell
+    prim('box', 'upperRail', (s * 0.8, 0.93, (BR + BF) / 2), (0.1, 0.05, BF - BR), METAL, bevel=0.012).parent = shell
     # strut tower: domed cylinder with 3 stud bolts
     tz = BR + 0.45
     prim('cyl', 'strutTower', (s * 0.66, 0.84, tz), (0.26, 0.24, 0.26), METAL, n=40, bevel=0.03).parent = shell
@@ -162,11 +229,11 @@ for s in (-1, 1):
         a = k * 2 * math.pi / 3
         prim('cyl', 'stud', (s * 0.66 + 0.09 * math.cos(a), 0.975, tz + 0.09 * math.sin(a)), (0.016, 0.03, 0.016), CHROME, n=12).parent = shell
 # radiator support: upper tie bar + verticals + latch + core
-prim('box', 'radSupportUpper', (0, 0.9, BF + 0.04), (1.42, 0.06, 0.1), METAL, bevel=0.015).parent = shell
-prim('box', 'radCover', (0, 0.94, BF + 0.02), (1.3, 0.012, 0.2), TEX, bevel=0.005).parent = shell
-for s in (-1, 1): prim('box', 'radSupportV', (s * 0.62, 0.62, BF + 0.04), (0.08, 0.6, 0.08), METAL, bevel=0.01).parent = shell
-prim('box', 'radiatorCore', (0, 0.62, BF - 0.0), (1.12, 0.5, 0.04), BLACK).parent = shell
-prim('box', 'hoodLatch', (0, 0.93, BF + 0.05), (0.1, 0.05, 0.05), METAL, bevel=0.005).parent = shell
+prim('box', 'radSupportUpper', (0, 0.8, BF + 0.04), (1.42, 0.06, 0.1), METAL, bevel=0.015).parent = shell
+prim('box', 'radCover', (0, 0.84, BF + 0.02), (1.3, 0.012, 0.2), TEX, bevel=0.005).parent = shell
+for s in (-1, 1): prim('box', 'radSupportV', (s * 0.62, 0.56, BF + 0.04), (0.08, 0.48, 0.08), METAL, bevel=0.01).parent = shell
+prim('box', 'radiatorCore', (0, 0.56, BF - 0.0), (1.12, 0.42, 0.04), BLACK).parent = shell
+prim('box', 'hoodLatch', (0, 0.83, BF + 0.05), (0.1, 0.05, 0.05), METAL, bevel=0.005).parent = shell
 # cowl / plenum panel with vent slots + wiper pivots
 prim('box', 'cowlPanel', (0, 1.0, ZR + 0.02), (1.72, 0.03, 0.2), TEX, rot=(0.18, 0, 0), bevel=0.012).parent = shell
 for i in range(-14, 15): prim('box', 'cowlSlot', (i * 0.05, 1.018, ZR + 0.04), (0.012, 0.005, 0.1), BLACK).parent = shell
@@ -175,6 +242,8 @@ prim('box', 'firewall', (0, 0.72, ZR + 0.04), (1.44, 0.5, 0.03), METAL, bevel=0.
 # hood seal along cowl
 prim('cyl', 'hoodSeal', (0, 1.0, ZR + 0.1), (0.02, 1.6, 0.02), RUBBER, rot=(0, math.pi / 2, 0), n=10).parent = shell
 
+for o in bpy.data.objects:
+    if o.type == 'MESH' and o.parent is None and o.name != 'body300': o.parent = shell
 for o in bpy.data.objects:
     if o.type == 'MESH':
         for p in o.data.polygons: p.use_smooth = True

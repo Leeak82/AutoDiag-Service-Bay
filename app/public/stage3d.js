@@ -352,10 +352,7 @@ export function mountStage(wrap, canvas, hooks = {}) {
   function applyC300Front(shell, hoodPivot, b, hoodParts) {
     const g = cadClone('c300Front'); if (!g) return false;
     const sh = g.getObjectByName('shell300'), hd = g.getObjectByName('hood300'); if (!sh || !hd) return false;
-    for (const c of shell.children) if (c.position.z > b.cabFront - 0.02 && c.name !== 'cab') c.visible = false;
-    const clip = [new THREE.Plane(new THREE.Vector3(0, 0, -1), b.cabFront + 0.02)];
-    for (const n of ['leftPanel', 'rightPanel']) { const pnl = shell.getObjectByName(n); if (pnl) { pnl.material = pnl.material.clone(); pnl.material.clippingPlanes = clip; } }
-    renderer.localClippingEnabled = true;
+    for (const c of shell.children) c.visible = false;  // full Blender body replaces the procedural shell
     sh.position.set(0, 0, 0); shell.add(sh);
     for (const m of hoodParts) { if (m.material) { m.material = m.material.clone(); m.material.visible = false; } }
     hd.position.set(0, 0, 0); hoodPivot.add(hd);

@@ -9,7 +9,7 @@ test('Blender Chrysler 300 front-end GLB exists, is a GLB and fits the phone bud
   const buf = readFileSync(url);
   assert.equal(buf.toString('ascii', 0, 4), 'glTF');
   const json = buf.toString('utf8', 20, 20 + buf.readUInt32LE(12));
-  for (const n of ['shell300', 'hood300', 'fascia', 'grilleSurround', 'strutTower']) assert.ok(json.includes(`"${n}`), `missing node ${n}`);
+  for (const n of ['shell300', 'hood300', 'body300', 'greenhouse', 'hoodInner', 'hoodPad', 'grilleSurround', 'strutTower', 'tailLamp']) assert.ok(json.includes(`"${n}`), `missing node ${n}`);
 });
 test('stage registers the 300 front-end GLB with a procedural fallback', () => {
   const src = readFileSync(new URL('../public/stage3d.js', import.meta.url), 'utf8');

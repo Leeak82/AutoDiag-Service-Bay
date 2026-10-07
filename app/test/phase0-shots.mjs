@@ -58,7 +58,7 @@ for(const [tag,vp,mobile] of [['desktop',{width:1280,height:800},false],['phone'
  console.log('VERIFY',await p.evaluate(()=>{const v=window.__v;return JSON.stringify({ok:v.verified,gaps:v.proofGaps(),rt:Math.round(v.runTime),cr:Math.round(v.clearRun),cl:v.cleared,dtc:v.dtc,key:v.key,rr:!!v.evidence.rpmRestored})}));
  await waitText('#scannerScreen','Repair verified');
  await click('#orderButton');await click('#finish');await waitText('#drawerContent','JOB COMPLETE');
- await shot('06-results');
+ await shot('06-results');if(process.env.JOB){const st=await p.evaluate(()=>({id:window.__v.scenarioId,veh:window.__v.spec?.id,ok:window.__v.verified,done:window.__v.complete}));if(st.id!==process.env.JOB||!st.ok||!st.done)throw Error(tag+' job not verified on '+process.env.JOB+': '+JSON.stringify(st));console.log(tag,'JOB OK',JSON.stringify(st));}
  {const bad=[...new Set(problems.filter(x=>x.startsWith(tag)&&/occluded|console|pageerror/.test(x)))];if(bad.length)throw Error('problems:\n'+bad.join('\n'));}
  await p.evaluate(()=>document.querySelectorAll('dialog[open],.drawer.open').forEach(d=>d.close?.())).catch(()=>{});await view('fuses').catch(()=>{});await shot('07-fuse-box');
  }

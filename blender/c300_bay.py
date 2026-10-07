@@ -21,7 +21,7 @@ LABY = mat('labelYellow', (0.9, 0.72, 0.1), 0.6, 0.0)
 CAST = mat('castAluminum', (0.66, 0.67, 0.68), 0.5, 0.85)
 MACH = mat('machinedAluminum', (0.7, 0.71, 0.72), 0.25, 1.0)
 STEEL = mat('steel', (0.35, 0.36, 0.37), 0.35, 0.95)
-EPAINT = mat('bodyEcoat', (0.05, 0.055, 0.06), 0.5, 0.6)
+EPAINT = mat('bodyEcoat', (0.13, 0.135, 0.14), 0.45, 0.6)
 RUB = mat('rubber', (0.01, 0.01, 0.01), 0.9, 0.0)
 BELT = mat('belt', (0.015, 0.015, 0.015), 0.75, 0.0)
 CORE = mat('radCore', (0.08, 0.085, 0.09), 0.7, 0.6)
@@ -33,6 +33,8 @@ CONN = mat('connGrey', (0.22, 0.23, 0.24), 0.55, 0.0)
 CONG = mat('connGreen', (0.15, 0.35, 0.18), 0.55, 0.0)
 ORNG = mat('tapeOrange', (0.8, 0.35, 0.05), 0.6, 0.0)
 REDC = mat('redCable', (0.45, 0.04, 0.03), 0.55, 0.0)
+INK = mat('labelInk', (0.05, 0.05, 0.05), 0.7, 0.0)
+INKR = mat('labelInkRed', (0.6, 0.06, 0.04), 0.7, 0.0)
 root = bpy.data.objects.new('bay300', None); bpy.context.collection.objects.link(root)
 
 def fin(o, m, bevel=0.0, seg=3, parent=None):
@@ -83,6 +85,15 @@ def belt_loop(pulleys, z, w, m):
     bpy.context.view_layer.objects.active = o; o.select_set(True); bpy.ops.object.convert(target='MESH'); o = bpy.context.active_object; o.parent = root
     return o
 
+def label(loc, w, d, m, rows=3, warn=False, rot=0.0):
+    """Decal-style label: shallow recess, thin plate with rounded edges sitting flush, printed rows + header band."""
+    x, y, z = loc
+    box((x, y - 0.0015, z), (w + 0.008, 0.003, d + 0.008), TEXP, rot=(0, rot, 0), bevel=0.0015, seg=2)  # recess lip
+    box((x, y, z), (w, 0.0012, d), m, rot=(0, rot, 0), bevel=0.0005, seg=2)
+    box((x, y + 0.0008, z + d * 0.36), (w * 0.92, 0.0004, d * 0.14), INKR if warn else INK, rot=(0, rot, 0), bevel=0)
+    for k in range(rows):
+        ww = w * (0.8 if k % 2 == 0 else 0.6)
+        box((x - (w * 0.82 - ww) / 2, y + 0.0008, z + d * (0.12 - k * 0.22)), (ww, 0.0004, d * 0.07), INK, rot=(0, rot, 0), bevel=0)
 # ---- layout (matches stage3d buildEngine for fullsize-sedan: y=engine base, z=engine center) ----
 W = 1.9; Y = 0.42; Z = 1.485; FRONT = 2.30; REAR = 0.77; HOODY = 1.02
 WIDE, DEEP = 0.78, 0.76
@@ -136,7 +147,7 @@ for dx in (-0.14, 0.14):
     for dz in (-0.15, 0.15): box((AB[0] + dx, AB[1] + 0.1, AB[2] + dz), (0.03, 0.03, 0.025), PLAS, bevel=0.006)  # clips
 tube([(AB[0] + 0.08, AB[1] + 0.1, AB[2] - 0.14), (-0.3, PY + 0.02, TBZ + 0.14), (-0.06, PY, TBZ + 0.1), (0, PY, TBZ + 0.05)], 0.045, RUB, res=8)
 for k in range(5): torus((-0.14 - k * 0.025, PY + 0.01, TBZ + 0.13), 0.047, 0.004, RUB, axis='x')
-box((AB[0], AB[1] + 0.117, AB[2]), (0.12, 0.004, 0.07), LABW, bevel=0.002)  # filter label  # bellows ribs
+label((AB[0], AB[1] + 0.117, AB[2]), 0.12, 0.07, LABW)  # filter label  # bellows ribs
 tube([(AB[0] + 0.05, AB[1] - 0.08, AB[2] + 0.17), (AB[0] + 0.1, AB[1] - 0.12, FRONT + 0.02)], 0.035, TEXP)  # fresh-air snorkel
 # ---- accessory drive (front of engine) ----
 FZ = Z + DEEP / 2 + 0.06
@@ -198,29 +209,19 @@ BAT = W / 2 - 0.45
 tube([(BAT - 0.09, 0.66, 1.88), (BAT - 0.25, 0.7, 1.7), (-0.1, Y + 0.12, FZ - 0.05), (-0.22, Y + 0.12, FZ - 0.14)], 0.011, REDC)
 tube([(BAT + 0.09, 0.66, 1.88), (BAT + 0.18, 0.56, 1.73), (W / 2 - 0.3, 0.37, 1.58)], 0.011, RUB)
 box((BAT, 0.46, 1.88), (0.3, 0.03, 0.22), PLAS, bevel=0.01)  # battery tray
-# ---- strut towers with bearing caps & bolts, cowl, aprons ----
-for s in (-1, 1):
-    tx = s * (W / 2 - 0.25); tz = REAR + 0.32
-    cyl((tx, HOODY - 0.2, tz), 0.13, 0.22, EPAINT, n=40, bevel=0.02, r2=0.11)
-    cyl((tx, HOODY - 0.085, tz), 0.065, 0.025, RUB, n=32)
-    cyl((tx, HOODY - 0.07, tz), 0.018, 0.03, STEEL, n=6)
-    for k in range(3):
-        a = k * 2 * math.pi / 3 + 0.4; cyl((tx + 0.09 * math.cos(a), HOODY - 0.085, tz + 0.09 * math.sin(a)), 0.011, 0.02, STEEL, n=6)
-    box((s * (W / 2 - 0.12), HOODY - 0.17, (FRONT + REAR) / 2), (0.03, 0.24, FRONT - REAR - 0.1), EPAINT, bevel=0.01)
+# strut towers + inner aprons come from c300_front.py (single slim set); bay adds only cowl + mount brackets
 box((0, HOODY - 0.05, REAR - 0.02), (W - 0.2, 0.05, 0.16), TEXP, bevel=0.02)  # cowl
 for s in (-1, 1): box((s * 0.35, HOODY - 0.21, Z + 0.15), (0.03, 0.12, 0.1), STEEL, rot=(0, 0, s * 0.3), bevel=0.006)  # engine-mount brackets
 
 for s_ in (-1, 1):
-    box((s_ * (W / 2 - 0.1), HOODY - 0.07, (FRONT + REAR) / 2 + 0.05), (0.16, 0.025, FRONT - REAR - 0.05), EPAINT, bevel=0.01)  # fender rail shelf
-    box((s_ * (W / 2 - 0.2), HOODY - 0.3, (FRONT + REAR) / 2 + 0.1), (0.14, 0.32, FRONT - REAR - 0.3), TEXP, rot=(0, 0, s_ * -0.25), bevel=0.03)  # wheelhouse liner hump
-    box((s_ * (W / 2 - 0.3), Y - 0.1, (FRONT + REAR) / 2), (0.12, 0.05, FRONT - REAR - 0.2), EPAINT, bevel=0.01)  # frame rail
-    tube([(s_ * (W / 2 - 0.18), HOODY - 0.1, REAR + 0.5), (s_ * (W / 2 - 0.2), HOODY - 0.11, Z + 0.3), (s_ * (W / 2 - 0.22), HOODY - 0.14, FRONT - 0.2)], 0.012, LOOM)  # fender harness
+    box((s_ * (W / 2 - 0.3), Y - 0.1, (FRONT + REAR) / 2), (0.1, 0.05, FRONT - REAR - 0.2), EPAINT, bevel=0.01)  # frame rail
+    tube([(s_ * 0.74, HOODY - 0.1, REAR + 0.5), (s_ * 0.73, HOODY - 0.11, Z + 0.3), (s_ * 0.7, HOODY - 0.14, FRONT - 0.2)], 0.012, LOOM)  # fender harness
 box((0, HOODY - 0.035, RZ + 0.03), (W - 0.36, 0.022, 0.12), TEXP, bevel=0.012, seg=3)  # radiator top cover
 for xx in (-0.5, -0.17, 0.17, 0.5): cyl((xx, HOODY - 0.02, RZ + 0.03), 0.012, 0.012, PLAS, n=10)  # push-pin clips
-box((0.15, HOODY - 0.022, RZ + 0.03), (0.2, 0.004, 0.06), LABY, bevel=0.002)  # fan warning label
-box((-0.15, HOODY - 0.022, RZ + 0.03), (0.16, 0.004, 0.06), LABW, bevel=0.002)  # emissions/VECI label
-box((IP[0], IP[1] + 0.07, IP[2] + 0.14), (0.1, 0.004, 0.035), LABW, bevel=0.002)
-box((CB[0], CB[1] + 0.077, CB[2] - 0.06), (0.06, 0.004, 0.05), LABY, bevel=0.002)
+label((0.15, HOODY - 0.023, RZ + 0.03), 0.18, 0.055, LABY, rows=2, warn=True)  # fan warning label
+label((-0.15, HOODY - 0.023, RZ + 0.03), 0.15, 0.055, LABW, rows=3)  # emissions/VECI label
+label((IP[0], IP[1] + 0.07, IP[2] + 0.14), 0.1, 0.035, LABW, rows=1)
+label((CB[0], CB[1] + 0.077, CB[2] - 0.06), 0.06, 0.05, LABY, rows=2, warn=True)
 
 for o in bpy.data.objects:
     if o.type == 'MESH':

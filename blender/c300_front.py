@@ -17,7 +17,7 @@ PAINT = mat('paint', (0.022, 0.025, 0.03), 0.28, 0.6, coat=1.0)
 BLACK = mat('blackPlastic', (0.012, 0.012, 0.013), 0.55, 0.0)
 TEX = mat('texturedPlastic', (0.02, 0.021, 0.022), 0.85, 0.0)
 CHROME = mat('chrome', (0.9, 0.9, 0.92), 0.08, 1.0)
-METAL = mat('ePaintMetal', (0.05, 0.055, 0.06), 0.5, 0.7)
+METAL = mat('ePaintMetal', (0.13, 0.135, 0.14), 0.45, 0.7)
 RUBBER = mat('rubber', (0.008, 0.008, 0.008), 0.9, 0.0)
 LENS = mat('lens', (0.85, 0.9, 0.95), 0.02, 0.0, coat=1.0, alpha=0.25)
 REFL = mat('reflector', (0.8, 0.82, 0.85), 0.15, 1.0)
@@ -233,11 +233,11 @@ for s in (-1, 1):
     prim('box', 'upperRail', (s * 0.8, 0.93, (BR + BF) / 2), (0.1, 0.05, BF - BR), METAL, bevel=0.012).parent = shell
     # strut tower: domed cylinder with 3 stud bolts
     tz = BR + 0.45
-    prim('cyl', 'strutTower', (s * 0.66, 0.84, tz), (0.26, 0.24, 0.26), METAL, n=40, bevel=0.03).parent = shell
-    prim('cyl', 'strutCap', (s * 0.66, 0.965, tz), (0.13, 0.02, 0.13), RUBBER, n=32, bevel=0.005).parent = shell
+    prim('cyl', 'strutTower', (s * 0.68, 0.86, tz), (0.19, 0.2, 0.19), METAL, n=40, bevel=0.025).parent = shell
+    prim('cyl', 'strutCap', (s * 0.68, 0.965, tz), (0.11, 0.02, 0.11), RUBBER, n=32, bevel=0.005).parent = shell
     for k in range(3):
         a = k * 2 * math.pi / 3
-        prim('cyl', 'stud', (s * 0.66 + 0.09 * math.cos(a), 0.975, tz + 0.09 * math.sin(a)), (0.016, 0.03, 0.016), CHROME, n=12).parent = shell
+        prim('cyl', 'stud', (s * 0.68 + 0.075 * math.cos(a), 0.975, tz + 0.075 * math.sin(a)), (0.016, 0.03, 0.016), CHROME, n=12).parent = shell
 # radiator support: upper tie bar + verticals + latch + core
 prim('box', 'radSupportUpper', (0, 0.8, BF + 0.04), (1.42, 0.06, 0.1), METAL, bevel=0.015).parent = shell
 prim('box', 'radCover', (0, 0.84, BF + 0.02), (1.3, 0.012, 0.2), TEX, bevel=0.005).parent = shell

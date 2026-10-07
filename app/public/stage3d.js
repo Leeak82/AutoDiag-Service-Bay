@@ -890,7 +890,7 @@ export function mountStage(wrap, canvas, hooks = {}) {
     p.set(...t); const vehicle = rig.getObjectByName('vehicle'); if (vehicle) p.y += vehicle.position.y; return p;
   }
   function presetPose(id) {
-    const pr = presetById(id);
+    const pr = presetById(id === 'engine' && state.v?.spec?.id === 'c300' ? 'engine300' : id);
     const target = targetPoint(pr.target);
     const dir = new THREE.Vector3(...pr.dir).normalize();
     const r = pr.radius;

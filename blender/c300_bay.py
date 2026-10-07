@@ -15,7 +15,12 @@ def mat(name, color, rough, metal, alpha=1.0):
     return m
 PLAS = mat('blackPlastic', (0.018, 0.019, 0.02), 0.5, 0.0)
 TEXP = mat('texturedPlastic', (0.045, 0.047, 0.05), 0.85, 0.0)
-PLEN = mat('plenumComposite', (0.09, 0.093, 0.1), 0.6, 0.15)
+PLEN = mat('plenumComposite', (0.032, 0.034, 0.037), 0.42, 0.05)
+PLEN.node_tree.nodes['Principled BSDF'].inputs['Coat Weight'].default_value = 0.25
+PLEN.node_tree.nodes['Principled BSDF'].inputs['Coat Roughness'].default_value = 0.35
+PLENC = mat('plenumCover', (0.042, 0.044, 0.048), 0.32, 0.05)   # oval cover: slightly lighter, smoother molded finish
+PLENC.node_tree.nodes['Principled BSDF'].inputs['Coat Weight'].default_value = 0.4
+PLENN = mat('plenumRunner', (0.026, 0.027, 0.029), 0.55, 0.0)   # runner necks: rougher, darker
 LABW = mat('labelWhite', (0.85, 0.86, 0.84), 0.6, 0.0)
 LABY = mat('labelYellow', (0.9, 0.72, 0.1), 0.6, 0.0)
 CAST = mat('castAluminum', (0.66, 0.67, 0.68), 0.5, 0.85)
@@ -149,10 +154,14 @@ def plenum(u, v):
     if r < 1.3: k = min(1, (1.3 - r) / 0.35); h += 0.03 * k * k * (3 - 2 * k)   # raised oval cover
     return (x, PY + h, z)
 surf('upperIntake', 44, 40, plenum, PLEN, thick=0.008, subd=1)
+def oval(u, v):
+    a = u * 2 * math.pi; rr = v * 1.0; ex, ez = 0.15 * 1.12 * rr * math.cos(a), 0.24 * 1.12 * rr * math.sin(a)
+    x, z = ex, Z - 0.04 + ez; return (x, PY + 0.003 + plenum((x / PHW + 1) / 2, (z - PZ0) / (PZ1 - PZ0))[1] - PY, z)
+surf('intakeCover', 48, 8, oval, PLENC, thick=0.004, subd=1)
 for s_ in (-1, 1):   # lower runner necks into each head (rounded, not boxes)
     for k in range(3):
         zz = Z - 0.25 + k * 0.2 + 0.05
-        tube([(s_ * 0.3, PY - 0.03, zz), (s_ * 0.34, PY - 0.09, zz + 0.02), (s_ * 0.33, PY - 0.14, zz + 0.03)], 0.03, PLEN)
+        tube([(s_ * 0.3, PY - 0.03, zz), (s_ * 0.34, PY - 0.09, zz + 0.02), (s_ * 0.33, PY - 0.14, zz + 0.03)], 0.03, PLENN)
 for (xx, zz) in ((-0.12, -0.24), (0.12, -0.24), (-0.12, 0.17), (0.12, 0.17)): cyl((xx, PY + 0.05, Z + zz), 0.009, 0.012, STEEL, n=6)
 torus((0, PY + 0.083, Z - 0.04), 0.135, 0.004, PLAS)   # cover parting line
 # ---- throttle body + intake tube to airbox (passenger/front-right per sim layout) ----
@@ -173,27 +182,28 @@ label((AB[0], AB[1] + 0.117, AB[2]), 0.12, 0.07, LABW)  # filter label  # bellow
 tube([(AB[0] + 0.05, AB[1] - 0.08, AB[2] + 0.17), (AB[0] + 0.1, AB[1] - 0.12, FRONT + 0.02)], 0.035, TEXP)  # fresh-air snorkel
 # ---- accessory drive (front of engine) ----
 FZ = Z + DEEP / 2 + 0.06
-pul = [(0.0, Y - 0.14, 0.09), (-0.22, Y + 0.12, 0.06), (0.22, Y + 0.1, 0.05), (0.05, Y + 0.18, 0.035), (-0.08, Y + 0.02, 0.03), (0.25, Y - 0.12, 0.055)]
+DY = 0.14  # accessory drive raised so it reads from the bumper-side bay camera
+pul = [(0.0, Y + DY - 0.14, 0.09), (-0.22, Y + DY + 0.12, 0.06), (0.22, Y + DY + 0.1, 0.05), (0.05, Y + DY + 0.18, 0.035), (-0.08, Y + DY + 0.02, 0.03), (0.25, Y + DY - 0.12, 0.055)]
 for k, (x, y, r) in enumerate(pul):
     cyl((x, y, FZ), r, 0.03, MACH if k else STEEL, axis='z', n=36)
     cyl((x, y, FZ + 0.017), r * 0.35, 0.006, STEEL, axis='z', n=16)
     for g in (-0.008, 0.008): torus((x, y, FZ + g), r, 0.002, CAST, axis='z', n=36)
 belt_loop(pul, FZ, 0.022, BELT)
-box((0.0, Y + 0.14, FZ - 0.01), (0.07, 0.12, 0.02), CAST, bevel=0.01)  # tensioner arm
-cyl((-0.22, Y + 0.12, FZ - 0.08), 0.075, 0.13, CAST, axis='z', n=32)   # alternator
-for k in range(8): box((-0.22, Y + 0.12, FZ - 0.08), (0.16, 0.008, 0.02), CAST, rot=(0, 0, k * math.pi / 8), bevel=0)
-cyl((-0.22, Y + 0.12, FZ - 0.15), 0.06, 0.03, PLAS, axis='z')
-cyl((0.25, Y - 0.12, FZ - 0.09), 0.07, 0.15, CAST, axis='z', n=32)  # A/C compressor
-cyl((0.22, Y + 0.1, FZ - 0.05), 0.045, 0.08, CAST, axis='z', n=24)  # power steering pump
+box((0.0, Y + DY + 0.14, FZ - 0.01), (0.07, 0.12, 0.02), CAST, bevel=0.01)  # tensioner arm
+cyl((-0.22, Y + DY + 0.12, FZ - 0.08), 0.075, 0.13, CAST, axis='z', n=32)   # alternator
+for k in range(8): box((-0.22, Y + DY + 0.12, FZ - 0.08), (0.16, 0.008, 0.02), CAST, rot=(0, 0, k * math.pi / 8), bevel=0)
+cyl((-0.22, Y + DY + 0.12, FZ - 0.15), 0.06, 0.03, PLAS, axis='z')
+cyl((0.25, Y + DY - 0.12, FZ - 0.09), 0.07, 0.15, CAST, axis='z', n=32)  # A/C compressor
+cyl((0.22, Y + DY + 0.1, FZ - 0.05), 0.045, 0.08, CAST, axis='z', n=24)  # power steering pump
 # ---- radiator, shroud, fans, upper support ----
 RZ = FRONT - 0.06
 box((0, Y + 0.08, RZ), (W - 0.44, 0.52, 0.04), CORE, bevel=0.004)
 for s in (-1, 1): box((s * (W / 2 - 0.2), Y + 0.08, RZ), (0.06, 0.56, 0.06), PLAS, bevel=0.012)  # end tanks
-box((0, Y + 0.08, RZ - 0.05), (W - 0.5, 0.5, 0.05), PLAS, bevel=0.03)  # fan shroud
+box((0, Y + 0.2, RZ - 0.05), (W - 0.5, 0.5, 0.05), PLAS, bevel=0.03)  # fan shroud
 for s in (-1, 1):
-    torus((s * 0.33, Y + 0.08, RZ - 0.08), 0.19, 0.015, PLAS)
-    cyl((s * 0.33, Y + 0.08, RZ - 0.09), 0.06, 0.05, PLAS, axis='z')
-    for k in range(7): box((s * 0.33, Y + 0.08, RZ - 0.09), (0.03, 0.34, 0.006), PLAS, rot=(0, 0.35, k * math.pi / 7), bevel=0)
+    torus((s * 0.33, Y + 0.2, RZ - 0.08), 0.19, 0.015, PLAS)
+    cyl((s * 0.33, Y + 0.2, RZ - 0.09), 0.06, 0.05, PLAS, axis='z')
+    for k in range(7): box((s * 0.33, Y + 0.2, RZ - 0.09), (0.03, 0.34, 0.006), PLAS, rot=(0, 0.35, k * math.pi / 7), bevel=0)
 box((0, HOODY - 0.2, RZ + 0.04), (W - 0.3, 0.05, 0.12), EPAINT, bevel=0.015)  # upper rad support
 box((0, HOODY - 0.17, RZ + 0.02), (W - 0.6, 0.02, 0.06), PLAS, bevel=0.008)   # plastic sight shield
 cyl((0.62, Y + 0.36, RZ - 0.02), 0.03, 0.03, PLAS, axis='y')  # rad cap neck
@@ -238,10 +248,10 @@ for s in (-1, 1): box((s * 0.35, HOODY - 0.21, Z + 0.15), (0.03, 0.12, 0.1), STE
 for s_ in (-1, 1):
     box((s_ * (W / 2 - 0.3), Y - 0.1, (FRONT + REAR) / 2), (0.1, 0.05, FRONT - REAR - 0.2), EPAINT, bevel=0.01)  # frame rail
     tube([(s_ * 0.74, HOODY - 0.1, REAR + 0.5), (s_ * 0.73, HOODY - 0.11, Z + 0.3), (s_ * 0.7, HOODY - 0.14, FRONT - 0.2)], 0.012, LOOM)  # fender harness
-box((0, HOODY - 0.155, RZ + 0.07), (W - 0.36, 0.022, 0.1), TEXP, bevel=0.012, seg=3)  # radiator top cover
-for xx in (-0.5, -0.17, 0.17, 0.5): cyl((xx, HOODY - 0.14, RZ + 0.07), 0.012, 0.012, PLAS, n=10)  # push-pin clips
-label((0.15, HOODY - 0.143, RZ + 0.07), 0.18, 0.055, LABY, rows=2, warn=True)  # fan warning label
-label((-0.15, HOODY - 0.143, RZ + 0.07), 0.15, 0.055, LABW, rows=3)  # emissions/VECI label
+box((0, HOODY - 0.165, RZ + 0.1), (W - 0.36, 0.018, 0.035), TEXP, bevel=0.006, seg=3)  # radiator cover cut back to a narrow strip at the support
+for xx in (-0.5, -0.17, 0.17, 0.5): cyl((xx, HOODY - 0.153, RZ + 0.1), 0.01, 0.01, PLAS, n=10)  # push-pin clips
+# fan warning label dropped with the full-width cover
+label((-0.55, HOODY - 0.19, RZ + 0.04), 0.12, 0.05, LABW, rows=3)  # emissions/VECI label on the upper support
 label((IP[0], IP[1] + 0.07, IP[2] + 0.14), 0.1, 0.035, LABW, rows=1)
 label((CB[0], CB[1] + 0.077, CB[2] - 0.06), 0.06, 0.05, LABY, rows=2, warn=True)
 
@@ -268,8 +278,8 @@ for x in (-0.55, -0.25, 0.25, 0.55):  # radiator support: latch, brackets, clips
 box((0, HOODY - 0.17, RZ + 0.1), (0.1, 0.04, 0.04), STEEL, bevel=0.008)                   # hood latch
 tube([(-0.6, HOODY - 0.2, RZ - 0.04), (0, HOODY - 0.23, RZ - 0.05), (0.6, HOODY - 0.2, RZ - 0.04)], 0.008, LOOM)  # front lamp harness
 for x in (-0.5, -0.1, 0.3): box((x, HOODY - 0.215, RZ - 0.05), (0.015, 0.025, 0.02), PLAS, bevel=0.004)
-tube([(0.33, Y + 0.2, RZ - 0.12), (0.1, Y + 0.22, RZ - 0.14), (-0.33, Y + 0.2, RZ - 0.12)], 0.006, LOOM)   # fan motor feed
-for s_ in (-1, 1): box((s_ * 0.33, Y + 0.2, RZ - 0.12), (0.035, 0.03, 0.025), CONN, bevel=0.005)
+tube([(0.33, Y + 0.3, RZ - 0.12), (0.1, Y + 0.32, RZ - 0.14), (-0.33, Y + 0.3, RZ - 0.12)], 0.006, LOOM)   # fan motor feed
+for s_ in (-1, 1): box((s_ * 0.33, Y + 0.3, RZ - 0.12), (0.035, 0.03, 0.025), CONN, bevel=0.005)
 tube([(BX + 0.05, Y + 0.24, REAR + 0.2), (BX + 0.2, Y + 0.3, REAR + 0.3), (BX + 0.35, Y + 0.25, REAR + 0.35)], 0.004, STEEL)  # brake line
 cyl((-0.15, Y + 0.25, Z - DEEP / 2 - 0.03), 0.02, 0.05, CAST, axis='y', n=12)   # PCV/oil fill neck
 cyl((-0.15, Y + 0.28, Z - DEEP / 2 - 0.03), 0.028, 0.012, LABY, n=16)            # yellow oil cap

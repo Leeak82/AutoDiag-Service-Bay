@@ -897,7 +897,9 @@ export function mountStage(wrap, canvas, hooks = {}) {
     const target = targetPoint(pr.target);
     const dir = new THREE.Vector3(...pr.dir).normalize();
     const r = pr.radius;
-    const dist = pr.dist ? pr.dist * (camera.aspect < 1 ? 1.15 : 1) : fitDistance(r, camera.fov, camera.aspect);
+    // Narrow screens (Razr) can carry their own pulled-back distance per preset.
+    const narrow = camera.aspect < 1.2;
+    const dist = narrow && pr.distPortrait ? pr.distPortrait : pr.dist ? pr.dist * (camera.aspect < 1 ? 1.15 : 1) : fitDistance(r, camera.fov, camera.aspect);
     return {pos: target.clone().add(dir.multiplyScalar(dist)), target, pr};
   }
   function applyCutaways() {

@@ -23,7 +23,9 @@ const CAD_PARTS = {
   strutTower: {url: '/assets/parts/strut_tower.glb', scale: 0.001},
   radSupport: {url: '/assets/parts/rad_support.glb', scale: 0.001},
   // Blender-modeled Chrysler 300 front end + bay shell (blender/c300_front.py). Nodes: shell300, hood300.
-  c300Front: {url: '/assets/parts/c300_front.glb', scale: 1, only: 'c300'}
+  c300Front: {url: '/assets/parts/c300_front.glb', scale: 1, only: 'c300'},
+  // Blender-modeled 3.6 Pentastar-style bay dressing (blender/c300_bay.py). Node: bay300. Non-interactive.
+  c300Bay: {url: '/assets/parts/c300_bay.glb', scale: 1, only: 'c300'}
 };
 const cadCache = new Map();
 function cadClone(key) {
@@ -361,6 +363,23 @@ export function mountStage(wrap, canvas, hooks = {}) {
     return true;
   }
 
+  // Replace non-interactive procedural engine dressing with the Blender bay; pickable parts, probes and refs stay.
+  function applyC300Bay(eng) {
+    const g = cadClone('c300Bay'); if (!g) return false;
+    const bay = g.getObjectByName('bay300') || g;
+    const keep = new Set([refs.negClamp, refs.fan, refs.bore].filter(Boolean));
+    for (const c of [...eng.children]) {
+      if (keep.has(c)) continue;
+      let live = false; c.traverse(n => { if (n.userData.pick || n.userData.probe || n.userData.noHide) live = true; });
+      if (!live && c.isMesh && c.material && !c.material.map) c.visible = false;
+      else if (!live && !c.isMesh) { let mapped = false; c.traverse(n => { if (n.material?.map) mapped = true; }); if (!mapped) c.visible = false; }
+    }
+    if (refs.fan) refs.fan.visible = false;
+    bay.position.set(0, 0, 0); eng.add(bay);
+    bay.traverse(n => { if (n.isMesh) { n.raycast = () => {}; n.castShadow = n.receiveShadow = true; } });
+    return true;
+  }
+
   function buildVehicle(v) {
     pickables.length = 0; anchors.clear(); groups.clear();
     const b = bodyFor(v); const id = v?.spec?.id || 'f150'; const fam = FAMILY[id] || 'v6';
@@ -456,6 +475,7 @@ export function mountStage(wrap, canvas, hooks = {}) {
     const eng = new THREE.Group(); eng.name = 'engine'; root.add(eng);
     refs.engineAnchor = new THREE.Object3D(); refs.engineAnchor.position.set(0, engineY + 0.22, bayZ - 0.02); root.add(refs.engineAnchor);
     buildEngine(eng, b, fam, engineY, bayZ - 0.05, bayFront, bayRear);
+    if (penta) applyC300Bay(eng);
     buildUnder(root, b, engineY, bayZ - 0.05);
     buildInterior(root, b);
     if (fam === 'hybrid') {

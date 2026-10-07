@@ -14,8 +14,11 @@ def mat(name, color, rough, metal, alpha=1.0):
     if alpha < 1: p.inputs['Alpha'].default_value = alpha; m.blend_method = 'BLEND'
     return m
 PLAS = mat('blackPlastic', (0.018, 0.019, 0.02), 0.5, 0.0)
-TEXP = mat('texturedPlastic', (0.03, 0.031, 0.033), 0.85, 0.0)
-CAST = mat('castAluminum', (0.42, 0.43, 0.44), 0.55, 0.9)
+TEXP = mat('texturedPlastic', (0.045, 0.047, 0.05), 0.85, 0.0)
+PLEN = mat('plenumComposite', (0.09, 0.093, 0.1), 0.6, 0.15)
+LABW = mat('labelWhite', (0.85, 0.86, 0.84), 0.6, 0.0)
+LABY = mat('labelYellow', (0.9, 0.72, 0.1), 0.6, 0.0)
+CAST = mat('castAluminum', (0.66, 0.67, 0.68), 0.5, 0.85)
 MACH = mat('machinedAluminum', (0.7, 0.71, 0.72), 0.25, 1.0)
 STEEL = mat('steel', (0.35, 0.36, 0.37), 0.35, 0.95)
 EPAINT = mat('bodyEcoat', (0.05, 0.055, 0.06), 0.5, 0.6)
@@ -23,8 +26,8 @@ RUB = mat('rubber', (0.01, 0.01, 0.01), 0.9, 0.0)
 BELT = mat('belt', (0.015, 0.015, 0.015), 0.75, 0.0)
 CORE = mat('radCore', (0.08, 0.085, 0.09), 0.7, 0.6)
 HDPE = mat('reservoirHDPE', (0.78, 0.76, 0.68), 0.45, 0.0, alpha=0.9)
-CAPY = mat('capYellow', (0.85, 0.62, 0.05), 0.5, 0.0)
-CAPB = mat('capBlue', (0.1, 0.3, 0.75), 0.5, 0.0)
+CAPY = mat('capYellow', (1.0, 0.75, 0.0), 0.45, 0.0)
+CAPB = mat('capBlue', (0.05, 0.3, 0.95), 0.45, 0.0)
 LOOM = mat('loom', (0.02, 0.02, 0.022), 0.8, 0.0)
 CONN = mat('connGrey', (0.22, 0.23, 0.24), 0.55, 0.0)
 CONG = mat('connGreen', (0.15, 0.35, 0.18), 0.55, 0.0)
@@ -108,14 +111,17 @@ for s in (-1, 1):
 # timing cover
 box((0, Y + 0.05, Z + DEEP / 2 + 0.015), (0.62, 0.44, 0.04), CAST, bevel=0.025)
 # ---- upper intake plenum: wide composite runner box with a raised center cover (Pentastar-style, no text) ----
-PY = Y + 0.41
-box((0, PY, Z - 0.02), (0.44, 0.1, DEEP * 0.82), PLAS, bevel=0.04, seg=4)
-for k in range(6):  # runner bulges toward each bank
+PY = Y + 0.4
+box((0, PY, Z - 0.02), (0.6, 0.06, DEEP * 0.84), PLEN, bevel=0.025, seg=4)        # wide flat base
+for k in range(6):  # short runner lobes down to each head
     zz = Z - 0.27 + k * 0.105
-    for s in (-1, 1): box((s * 0.2, PY - 0.03, zz), (0.1, 0.07, 0.07), PLAS, rot=(0, 0, s * 0.35), bevel=0.025)
-cover = box((0, PY + 0.065, Z - 0.03), (0.26, 0.035, 0.42), TEXP, bevel=0.016, seg=4)
-box((0, PY + 0.085, Z - 0.03), (0.17, 0.008, 0.26), PLAS, bevel=0.004)  # raised badge panel (blank)
-for zz in (-0.17, 0.11): cyl((0, PY + 0.09, Z + zz), 0.008, 0.01, STEEL, n=6)  # cover bolts
+    for s_ in (-1, 1): box((s_ * 0.29, PY - 0.04, zz), (0.08, 0.06, 0.075), PLEN, rot=(0, 0, s_ * 0.4), bevel=0.02)
+box((0, PY + 0.04, Z - 0.03), (0.48, 0.03, DEEP * 0.7), PLEN, bevel=0.015, seg=3)   # step 1
+box((0, PY + 0.065, Z - 0.05), (0.3, 0.025, 0.36), PLEN, bevel=0.012, seg=3)        # step 2 (center cover)
+box((0, PY + 0.08, Z - 0.05), (0.18, 0.006, 0.2), MACH, bevel=0.003)                  # blank brushed badge plate
+for zz in (-0.3, -0.2, 0.2, 0.3): box((0, PY + 0.058, Z + zz), (0.44, 0.006, 0.012), PLEN, bevel=0.002)  # ribs fore/aft
+for zz in (-0.2, 0.12):
+    for xx in (-0.2, 0.2): cyl((xx, PY + 0.06, Z + zz), 0.009, 0.012, STEEL, n=6)
 # ---- throttle body + intake tube to airbox (passenger/front-right per sim layout) ----
 TBZ = Z + DEEP * 0.42
 box((0, PY, TBZ - 0.04), (0.14, 0.09, 0.06), PLAS, bevel=0.02)
@@ -123,13 +129,14 @@ cyl((0, PY, TBZ + 0.01), 0.048, 0.05, CAST, axis='z', n=28)
 cyl((0, PY, TBZ + 0.037), 0.04, 0.006, MACH, axis='z', n=28)
 box((0.06, PY + 0.02, TBZ + 0.01), (0.04, 0.06, 0.05), PLAS, bevel=0.01)   # ETC motor housing
 box((0.085, PY + 0.04, TBZ + 0.01), (0.02, 0.025, 0.03), CONN, bevel=0.004)
-AB = (W / 2 - 0.5, Y + 0.2, FRONT - 0.3)
+AB = (-W / 2 + 0.42, Y + 0.2, FRONT - 0.32)  # driver-side front
 box(AB, (0.34, 0.2, 0.36), TEXP, bevel=0.03, seg=4)
 box((AB[0], AB[1] + 0.105, AB[2]), (0.3, 0.02, 0.32), PLAS, bevel=0.012)
 for dx in (-0.14, 0.14):
     for dz in (-0.15, 0.15): box((AB[0] + dx, AB[1] + 0.1, AB[2] + dz), (0.03, 0.03, 0.025), PLAS, bevel=0.006)  # clips
-tube([(AB[0] - 0.14, AB[1] + 0.06, AB[2] - 0.12), (0.25, PY + 0.02, TBZ + 0.14), (0.06, PY, TBZ + 0.1), (0, PY, TBZ + 0.05)], 0.045, RUB, res=8)
-for k in range(5): torus((0.12 + k * 0.025, PY + 0.01, TBZ + 0.13), 0.047, 0.004, RUB, axis='x')  # bellows ribs
+tube([(AB[0] + 0.08, AB[1] + 0.1, AB[2] - 0.14), (-0.3, PY + 0.02, TBZ + 0.14), (-0.06, PY, TBZ + 0.1), (0, PY, TBZ + 0.05)], 0.045, RUB, res=8)
+for k in range(5): torus((-0.14 - k * 0.025, PY + 0.01, TBZ + 0.13), 0.047, 0.004, RUB, axis='x')
+box((AB[0], AB[1] + 0.117, AB[2]), (0.12, 0.004, 0.07), LABW, bevel=0.002)  # filter label  # bellows ribs
 tube([(AB[0] + 0.05, AB[1] - 0.08, AB[2] + 0.17), (AB[0] + 0.1, AB[1] - 0.12, FRONT + 0.02)], 0.035, TEXP)  # fresh-air snorkel
 # ---- accessory drive (front of engine) ----
 FZ = Z + DEEP / 2 + 0.06
@@ -167,7 +174,7 @@ tube([(-0.12, PY + 0.02, Z - 0.35), (-0.3, PY - 0.05, REAR + 0.12), (-0.43, Y + 
 CB = (W / 2 - 0.3, Y + 0.3, Z + 0.1)
 box(CB, (0.13, 0.15, 0.22), HDPE, bevel=0.04, seg=4); cyl((CB[0], CB[1] + 0.09, CB[2] + 0.05), 0.03, 0.03, CAPY)
 tube([(CB[0], CB[1] - 0.06, CB[2] + 0.1), (0.45, Y + 0.3, RZ - 0.2), (0.6, Y + 0.35, RZ - 0.04)], 0.007, RUB)
-WB = (-W / 2 + 0.22, Y + 0.24, FRONT - 0.12)
+WB = (W / 2 - 0.2, Y + 0.24, FRONT - 0.13)
 box(WB, (0.12, 0.2, 0.18), HDPE, bevel=0.035, seg=4); cyl((WB[0], WB[1] + 0.12, WB[2] - 0.04), 0.024, 0.04, CAPB)
 # ---- brake master cylinder & booster (driver rear) ----
 BX = -W / 2 + 0.52
@@ -178,18 +185,19 @@ box((BX, Y + 0.19, REAR + 0.2), (0.08, 0.07, 0.11), HDPE, bevel=0.02)
 cyl((BX, Y + 0.24, REAR + 0.2), 0.026, 0.02, CAPY)
 for dx in (-0.03, 0.03): tube([(BX + dx, Y + 0.12, REAR + 0.26), (BX + dx * 3, Y + 0.05, REAR + 0.32), (BX + dx * 6, Y - 0.05, REAR + 0.2)], 0.004, STEEL)
 # ---- IPM housing surround + main harness (IPM interactive fuse box itself stays procedural) ----
-IP = (W / 2 - 0.46, Y + 0.2, REAR + 0.24)
+IP = (-W / 2 + 0.3, Y + 0.24, Z - 0.02)
 box((IP[0], IP[1] - 0.07, IP[2]), (0.3, 0.06, 0.24), PLAS, bevel=0.015)  # tray
-tube([(IP[0] - 0.12, IP[1] - 0.05, IP[2] - 0.05), (0.25, Y + 0.35, REAR + 0.1), (0, Y + 0.4, Z - DEEP / 2 - 0.02), (-0.25, Y + 0.38, REAR + 0.1), (BX + 0.12, Y + 0.25, REAR + 0.3)], 0.018, LOOM, res=10)
-tube([(IP[0] - 0.1, IP[1] - 0.06, IP[2] + 0.1), (0.5, Y + 0.25, Z), (0.45, Y + 0.22, FRONT - 0.5)], 0.014, LOOM)
+tube([(IP[0] + 0.12, IP[1] - 0.05, IP[2] - 0.05), (0.25, Y + 0.35, REAR + 0.1), (0, Y + 0.4, Z - DEEP / 2 - 0.02), (-0.25, Y + 0.38, REAR + 0.1), (BX + 0.12, Y + 0.25, REAR + 0.3)], 0.018, LOOM, res=10)
+tube([(IP[0] + 0.05, IP[1] - 0.06, IP[2] + 0.12), (-0.5, Y + 0.25, Z + 0.3), (0.0, Y + 0.3, FZ + 0.05), (0.45, Y + 0.22, FRONT - 0.5)], 0.014, LOOM)
 for t in (0.25, 0.5, 0.75):  # tape wraps / clips along the main run
     x = 0.25 * (1 - 2 * t); box((x, Y + 0.39, Z - DEEP / 2 - 0.02), (0.012, 0.04, 0.04), ORNG, bevel=0.005)
 for (x, y, z, m) in [(0.3, Y + 0.33, REAR + 0.12, CONN), (-0.2, Y + 0.38, REAR + 0.11, CONG), (0.45, Y + 0.24, FRONT - 0.48, CONN)]:
     box((x, y, z), (0.04, 0.03, 0.035), m, bevel=0.006)
 # battery cables from the procedural battery (bx=-0.43, bz=1.88)
-tube([(-0.52, 0.66, 1.88), (-0.58, 0.73, 1.68), (-0.3, Y + 0.12, FZ - 0.08), (-0.22, Y + 0.12, FZ - 0.14)], 0.011, REDC)
-tube([(-0.34, 0.66, 1.88), (-0.25, 0.56, 1.73), (-0.63, 0.37, 1.58)], 0.011, RUB)
-box((-0.43, 0.46, 1.88), (0.3, 0.03, 0.22), PLAS, bevel=0.01)  # battery tray
+BAT = W / 2 - 0.45
+tube([(BAT - 0.09, 0.66, 1.88), (BAT - 0.25, 0.7, 1.7), (-0.1, Y + 0.12, FZ - 0.05), (-0.22, Y + 0.12, FZ - 0.14)], 0.011, REDC)
+tube([(BAT + 0.09, 0.66, 1.88), (BAT + 0.18, 0.56, 1.73), (W / 2 - 0.3, 0.37, 1.58)], 0.011, RUB)
+box((BAT, 0.46, 1.88), (0.3, 0.03, 0.22), PLAS, bevel=0.01)  # battery tray
 # ---- strut towers with bearing caps & bolts, cowl, aprons ----
 for s in (-1, 1):
     tx = s * (W / 2 - 0.25); tz = REAR + 0.32
@@ -201,6 +209,18 @@ for s in (-1, 1):
     box((s * (W / 2 - 0.12), HOODY - 0.17, (FRONT + REAR) / 2), (0.03, 0.24, FRONT - REAR - 0.1), EPAINT, bevel=0.01)
 box((0, HOODY - 0.05, REAR - 0.02), (W - 0.2, 0.05, 0.16), TEXP, bevel=0.02)  # cowl
 for s in (-1, 1): box((s * 0.35, HOODY - 0.21, Z + 0.15), (0.03, 0.12, 0.1), STEEL, rot=(0, 0, s * 0.3), bevel=0.006)  # engine-mount brackets
+
+for s_ in (-1, 1):
+    box((s_ * (W / 2 - 0.1), HOODY - 0.07, (FRONT + REAR) / 2 + 0.05), (0.16, 0.025, FRONT - REAR - 0.05), EPAINT, bevel=0.01)  # fender rail shelf
+    box((s_ * (W / 2 - 0.2), HOODY - 0.3, (FRONT + REAR) / 2 + 0.1), (0.14, 0.32, FRONT - REAR - 0.3), TEXP, rot=(0, 0, s_ * -0.25), bevel=0.03)  # wheelhouse liner hump
+    box((s_ * (W / 2 - 0.3), Y - 0.1, (FRONT + REAR) / 2), (0.12, 0.05, FRONT - REAR - 0.2), EPAINT, bevel=0.01)  # frame rail
+    tube([(s_ * (W / 2 - 0.18), HOODY - 0.1, REAR + 0.5), (s_ * (W / 2 - 0.2), HOODY - 0.11, Z + 0.3), (s_ * (W / 2 - 0.22), HOODY - 0.14, FRONT - 0.2)], 0.012, LOOM)  # fender harness
+box((0, HOODY - 0.035, RZ - 0.06), (W - 0.36, 0.022, 0.26), TEXP, bevel=0.012, seg=3)  # radiator top cover
+for xx in (-0.5, -0.17, 0.17, 0.5): cyl((xx, HOODY - 0.02, RZ - 0.06), 0.012, 0.012, PLAS, n=10)  # push-pin clips
+box((0.15, HOODY - 0.022, RZ - 0.08), (0.2, 0.004, 0.08), LABY, bevel=0.002)  # fan warning label
+box((-0.15, HOODY - 0.022, RZ - 0.08), (0.16, 0.004, 0.07), LABW, bevel=0.002)  # emissions/VECI label
+box((IP[0], IP[1] + 0.07, IP[2] + 0.14), (0.1, 0.004, 0.035), LABW, bevel=0.002)
+box((CB[0], CB[1] + 0.077, CB[2] - 0.06), (0.06, 0.004, 0.05), LABY, bevel=0.002)
 
 for o in bpy.data.objects:
     if o.type == 'MESH':

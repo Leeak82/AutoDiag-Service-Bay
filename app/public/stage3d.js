@@ -178,7 +178,7 @@ export function mountStage(wrap, canvas, hooks = {}) {
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
   scene.add(sun);
   const rimLight = new THREE.DirectionalLight('#8fb8ff', 0.7); rimLight.position.set(-5, 3, -4); scene.add(rimLight);
-  const work = new THREE.PointLight('#fff1d6', 2.2, 4, 1.6); scene.add(work);
+  const work = new THREE.PointLight('#fff1d6', 3.2, 4.5, 1.4); scene.add(work);
   buildShop(scene);
 
   const state = {
@@ -571,8 +571,8 @@ export function mountStage(wrap, canvas, hooks = {}) {
       logo.rotation.x = -Math.PI / 2; logo.position.set(0, y + 0.442, z - 0.02); eng.add(logo);
       const tb = cyl(0.05, 0.05, 0.08, alu, 24); at(tb, 0, y + 0.38, z + deep * 0.42, Math.PI / 2); eng.add(tb);
     }
-    const airbox = rbox(0.32, 0.22, 0.34, 0.04, plastic); at(airbox, W / 2 - 0.5, y + 0.2, front - 0.3); eng.add(airbox);
-    eng.add(register(tube([[W / 2 - 0.5, y + 0.32, front - 0.42], [W / 2 - 0.5, y + 0.42, z + deep * 0.62], [0.06, y + 0.4, z + deep * 0.5]], 0.045, rubber), 'part', 'intake', 'bay'));
+    const airbox = rbox(0.32, 0.22, 0.34, 0.04, plastic); at(airbox, -W / 2 + 0.42, y + 0.2, front - 0.32); eng.add(airbox);
+    eng.add(register(tube([[-W / 2 + 0.5, y + 0.3, front - 0.46], [-0.3, y + 0.42, z + deep * 0.62], [-0.04, y + 0.41, z + deep * 0.48]], 0.045, rubber), 'part', 'intake', 'bay'));
     const railX = -wide * 0.2;
     const rail = cyl(0.012, 0.012, deep * 0.8, std('#8c939a', 0.3, 0.9), 12); at(rail, railX, y + 0.33, z, Math.PI / 2); eng.add(rail);
     const port = new THREE.Group(); const stem = cyl(0.008, 0.008, 0.035, std('#b8bec4', 0.3, 0.95), 10); stem.position.y = 0.017; port.add(stem);
@@ -621,7 +621,7 @@ export function mountStage(wrap, canvas, hooks = {}) {
     eng.add(tube([[-0.1, y - 0.18, z + deep / 2], [-0.25, y - 0.2, front - 0.2], [-0.35, y - 0.15, front - 0.08]], 0.022, rubber));
     for (const s of [-1, 1]) eng.add(tube([[s * wide * 0.5, y - 0.02, z + 0.1], [s * (wide * 0.5 + 0.05), y - 0.22, z - 0.1], [s * 0.12, y - 0.36, z - deep / 2 - 0.4]], 0.03, std('#5d5753', 0.5, 0.7)));
     // battery, posts, clamps (CAD GLB when available)
-    const bx = -W / 2 + 0.52, bz = front - 0.42, by = y + 0.06;
+    const bx = W / 2 - 0.45, bz = front - 0.42  // passenger front corner (300 layout: IPM + airbox own the driver side), by = y + 0.06;
     const bat = new THREE.Group();
     const cadBat = cadClone('battery');
     let batAnchor = bat;
@@ -640,12 +640,12 @@ export function mountStage(wrap, canvas, hooks = {}) {
     at(bat, bx, by, bz); eng.add(register(bat, 'part', 'battery', 'bay', batAnchor));
     const clamp = rbox(0.045, 0.025, 0.05, 0.008, std('#8d8f91', 0.3, 0.9)); at(clamp, bx + 0.09, by + 0.165, bz); eng.add(clamp); refs.negClamp = clamp; refs.negClampHome = clamp.position.clone();
     eng.add(tube([[bx - 0.09, by + 0.18, bz], [bx - 0.15, by + 0.25, bz - 0.2], [-0.1, y + 0.1, z + 0.2]], 0.012, std('#8a1d16', 0.6, 0.1)));
-    eng.add(tube([[bx + 0.09, by + 0.18, bz], [bx + 0.18, by + 0.1, bz - 0.15], [-W / 2 + 0.32, y - 0.05, bz - 0.3]], 0.012, rubber));
+    eng.add(tube([[bx + 0.09, by + 0.18, bz], [bx + 0.18, by + 0.1, bz - 0.15], [W / 2 - 0.3, y - 0.05, bz - 0.3]], 0.012, rubber));
     probePoint(eng, 'bat+', 'bay', bx - 0.09, by + 0.185, bz - 0.035, [0, 1, -0.5]);
     probePoint(eng, 'bat-', 'bay', bx + 0.09, by + 0.185, bz - 0.035, [0, 1, -0.5]);
     // Integrated power module: CAD tub + lid, stage-built fuses/relays (each one interactive).
     const fb = buildIpm();
-    at(fb, W / 2 - 0.46, y + 0.2, rear + 0.24); eng.add(fb);
+    at(fb, -W / 2 + 0.3, y + 0.24, z - 0.02)  // driver-side fender, between strut tower and airbox; eng.add(fb);
     // ground strap + stud
     eng.add(register(tube([[-wide / 2 - 0.01, y + 0.08, z - 0.15], [-wide / 2 - 0.12, y + 0.16, z - 0.2], [-W / 2 + 0.32, y + 0.2, z - 0.22]], 0.01, std('#a7845a', 0.4, 0.85)), 'part', 'groundStrap', 'bay'));
     eng.add(at(cyl(0.014, 0.014, 0.02, std('#cfcfcf', 0.3, 0.95), 6), -wide / 2 - 0.01, y + 0.08, z - 0.15, 0, 0, Math.PI / 2));

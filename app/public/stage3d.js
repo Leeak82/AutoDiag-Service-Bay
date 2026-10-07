@@ -491,7 +491,7 @@ export function mountStage(wrap, canvas, hooks = {}) {
     const W = b.width;
     if (cadCache.has('c300Front')) {  // Blender shell already carries towers, rad support, cowl and aprons.
       const tag = decal(labelTexture(['3.6', 'V6 · 24V DOHC'], {w: 256, h: 128, bg: '#0b0c0d', fg: '#9aa3a8', size: 44}), 0.12, 0.06);
-      tag.rotation.set(-Math.PI / 2, 0, Math.PI); tag.position.set(0, y + 0.49, z - 0.05); eng.add(tag); return;  // reads upright from the cowl-side bay camera
+      tag.rotation.set(-Math.PI / 2, 0, Math.PI); tag.position.set(0, y + 0.495, z - 0.09); eng.add(tag); return;  // reads upright from the cowl-side bay camera
     }
     for (const s of [-1, 1]) {
       const t = cadClone('strutTower');

@@ -123,16 +123,38 @@ for s in (-1, 1):
 box((0, Y + 0.05, Z + DEEP / 2 + 0.015), (0.62, 0.44, 0.04), CAST, bevel=0.025)
 # ---- upper intake plenum: wide composite runner box with a raised center cover (Pentastar-style, no text) ----
 PY = Y + 0.4
-box((0, PY, Z - 0.02), (0.6, 0.06, DEEP * 0.84), PLEN, bevel=0.025, seg=4)        # wide flat base
-for k in range(6):  # short runner lobes down to each head
-    zz = Z - 0.27 + k * 0.105
-    for s_ in (-1, 1): box((s_ * 0.29, PY - 0.04, zz), (0.08, 0.06, 0.075), PLEN, rot=(0, 0, s_ * 0.4), bevel=0.02)
-box((0, PY + 0.04, Z - 0.03), (0.48, 0.03, DEEP * 0.7), PLEN, bevel=0.015, seg=3)   # step 1
-box((0, PY + 0.065, Z - 0.05), (0.3, 0.025, 0.36), PLEN, bevel=0.012, seg=3)        # step 2 (center cover)
-box((0, PY + 0.08, Z - 0.05), (0.18, 0.006, 0.2), MACH, bevel=0.003)                  # blank brushed badge plate
-for zz in (-0.3, -0.2, 0.2, 0.3): box((0, PY + 0.058, Z + zz), (0.44, 0.006, 0.012), PLEN, bevel=0.002)  # ribs fore/aft
-for zz in (-0.2, 0.12):
-    for xx in (-0.2, 0.2): cyl((xx, PY + 0.06, Z + zz), 0.009, 0.012, STEEL, n=6)
+import bmesh
+def surf(name, nu, nv, fn, m, thick=0.006, subd=1):
+    bm = bmesh.new(); vs = [[bm.verts.new(V(*fn(i / nu, j / nv))) for j in range(nv + 1)] for i in range(nu + 1)]
+    for i in range(nu):
+        for j in range(nv): bm.faces.new((vs[i][j], vs[i + 1][j], vs[i + 1][j + 1], vs[i][j + 1]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+    o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o); me.materials.append(m); o.parent = root
+    if thick: md = o.modifiers.new('s', 'SOLIDIFY'); md.thickness = thick; md.offset = -1
+    if subd: md = o.modifiers.new('sub', 'SUBSURF'); md.levels = subd; md.render_levels = subd
+    return o
+# Sculpted upper intake: one composite shell. Six runner ribs sweep out and rearward to each head; raised oval center cover.
+PHW, PZ0, PZ1 = 0.36, Z - 0.36, Z + 0.3
+def plenum(u, v):
+    x = (u * 2 - 1) * PHW; z = PZ0 + v * (PZ1 - PZ0); ax = abs(x) / PHW
+    edge = 1 - min(1, max(0, (ax - 0.82) / 0.18)) ** 2          # rolls down at the outboard edges onto the heads
+    ez = min(v, 1 - v) / 0.08; ez = 1 if ez > 1 else ez * ez * (3 - 2 * ez)
+    h = 0.055 * edge * ez - 0.06 * (1 - edge * ez)
+    if ax > 0.3:  # runner ribs: curve rearward as they flow outboard
+        t = (ax - 0.3) / 0.7; zc = z + 0.07 * t * t
+        ph = ((zc - (Z - 0.3)) / 0.105) % 1.0
+        h += 0.022 * math.sin(math.pi * ph) ** 2 * edge * ez * (1 - 0.5 * t)
+    ex, ezz = x / 0.15, (z - (Z - 0.04)) / 0.24; r = ex * ex + ezz * ezz
+    if r < 1.3: k = min(1, (1.3 - r) / 0.35); h += 0.03 * k * k * (3 - 2 * k)   # raised oval cover
+    return (x, PY + h, z)
+surf('upperIntake', 44, 40, plenum, PLEN, thick=0.008, subd=1)
+for s_ in (-1, 1):   # lower runner necks into each head (rounded, not boxes)
+    for k in range(3):
+        zz = Z - 0.25 + k * 0.2 + 0.05
+        tube([(s_ * 0.3, PY - 0.03, zz), (s_ * 0.34, PY - 0.09, zz + 0.02), (s_ * 0.33, PY - 0.14, zz + 0.03)], 0.03, PLEN)
+for (xx, zz) in ((-0.12, -0.24), (0.12, -0.24), (-0.12, 0.17), (0.12, 0.17)): cyl((xx, PY + 0.05, Z + zz), 0.009, 0.012, STEEL, n=6)
+torus((0, PY + 0.083, Z - 0.04), 0.135, 0.004, PLAS)   # cover parting line
 # ---- throttle body + intake tube to airbox (passenger/front-right per sim layout) ----
 TBZ = Z + DEEP * 0.42
 box((0, PY, TBZ - 0.04), (0.14, 0.09, 0.06), PLAS, bevel=0.02)
@@ -172,8 +194,8 @@ for s in (-1, 1):
     torus((s * 0.33, Y + 0.08, RZ - 0.08), 0.19, 0.015, PLAS)
     cyl((s * 0.33, Y + 0.08, RZ - 0.09), 0.06, 0.05, PLAS, axis='z')
     for k in range(7): box((s * 0.33, Y + 0.08, RZ - 0.09), (0.03, 0.34, 0.006), PLAS, rot=(0, 0.35, k * math.pi / 7), bevel=0)
-box((0, HOODY - 0.08, RZ + 0.04), (W - 0.3, 0.05, 0.12), EPAINT, bevel=0.015)  # upper rad support
-box((0, HOODY - 0.05, RZ + 0.02), (W - 0.6, 0.02, 0.06), PLAS, bevel=0.008)   # plastic sight shield
+box((0, HOODY - 0.2, RZ + 0.04), (W - 0.3, 0.05, 0.12), EPAINT, bevel=0.015)  # upper rad support
+box((0, HOODY - 0.17, RZ + 0.02), (W - 0.6, 0.02, 0.06), PLAS, bevel=0.008)   # plastic sight shield
 cyl((0.62, Y + 0.36, RZ - 0.02), 0.03, 0.03, PLAS, axis='y')  # rad cap neck
 # ---- hoses ----
 tube([(0.6, Y + 0.3, RZ - 0.04), (0.45, Y + 0.32, RZ - 0.25), (0.2, Y + 0.3, FZ + 0.02), (0.1, Y + 0.28, Z + DEEP / 2 - 0.02)], 0.022, RUB)  # upper
@@ -216,12 +238,41 @@ for s in (-1, 1): box((s * 0.35, HOODY - 0.21, Z + 0.15), (0.03, 0.12, 0.1), STE
 for s_ in (-1, 1):
     box((s_ * (W / 2 - 0.3), Y - 0.1, (FRONT + REAR) / 2), (0.1, 0.05, FRONT - REAR - 0.2), EPAINT, bevel=0.01)  # frame rail
     tube([(s_ * 0.74, HOODY - 0.1, REAR + 0.5), (s_ * 0.73, HOODY - 0.11, Z + 0.3), (s_ * 0.7, HOODY - 0.14, FRONT - 0.2)], 0.012, LOOM)  # fender harness
-box((0, HOODY - 0.035, RZ + 0.03), (W - 0.36, 0.022, 0.12), TEXP, bevel=0.012, seg=3)  # radiator top cover
-for xx in (-0.5, -0.17, 0.17, 0.5): cyl((xx, HOODY - 0.02, RZ + 0.03), 0.012, 0.012, PLAS, n=10)  # push-pin clips
-label((0.15, HOODY - 0.023, RZ + 0.03), 0.18, 0.055, LABY, rows=2, warn=True)  # fan warning label
-label((-0.15, HOODY - 0.023, RZ + 0.03), 0.15, 0.055, LABW, rows=3)  # emissions/VECI label
+box((0, HOODY - 0.155, RZ + 0.07), (W - 0.36, 0.022, 0.1), TEXP, bevel=0.012, seg=3)  # radiator top cover
+for xx in (-0.5, -0.17, 0.17, 0.5): cyl((xx, HOODY - 0.14, RZ + 0.07), 0.012, 0.012, PLAS, n=10)  # push-pin clips
+label((0.15, HOODY - 0.143, RZ + 0.07), 0.18, 0.055, LABY, rows=2, warn=True)  # fan warning label
+label((-0.15, HOODY - 0.143, RZ + 0.07), 0.15, 0.055, LABW, rows=3)  # emissions/VECI label
 label((IP[0], IP[1] + 0.07, IP[2] + 0.14), 0.1, 0.035, LABW, rows=1)
 label((CB[0], CB[1] + 0.077, CB[2] - 0.06), 0.06, 0.05, LABY, rows=2, warn=True)
+
+# ---- small parts: brackets, harness clips, studs, grommets on aprons, firewall, rad support ----
+import random; random.seed(300)
+for s_ in (-1, 1):
+    ax = s_ * 0.73
+    for k in range(6):
+        zz = REAR + 0.45 + k * 0.22
+        box((ax, HOODY - 0.13, zz), (0.012, 0.03, 0.022), PLAS, bevel=0.004)                 # push-in harness clip
+        if k % 2: cyl((ax - s_ * 0.004, HOODY - 0.26 - 0.04 * (k % 3), zz + 0.05), 0.008, 0.01, STEEL, axis='x', n=6)  # weld stud
+    box((ax, Y + 0.32, Z + 0.32), (0.02, 0.08, 0.1), STEEL, bevel=0.006)                    # relay/ABS bracket
+    box((ax - s_ * 0.03, Y + 0.33, Z + 0.32), (0.04, 0.05, 0.06), CONN, bevel=0.008)
+    cyl((ax, Y + 0.18, REAR + 0.6), 0.02, 0.012, RUB, axis='x', n=16)                           # grommet
+    tube([(ax - s_ * 0.01, HOODY - 0.13, REAR + 0.45), (ax - s_ * 0.06, Y + 0.28, Z + 0.32)], 0.006, LOOM)  # branch to bracket
+for k in range(7):   # firewall: grommets, studs, wiper-motor/HVAC bits
+    x = -0.6 + k * 0.2
+    cyl((x, Y + 0.3 + 0.08 * (k % 2), REAR + 0.065), 0.016 + 0.006 * (k % 3), 0.01, RUB if k % 2 else STEEL, axis='z', n=14)
+box((0.32, Y + 0.38, REAR + 0.1), (0.18, 0.1, 0.07), PLAS, bevel=0.02)                     # HVAC/wiper cover
+cyl((0.32, Y + 0.38, REAR + 0.15), 0.035, 0.03, STEEL, axis='z', n=16)
+tube([(-0.2, Y + 0.32, REAR + 0.07), (0.0, Y + 0.36, REAR + 0.1), (0.25, Y + 0.33, REAR + 0.08)], 0.009, LOOM)
+for x in (-0.55, -0.25, 0.25, 0.55):  # radiator support: latch, brackets, clips
+    box((x, HOODY - 0.2, RZ - 0.02), (0.04, 0.04, 0.02), STEEL, bevel=0.005)
+box((0, HOODY - 0.17, RZ + 0.1), (0.1, 0.04, 0.04), STEEL, bevel=0.008)                   # hood latch
+tube([(-0.6, HOODY - 0.2, RZ - 0.04), (0, HOODY - 0.23, RZ - 0.05), (0.6, HOODY - 0.2, RZ - 0.04)], 0.008, LOOM)  # front lamp harness
+for x in (-0.5, -0.1, 0.3): box((x, HOODY - 0.215, RZ - 0.05), (0.015, 0.025, 0.02), PLAS, bevel=0.004)
+tube([(0.33, Y + 0.2, RZ - 0.12), (0.1, Y + 0.22, RZ - 0.14), (-0.33, Y + 0.2, RZ - 0.12)], 0.006, LOOM)   # fan motor feed
+for s_ in (-1, 1): box((s_ * 0.33, Y + 0.2, RZ - 0.12), (0.035, 0.03, 0.025), CONN, bevel=0.005)
+tube([(BX + 0.05, Y + 0.24, REAR + 0.2), (BX + 0.2, Y + 0.3, REAR + 0.3), (BX + 0.35, Y + 0.25, REAR + 0.35)], 0.004, STEEL)  # brake line
+cyl((-0.15, Y + 0.25, Z - DEEP / 2 - 0.03), 0.02, 0.05, CAST, axis='y', n=12)   # PCV/oil fill neck
+cyl((-0.15, Y + 0.28, Z - DEEP / 2 - 0.03), 0.028, 0.012, LABY, n=16)            # yellow oil cap
 
 for o in bpy.data.objects:
     if o.type == 'MESH':

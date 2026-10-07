@@ -240,7 +240,7 @@ for s in (-1, 1):
         prim('cyl', 'stud', (s * 0.68 + 0.075 * math.cos(a), 0.975, tz + 0.075 * math.sin(a)), (0.016, 0.03, 0.016), CHROME, n=12).parent = shell
 # radiator support: upper tie bar + verticals + latch + core
 prim('box', 'radSupportUpper', (0, 0.8, BF + 0.04), (1.42, 0.06, 0.1), METAL, bevel=0.015).parent = shell
-prim('box', 'radCover', (0, 0.84, BF + 0.02), (1.3, 0.012, 0.2), TEX, bevel=0.005).parent = shell
+prim('box', 'radCover', (0, 0.84, BF + 0.1), (1.3, 0.012, 0.04), TEX, bevel=0.004).parent = shell
 for s in (-1, 1): prim('box', 'radSupportV', (s * 0.62, 0.56, BF + 0.04), (0.08, 0.48, 0.08), METAL, bevel=0.01).parent = shell
 prim('box', 'radiatorCore', (0, 0.56, BF - 0.0), (1.12, 0.42, 0.04), BLACK).parent = shell
 prim('box', 'hoodLatch', (0, 0.83, BF + 0.05), (0.1, 0.05, 0.05), METAL, bevel=0.005).parent = shell

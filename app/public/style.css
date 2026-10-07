@@ -293,3 +293,22 @@ body.stage3d .scene-controls{z-index:3}
   .scene-foot { margin: 0 8px 2px; }
 }
 #stageMore { display: none; }
+/* Phone: the app is a fixed-height column. The document never scrolls, so the
+   meter HUD can't slide over the 3D view, and the instrument sits between the
+   stage and the control bar instead of underneath the tool tray. */
+@media (max-width: 800px) {
+  html, body { height: 100dvh; overflow: hidden !important; overscroll-behavior: none; }
+  main { height: calc(100dvh - 58px) !important; min-height: 0 !important; display: flex !important; flex-direction: column !important; overflow: hidden !important; }
+  .workspace { flex: 1 1 0 !important; min-height: 0 !important; overflow: hidden !important; }
+  #sceneWrap { min-height: 150px !important; flex: 1 1 0 !important; }
+  #instrument { max-height: 206px !important; flex: 0 0 auto !important; margin: 0 8px 4px !important; display: flex !important; flex-direction: column !important; overflow: hidden !important; }
+  #instrument > * { flex-shrink: 0; }
+  #instrument .screen { flex: 1 1 auto !important; min-height: 34px !important; overflow: hidden !important; }
+  #instrument > :last-child:not(.probe-row):not(.screen) { display: none !important; }
+  #instrument select { min-height: 44px !important; height: 44px !important; }
+  #instrument .probe { min-height: 44px !important; }
+  /* status lines must not reflow the stage under the finger */
+  .scene-foot, #selection { white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; height: 18px !important; line-height: 18px !important; flex: 0 0 18px !important; }
+  #toast { top: 112px !important; bottom: auto !important; max-width: calc(100vw - 24px); }
+}
+body.stage3d #scene, body.stage3d #scene * { pointer-events: none !important; }

@@ -189,6 +189,7 @@ function renderGarage(){
 }
 function ensureBoard(){if(!play.board)play.board=freshBoard(SCENARIOS,play.elapsedMs||0);return play.board;}
 function startScenario(id,fromBoard){const switching=v.scenarioId!==id;const unfinished=!v.complete&&!v.verified&&typeof v.faultsCleared==='function'&&!v.faultsCleared();if(switching&&unfinished&&typeof v.worked==='function'&&v.worked()){if(!confirm('This car already has work on it. Release it as an angry comeback and drop $25?'))return;play=abandonToBoard(play,v.scenario);}if(fromBoard){const card=(play.board?.queue||[]).find(item=>item.scenarioId===id);play.board=takeFromBoard(play.board||ensureBoard(),id);play.jobComeback=Boolean(card?.comeback);play.returnId=play.jobComeback?id:'';play.jobOffer=card?.pay||offerFor(getScenario(id)||{});}else{play.returnId='';play.jobComeback=false;play.jobOffer=offerFor(getScenario(id)||{});}allowSave=false;const next=new Vehicle(null,id);localStorage.setItem('autodiag-v1',JSON.stringify({vehicle:next}));localStorage.setItem(PLAY_KEY,JSON.stringify(freshShift(play)));location.reload();}
+window.__startJob=id=>startScenario(id,true);
 const garageButton=$('#garageButton');
 if(garageButton)garageButton.onclick=()=>{const root=$('#garage');if(!root)return;root.hidden=!root.hidden;if(!root.hidden)renderGarage();};
 function renderHud(tutorial){

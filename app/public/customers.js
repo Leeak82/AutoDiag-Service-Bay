@@ -77,11 +77,23 @@ const DIALOGUE = {
     crank: 'It cranks hard. It just will not start.',
     again: 'No. Once it quit, it stayed quit.'
   },
+  'c300-ckp-01': {
+    when: 'It stalled in traffic and the light has been on since.',
+    light: 'Yes. A light came on. I did not write the code down.',
+    crank: 'It still turns over. It just will not fire.',
+    again: 'It died once in traffic and has not started since.'
+  },
   'civic-ckp-01': {
     when: 'It stalled in traffic and the light has been on since.',
     light: 'Yes. A light came on. I did not write the code down.',
     crank: 'It still turns over. It just will not fire.',
     again: 'It died once in traffic and has not started since.'
+  },
+  'c300-coil-02': {
+    when: 'This week. It almost catches, then it just cranks.',
+    light: 'The light flashes. I did not read a code.',
+    crank: 'It cranks, and once I smelled raw fuel.',
+    again: 'It almost starts, then it quits. That part repeats.'
   },
   'civic-coil-02': {
     when: 'This week. It almost catches, then it just cranks.',
@@ -89,17 +101,35 @@ const DIALOGUE = {
     crank: 'It cranks, and once I smelled raw fuel.',
     again: 'It almost starts, then it quits. That part repeats.'
   },
+  'c300-filter-03': {
+    when: 'The long crank showed up after I bought it. Now it will not start.',
+    light: 'No light that I noticed.',
+    crank: 'It turns a long time and never catches.',
+    again: 'It has been getting longer to crank. Not a flicker.'
+  },
   'civic-filter-03': {
     when: 'The long crank showed up after I bought it. Now it will not start.',
     light: 'No light that I noticed.',
     crank: 'It turns a long time and never catches.',
     again: 'It has been getting longer to crank. Not a flicker.'
   },
+  'c300-map-04': {
+    when: 'Fuel economy fell off last month. The surge showed up after that.',
+    light: 'Yes. A light came on. I did not write the code down.',
+    crank: 'It starts and idles. The trouble is the surge after that.',
+    again: 'It comes and goes. One minute it feels fine, then the surge is back.'
+  },
   'civic-map-04': {
     when: 'Fuel economy fell off last month. The surge showed up after that.',
     light: 'Yes. A light came on. I did not write the code down.',
     crank: 'It starts and idles. The trouble is the surge after that.',
     again: 'It comes and goes. One minute it feels fine, then the surge is back.'
+  },
+  'c300-ground-05': {
+    when: 'Another shop already tried a part. It still will not start.',
+    light: 'Yes. A light came on. The other shop said the code was still there.',
+    crank: 'It cranks. It will not fire, same as before the other shop touched it.',
+    again: 'No. It has not started since the first stall.'
   },
   'civic-ground-05': {
     when: 'Another shop already tried a part. It still will not start.',

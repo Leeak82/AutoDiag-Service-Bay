@@ -10,7 +10,7 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {bodyFor, PAINT, presetById, fitDistance, normalizeAssetManifest, DEV_ASSET_MANIFEST, assetBadge} from './stageConfig.js';
 
 const ACCENT = new THREE.Color('#4fa3ff');
-const FAMILY = {f150: 'v6', civic: 'i4', duramax: 'diesel', prius: 'hybrid'};
+const FAMILY = {c300: 'v6', f150: 'v6', civic: 'i4', duramax: 'diesel', prius: 'hybrid'};
 
 // Phone-friendly original CAD exports (mm). Scale 0.001 → stage meters.
 const CAD_PARTS = {
@@ -18,7 +18,10 @@ const CAD_PARTS = {
   sensor: {url: '/assets/parts/ckp_sensor.glb', scale: 0.001},
   battery: {url: '/assets/parts/battery.glb', scale: 0.001},
   goFuses: {url: '/assets/parts/fuse_box.glb', scale: 0.001},
-  engineTop: {url: '/assets/parts/v6_engine_top.glb', scale: 0.001}
+  engineTop: {url: '/assets/parts/v6_engine_top.glb', scale: 0.001},
+  pentastarTop: {url: '/assets/parts/pentastar_top.glb', scale: 0.001},
+  strutTower: {url: '/assets/parts/strut_tower.glb', scale: 0.001},
+  radSupport: {url: '/assets/parts/rad_support.glb', scale: 0.001}
 };
 const cadCache = new Map();
 function cadClone(key) {
@@ -432,7 +435,8 @@ export function mountStage(wrap, canvas, hooks = {}) {
     const latch = rbox(0.12, 0.03, 0.04, 0.01, std('#6f7b80', 0.4, 0.8)); at(latch, 0, -0.02, hoodLen - 0.04); hoodPivot.add(latch);
     root.add(register(hoodPivot, 'part', 'hood', 'bay', latch));
     refs.hood = hoodPivot;
-    const engineY = b.ride + 0.52;
+    const penta = v?.spec?.id === 'c300';
+    const engineY = penta ? b.hoodY - 0.6 : b.ride + 0.52;
     const eng = new THREE.Group(); eng.name = 'engine'; root.add(eng);
     refs.engineAnchor = new THREE.Object3D(); refs.engineAnchor.position.set(0, engineY + 0.22, bayZ - 0.02); root.add(refs.engineAnchor);
     buildEngine(eng, b, fam, engineY, bayZ - 0.05, bayFront, bayRear);
@@ -445,18 +449,38 @@ export function mountStage(wrap, canvas, hooks = {}) {
     return root;
   }
 
+
+  // Chrysler 300-style bay dressing: CAD strut towers + radiator support, and a 3.6 badge decal on the cover.
+  function buildPentastarBay(eng, b, y, z, front, rear) {
+    const W = b.width;
+    for (const s of [-1, 1]) {
+      const t = cadClone('strutTower');
+      if (t) { t.scale.x *= -s; at(t, s * (W / 2 - 0.25), b.hoodY - 0.07, rear + 0.32); eng.add(t); }
+    }
+    const rs = cadClone('radSupport');
+    if (rs) { at(rs, 0, b.hoodY - 0.07, front + 0.02); eng.add(rs); }
+    const tag = decal(labelTexture(['3.6', 'V6 · 24V DOHC'], {w: 256, h: 128, bg: '#0b0c0d', fg: '#9aa3a8', size: 44}), 0.12, 0.06);
+    tag.rotation.x = -Math.PI / 2; tag.position.set(0, y + 0.5505, z - 0.03); eng.add(tag);
+    // cowl panel and wiper plenum along the windshield base
+    eng.add(at(rbox(W - 0.18, 0.05, 0.16, 0.02, std('#0d0e10', 0.75, 0.02)), 0, b.hoodY - 0.04, rear - 0.02));
+    // inner fender aprons
+    for (const s of [-1, 1]) eng.add(at(rbox(0.03, 0.22, front - rear - 0.1, 0.01, std('#1c1f23', 0.6, 0.2)), s * (W / 2 - 0.12), b.hoodY - 0.16, (front + rear) / 2));
+  }
+
   function buildEngine(eng, b, fam, y, z, front, rear) {
     const W = b.width;
     const alu = std('#a3a9ad', 0.38, 0.85), dark = std('#22272b', 0.55, 0.35), plastic = std('#15181a', 0.55, 0.05), rubber = std('#0f1112', 0.85, 0.02);
     const vee = fam === 'v6' || fam === 'diesel';
     const wide = fam === 'v6' ? 0.78 : fam === 'diesel' ? 0.86 : 0.6, deep = vee ? 0.76 : 0.62;
-    const cadEngine = fam === 'v6' ? cadClone('engineTop') : null;
+    const penta = state.v?.spec?.id === 'c300';
+    const cadEngine = penta ? cadClone('pentastarTop') : fam === 'v6' ? cadClone('engineTop') : null;
+    if (penta) buildPentastarBay(eng, b, y, z, front, rear);
     if (cadEngine) {
       at(cadEngine, 0, y, z); eng.add(cadEngine);
     }
     {
       // Procedural block/front cover/valve covers always render so the bay still reads as an engine under the CAD top.
-      const block = rbox(wide, 0.42, deep, 0.05, std('#6e7479', 0.45, 0.7)); at(block, 0, y, z); eng.add(block);
+      const block = rbox(wide, 0.42, deep, 0.05, penta ? std('#3b4044', 0.5, 0.6) : std('#6e7479', 0.45, 0.7)); at(block, 0, y, z); eng.add(block);
     }
     const pan = rbox(wide * 0.8, 0.14, deep * 0.9, 0.03, dark); at(pan, 0, y - 0.27, z); eng.add(pan);
     {
@@ -472,7 +496,7 @@ export function mountStage(wrap, canvas, hooks = {}) {
     refs.coils = [];
     const banks = vee ? [-1, 1] : [0];
     for (const s of banks) {
-      {
+      if (!(penta && cadEngine)) {
         const vc = rbox(vee ? 0.22 : 0.34, 0.1, deep * 0.92, 0.04, fam === 'diesel' ? std('#2b2f33', 0.5, 0.4) : alu);
         at(vc, s * wide * 0.33, y + 0.27, z, 0, 0, s * -0.45); eng.add(vc);
       }
@@ -827,7 +851,8 @@ export function mountStage(wrap, canvas, hooks = {}) {
     const pr = presetById(id);
     const target = targetPoint(pr.target);
     const dir = new THREE.Vector3(...pr.dir).normalize();
-    const dist = pr.dist ? pr.dist * (camera.aspect < 1 ? 1.15 : 1) : fitDistance(pr.radius, camera.fov, camera.aspect);
+    const r = pr.radius;
+    const dist = pr.dist ? pr.dist * (camera.aspect < 1 ? 1.15 : 1) : fitDistance(r, camera.fov, camera.aspect);
     return {pos: target.clone().add(dir.multiplyScalar(dist)), target, pr};
   }
   function applyCutaways() {

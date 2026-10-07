@@ -44,13 +44,15 @@ export const BODY = {
   'gas-truck': {style: 'truck', length: 5.3, width: 2.02, ride: 0.3, wheel: 0.43, front: 1.62, rear: -1.95, hoodY: 1.3, beltY: 1.32, roofY: 1.95, cabFront: 0.62, cabRear: -1.05},
   'diesel-pickup': {style: 'truck', length: 5.6, width: 2.06, ride: 0.34, wheel: 0.45, front: 1.7, rear: -2.1, hoodY: 1.4, beltY: 1.4, roofY: 2.02, cabFront: 0.6, cabRear: -1.15},
   'gas-sedan': {style: 'sedan', length: 4.6, width: 1.8, ride: 0.18, wheel: 0.33, front: 1.38, rear: -1.32, hoodY: 0.98, beltY: 1.0, roofY: 1.42, cabFront: 0.45, cabRear: -1.1},
+  // 2011-2014 full-size RWD sedan proportions: 5.04 m long, 1.90 m wide, 1.48 m tall, 3.05 m wheelbase, long hood.
+  'fullsize-sedan': {style: 'sedan', length: 5.04, width: 1.9, ride: 0.17, wheel: 0.36, front: 1.52, rear: -1.53, hoodY: 1.02, beltY: 1.04, roofY: 1.48, cabFront: 0.75, cabRear: -1.2},
   hybrid: {style: 'hatch', length: 4.5, width: 1.76, ride: 0.17, wheel: 0.32, front: 1.36, rear: -1.34, hoodY: 0.96, beltY: 0.98, roofY: 1.48, cabFront: 0.5, cabRear: -1.5}
 };
 export function bodyFor(vehicle) {
   return BODY[vehicle?.spec?.platform] || BODY['gas-truck'];
 }
 
-export const PAINT = {f150: '#1f3e66', civic: '#7a1d22', duramax: '#4c4f52', prius: '#d9dfe2'};
+export const PAINT = {c300: '#2c3036', f150: '#1f3e66', civic: '#7a1d22', duramax: '#4c4f52', prius: '#d9dfe2'};
 
 // Camera presets. dir points from the target to the camera; radius is the
 // sphere the framing must contain. view tells the simulator which work area

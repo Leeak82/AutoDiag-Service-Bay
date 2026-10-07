@@ -224,6 +224,46 @@ export const VEHICLES = [
       pcm: 'CDI input',
       cmp: 'Pickup sense'
     }
+  },
+  {
+    id: 'c300',
+    name: '2012 Chrysler 300-style sedan',
+    badge: '300 · 3.6L V6',
+    platform: 'fullsize-sedan',
+    engine: '3.6L DOHC V6',
+    engineFamily: 'v6',
+    kind: 'car',
+    theme: 'silver',
+    obd: 'obd2',
+    fuelSystem: 'gas',
+    rpmSource: 'ckp',
+    requiresPcm: true,
+    minLevel: 1,
+    restV: 12.55, crankV: 10.3, runV: 14.2, weakRest: 11.2, weakCrank: 8.1,
+    idleRpm: 650, crankRpm: 220,
+    fuelPsi: 58, fuelPsiLow: 15, fuelMin: 40, fuelLabel: 'Fuel rail pressure',
+    compression: 185, compressionLow: 95, compressionMin: 135,
+    refV: 5.0, groundDrop: 0.03, badGround: 1.6, ectC: 92, mapKpa: 32,
+    blurb: 'Full-size rear-drive sedan with a 3.6L DOHC V6. Composite upper intake, coil-on-plug, and an integrated power module (IPM) under the hood.',
+    systems: [
+      {name: '12V power', detail: 'Battery and IPM fuses 4 / 28 / 31'},
+      {name: 'Fuel', detail: 'In-tank pump, IPM cavity 28'},
+      {name: 'Ignition', detail: 'Coil-on-plug, six coils'},
+      {name: 'Sensors', detail: 'CKP / CMP on shared 5V references'}
+    ],
+    components: [['fuelFilter', 'fuel-filter'], ['map', 'map-sensor'], ['ect', 'temp-sensor']],
+    labels: {
+      ...F150_LABELS,
+      sensor: 'CRANKSHAFT POSITION SENSOR',
+      connector: 'CKP',
+      fuse: 'IPM 31',
+      fuseName: 'Engine module fuse',
+      relay: 'FUEL PUMP',
+      relayName: 'Fuel pump relay',
+      schematic: 'ENGINE MANAGEMENT / 3.6L V6 / F855 5V REF',
+      coil: 'COIL 1'
+    },
+    pinLabels: {sig: 'CKP · 2 · SIG', ref: 'CKP · 1 · 5V REF (F855)', gnd: 'CKP · 3 · LOW REF'}
   }
 ];
 
@@ -302,6 +342,66 @@ export const SCENARIOS = [
     cause: 'G101 had a high-resistance ground. The sensor reference was present, but the ground drop pulled the crank signal out of range.'
   }),
 
+  job({
+    id: 'c300-ckp-01', vehicleId: 'c300', category: 'sensor', minLevel: 1, xp: 150,
+    title: 'Big sedan cranks, will not start',
+    customer: 'R. Okafor', mileage: 96340, difficulty: 'Technician',
+    complaint: 'The 300 cranks normally but will not fire. It stumbled on the highway yesterday, then died in the driveway this morning.',
+    faults: [{component: 'ckp', condition: 'failed'}],
+    codes: [{code: 'P0335', description: 'Crankshaft position sensor A circuit'}],
+    freeze: {dtc: 'P0335', rpm: '0 RPM', coolant: '88 °C', note: 'Cranking snapshot.'},
+    repair: {procedure: 'sensor-bolt', component: 'ckp', part: 'CKP sensor'},
+    proof: {confirm: ['complaint'], test: ['dtc', 'rpm', 'reference', 'ground', 'signal', 'continuity']},
+    cause: 'The crankshaft position sensor had failed. The F855 5V reference, ground and signal wiring tested good.'
+  }),
+  job({
+    id: 'c300-coil-02', vehicleId: 'c300', category: 'electrical', minLevel: 1, xp: 130,
+    title: 'Cranks with a misfire code',
+    customer: 'A. Shah', mileage: 61500, difficulty: 'Apprentice',
+    complaint: 'Car cranks and almost starts, then nothing. The light flashes. It smelled like raw fuel once.',
+    faults: [{component: 'coil', condition: 'failed'}],
+    codes: [{code: 'P0301', description: 'Cylinder 1 misfire'}],
+    freeze: {dtc: 'P0301', rpm: '240 RPM', coolant: '88 °C', note: 'Cranking misfire snapshot.'},
+    repair: {procedure: 'coil', component: 'coil', part: 'Cylinder 1 coil'},
+    proof: {confirm: ['complaint'], test: ['complaint', 'dtc', 'spark']},
+    cause: 'The cylinder 1 coil had failed open. Spark was absent at that coil while the rest of the start system still cranked.'
+  }),
+  job({
+    id: 'c300-filter-03', vehicleId: 'c300', category: 'mechanical', minLevel: 2, xp: 140,
+    title: 'Long crank, no codes',
+    customer: 'K. Ito', mileage: 99010, difficulty: 'Technician',
+    complaint: 'Sedan takes a long crank and now will not start. No light. The customer just bought it from an auction.',
+    faults: [{component: 'fuelFilter', condition: 'failed'}],
+    repair: {procedure: 'service-part', component: 'fuelFilter', part: 'Fuel filter'},
+    proof: {confirm: ['complaint'], test: ['complaint', 'fuel', 'rpm']},
+    cause: 'The fuel filter was clogged. Rail pressure was far below the turbo engine’s requirement and no code was set.'
+  }),
+  job({
+    id: 'c300-map-04', vehicleId: 'c300', category: 'sensor', minLevel: 2, xp: 150,
+    title: 'Runs, but the trim is wrong',
+    customer: 'P. Rossi', mileage: 54020, difficulty: 'Technician',
+    complaint: 'Car starts and idles, but it surges and the light is on. Fuel economy fell off last month.',
+    comeback: true,
+    faults: [{component: 'map', condition: 'intermittent'}],
+    codes: [{code: 'P0106', description: 'Manifold pressure sensor range'}],
+    freeze: {dtc: 'P0106', rpm: '680 RPM', coolant: '90 °C', note: 'Idle snapshot with an implausible MAP reading.'},
+    diagramPins: ['map'],
+    repair: {procedure: 'service-part', component: 'map', part: 'MAP sensor'},
+    proof: {confirm: ['complaint'], test: ['complaint', 'dtc', 'map']},
+    cause: 'The MAP sensor was stuck reading atmosphere. The engine could still idle, but fuel control was wrong until the sensor was replaced.'
+  }),
+  job({
+    id: 'c300-ground-05', vehicleId: 'c300', category: 'electrical', minLevel: 3, xp: 170,
+    title: 'Sensor code, still no start',
+    customer: 'E. Clark', mileage: 128440, difficulty: 'Lead',
+    complaint: 'Car cranks, no start, crank-sensor code. A sensor was already replaced at another shop and it still will not start.',
+    faults: [{circuit: 'sensorGround', condition: 'high resistance'}],
+    codes: [{code: 'P0335', description: 'Crankshaft position sensor A circuit'}],
+    freeze: {dtc: 'P0335', rpm: '0 RPM', coolant: '84 °C', note: 'After a sensor was replaced elsewhere.'},
+    repair: {procedure: 'circuit', component: null, part: 'Sensor ground repair'},
+    proof: {confirm: ['complaint'], test: ['complaint', 'dtc', 'ground']},
+    cause: 'The sensor ground was high resistance. A new crank sensor could not fix a circuit that still dropped too much voltage.'
+  }),
   job({
     id: 'civic-ckp-01', vehicleId: 'civic', category: 'sensor', minLevel: 1, xp: 140,
     title: 'Sedan cranks, will not start',

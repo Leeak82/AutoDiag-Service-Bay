@@ -1100,6 +1100,18 @@ export function mountStage(wrap, canvas, hooks = {}) {
       if (first) setPreset(state.preset, false);
     },
     setPreset,
+    // Dev/test helper: visible meshes whose world bounds intersect [min,max] (used to hunt occluders without screenshots).
+    debugMeshes(min, max) {
+      const out = [], bb = new THREE.Box3(), q = new THREE.Box3(new THREE.Vector3(...min), new THREE.Vector3(...max));
+      rig.updateMatrixWorld(true);
+      rig.traverse(o => {
+        if (!o.isMesh) return; let vis = true; for (let n = o; n; n = n.parent) if (!n.visible) vis = false;
+        if (!vis || o.material?.visible === false) return; bb.setFromObject(o); if (!bb.intersectsBox(q)) return;
+        const path = []; for (let n = o; n && n !== rig; n = n.parent) path.push(n.name || n.type);
+        out.push({path: path.slice(0, 4).join('<'), min: bb.min.toArray().map(v => +v.toFixed(2)), max: bb.max.toArray().map(v => +v.toFixed(2))});
+      });
+      return out;
+    },
     // Test/screenshot hook: place the orbit camera explicitly (world coords).
     modelNodes() { const o = []; rig.traverse(n => { if (/300|^cad-/.test(n.name)) o.push(n.name); }); return o.concat([...cadCache.keys()].map(k => 'cache:' + k)); },
     look(target, pos) { state.tween = null; camera.position.set(...pos); controls.target.set(...target); controls.update(); state.dirty = true; },

@@ -182,7 +182,7 @@ label((AB[0], AB[1] + 0.117, AB[2]), 0.12, 0.07, LABW)  # filter label  # bellow
 tube([(AB[0] + 0.05, AB[1] - 0.08, AB[2] + 0.17), (AB[0] + 0.1, AB[1] - 0.12, FRONT + 0.02)], 0.035, TEXP)  # fresh-air snorkel
 # ---- accessory drive (front of engine) ----
 FZ = Z + DEEP / 2 + 0.06
-DY = 0.14  # accessory drive raised so it reads from the bumper-side bay camera
+DY = 0.05  # accessory drive raised so it reads from the bumper-side bay camera
 pul = [(0.0, Y + DY - 0.14, 0.09), (-0.22, Y + DY + 0.12, 0.06), (0.22, Y + DY + 0.1, 0.05), (0.05, Y + DY + 0.18, 0.035), (-0.08, Y + DY + 0.02, 0.03), (0.25, Y + DY - 0.12, 0.055)]
 for k, (x, y, r) in enumerate(pul):
     cyl((x, y, FZ), r, 0.03, MACH if k else STEEL, axis='z', n=36)
@@ -199,13 +199,13 @@ cyl((0.22, Y + DY + 0.1, FZ - 0.05), 0.045, 0.08, CAST, axis='z', n=24)  # power
 RZ = FRONT - 0.06
 box((0, Y + 0.08, RZ), (W - 0.44, 0.52, 0.04), CORE, bevel=0.004)
 for s in (-1, 1): box((s * (W / 2 - 0.2), Y + 0.08, RZ), (0.06, 0.56, 0.06), PLAS, bevel=0.012)  # end tanks
-box((0, Y + 0.2, RZ - 0.05), (W - 0.5, 0.5, 0.05), PLAS, bevel=0.03)  # fan shroud
+box((0, Y + 0.12, RZ - 0.05), (W - 0.5, 0.5, 0.05), PLAS, bevel=0.03)  # fan shroud
 for s in (-1, 1):
-    torus((s * 0.33, Y + 0.2, RZ - 0.08), 0.19, 0.015, PLAS)
-    cyl((s * 0.33, Y + 0.2, RZ - 0.09), 0.06, 0.05, PLAS, axis='z')
-    for k in range(7): box((s * 0.33, Y + 0.2, RZ - 0.09), (0.03, 0.34, 0.006), PLAS, rot=(0, 0.35, k * math.pi / 7), bevel=0)
-box((0, HOODY - 0.2, RZ + 0.04), (W - 0.3, 0.05, 0.12), EPAINT, bevel=0.015)  # upper rad support
-box((0, HOODY - 0.17, RZ + 0.02), (W - 0.6, 0.02, 0.06), PLAS, bevel=0.008)   # plastic sight shield
+    torus((s * 0.33, Y + 0.12, RZ - 0.08), 0.19, 0.015, PLAS)
+    cyl((s * 0.33, Y + 0.12, RZ - 0.09), 0.06, 0.05, PLAS, axis='z')
+    for k in range(7): box((s * 0.33, Y + 0.12, RZ - 0.09), (0.03, 0.34, 0.006), PLAS, rot=(0, 0.35, k * math.pi / 7), bevel=0)
+box((0, HOODY - 0.2, RZ + 0.1), (W - 0.3, 0.05, 0.06), EPAINT, bevel=0.015)  # upper rad support
+box((0, HOODY - 0.17, RZ + 0.12), (W - 0.6, 0.02, 0.03), PLAS, bevel=0.008)   # plastic sight shield
 cyl((0.62, Y + 0.36, RZ - 0.02), 0.03, 0.03, PLAS, axis='y')  # rad cap neck
 # ---- hoses ----
 tube([(0.6, Y + 0.3, RZ - 0.04), (0.45, Y + 0.32, RZ - 0.25), (0.2, Y + 0.3, FZ + 0.02), (0.1, Y + 0.28, Z + DEEP / 2 - 0.02)], 0.022, RUB)  # upper
@@ -224,8 +224,12 @@ BX = -W / 2 + 0.52
 cyl((BX, Y + 0.12, REAR + 0.06), 0.14, 0.11, EPAINT, axis='z', n=40, bevel=0.02)
 torus((BX, Y + 0.12, REAR + 0.115), 0.12, 0.006, EPAINT)
 cyl((BX, Y + 0.12, REAR + 0.2), 0.032, 0.16, CAST, axis='z', n=24)
-box((BX, Y + 0.19, REAR + 0.2), (0.08, 0.07, 0.11), HDPE, bevel=0.02)
-cyl((BX, Y + 0.24, REAR + 0.2), 0.026, 0.02, CAPY)
+box((BX, Y + 0.2, REAR + 0.2), (0.12, 0.09, 0.14), HDPE, bevel=0.03, seg=4)   # brake fluid reservoir (translucent)
+box((BX, Y + 0.17, REAR + 0.2), (0.125, 0.004, 0.145), INK, bevel=0)                    # fluid line seen through the wall
+cyl((BX, Y + 0.255, REAR + 0.19), 0.03, 0.025, CAPY, n=24)                               # yellow cap
+for k in range(10): box((BX + 0.03 * math.cos(k * 0.628), Y + 0.258, REAR + 0.19 + 0.03 * math.sin(k * 0.628)), (0.006, 0.02, 0.006), CAPY, bevel=0)  # cap grip ribs
+box((BX + 0.065, Y + 0.19, REAR + 0.2), (0.02, 0.025, 0.03), CONN, bevel=0.004)            # level sensor connector
+tube([(BX + 0.075, Y + 0.19, REAR + 0.2), (BX + 0.2, Y + 0.24, REAR + 0.3), (-0.6, HOODY - 0.14, REAR + 0.5)], 0.005, LOOM)
 for dx in (-0.03, 0.03): tube([(BX + dx, Y + 0.12, REAR + 0.26), (BX + dx * 3, Y + 0.05, REAR + 0.32), (BX + dx * 6, Y - 0.05, REAR + 0.2)], 0.004, STEEL)
 # ---- IPM housing surround + main harness (IPM interactive fuse box itself stays procedural) ----
 IP = (-W / 2 + 0.3, Y + 0.24, Z - 0.02)
@@ -245,13 +249,18 @@ box((BAT, 0.46, 1.88), (0.3, 0.03, 0.22), PLAS, bevel=0.01)  # battery tray
 box((0, HOODY - 0.05, REAR - 0.02), (W - 0.2, 0.05, 0.16), TEXP, bevel=0.02)  # cowl
 for s in (-1, 1): box((s * 0.35, HOODY - 0.21, Z + 0.15), (0.03, 0.12, 0.1), STEEL, rot=(0, 0, s * 0.3), bevel=0.006)  # engine-mount brackets
 
+for s_ in (-1, 1):   # inner-fender detail: mid-height harness with P-clips, splash-shield bolts, ABS line
+    tube([(s_ * 0.71, Y + 0.3, REAR + 0.45), (s_ * 0.715, Y + 0.33, Z), (s_ * 0.7, Y + 0.28, FRONT - 0.3), (s_ * 0.62, Y + 0.25, FRONT - 0.15)], 0.009, LOOM)
+    for k in range(4): box((s_ * 0.712, Y + 0.31 + 0.01 * (k % 2), REAR + 0.6 + k * 0.3), (0.014, 0.022, 0.016), PLAS, bevel=0.004)
+    for k in range(5): cyl((s_ * 0.72, Y + 0.12, REAR + 0.5 + k * 0.25), 0.009, 0.008, STEEL, axis='x', n=8)
+    tube([(s_ * 0.7, Y + 0.2, REAR + 0.4), (s_ * 0.69, Y + 0.18, Z + 0.1), (s_ * 0.66, Y + 0.05, FRONT - 0.4)], 0.004, STEEL)
 for s_ in (-1, 1):
     box((s_ * (W / 2 - 0.3), Y - 0.1, (FRONT + REAR) / 2), (0.1, 0.05, FRONT - REAR - 0.2), EPAINT, bevel=0.01)  # frame rail
     tube([(s_ * 0.74, HOODY - 0.1, REAR + 0.5), (s_ * 0.73, HOODY - 0.11, Z + 0.3), (s_ * 0.7, HOODY - 0.14, FRONT - 0.2)], 0.012, LOOM)  # fender harness
 box((0, HOODY - 0.165, RZ + 0.1), (W - 0.36, 0.018, 0.035), TEXP, bevel=0.006, seg=3)  # radiator cover cut back to a narrow strip at the support
 for xx in (-0.5, -0.17, 0.17, 0.5): cyl((xx, HOODY - 0.153, RZ + 0.1), 0.01, 0.01, PLAS, n=10)  # push-pin clips
 # fan warning label dropped with the full-width cover
-label((-0.55, HOODY - 0.19, RZ + 0.04), 0.12, 0.05, LABW, rows=3)  # emissions/VECI label on the upper support
+label((-0.55, HOODY - 0.173, RZ + 0.1), 0.1, 0.04, LABW, rows=3)  # emissions/VECI label on the upper support
 label((IP[0], IP[1] + 0.07, IP[2] + 0.14), 0.1, 0.035, LABW, rows=1)
 label((CB[0], CB[1] + 0.077, CB[2] - 0.06), 0.06, 0.05, LABY, rows=2, warn=True)
 

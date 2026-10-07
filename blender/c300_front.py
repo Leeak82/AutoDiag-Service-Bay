@@ -17,6 +17,7 @@ PAINT = mat('paint', (0.022, 0.025, 0.03), 0.28, 0.6, coat=1.0)
 BLACK = mat('blackPlastic', (0.012, 0.012, 0.013), 0.55, 0.0)
 TEX = mat('texturedPlastic', (0.02, 0.021, 0.022), 0.85, 0.0)
 CHROME = mat('chrome', (0.9, 0.9, 0.92), 0.08, 1.0)
+APRON = mat('innerFenderPaint', (0.24, 0.25, 0.26), 0.4, 0.55, coat=0.4)
 METAL = mat('ePaintMetal', (0.13, 0.135, 0.14), 0.45, 0.7)
 RUBBER = mat('rubber', (0.008, 0.008, 0.008), 0.9, 0.0)
 LENS = mat('lens', (0.85, 0.9, 0.95), 0.02, 0.0, coat=1.0, alpha=0.25)
@@ -229,7 +230,7 @@ for s in (-1, 1):
     def apron(u, v, s=s):
         z = lerp(BR, BF, u); y = lerp(0.42, 0.97, v)
         return (s * (0.72 + 0.06 * v - 0.05 * math.exp(-((z - AXZ) / 0.25) ** 2) * (1 - v)), y, z)
-    grid_obj('apron', 30, 12, apron, METAL, subd=1, thick=0.008).parent = shell
+    grid_obj('apron', 30, 12, apron, APRON, subd=1, thick=0.008).parent = shell
     prim('box', 'upperRail', (s * 0.8, 0.93, (BR + BF) / 2), (0.1, 0.05, BF - BR), METAL, bevel=0.012).parent = shell
     # strut tower: domed cylinder with 3 stud bolts
     tz = BR + 0.45
@@ -239,11 +240,11 @@ for s in (-1, 1):
         a = k * 2 * math.pi / 3
         prim('cyl', 'stud', (s * 0.68 + 0.075 * math.cos(a), 0.975, tz + 0.075 * math.sin(a)), (0.016, 0.03, 0.016), CHROME, n=12).parent = shell
 # radiator support: upper tie bar + verticals + latch + core
-prim('box', 'radSupportUpper', (0, 0.8, BF + 0.04), (1.42, 0.06, 0.1), METAL, bevel=0.015).parent = shell
+prim('box', 'radSupportUpper', (0, 0.8, BF + 0.13), (1.42, 0.05, 0.06), METAL, bevel=0.015).parent = shell
 prim('box', 'radCover', (0, 0.84, BF + 0.1), (1.3, 0.012, 0.04), TEX, bevel=0.004).parent = shell
 for s in (-1, 1): prim('box', 'radSupportV', (s * 0.62, 0.56, BF + 0.04), (0.08, 0.48, 0.08), METAL, bevel=0.01).parent = shell
 prim('box', 'radiatorCore', (0, 0.56, BF - 0.0), (1.12, 0.42, 0.04), BLACK).parent = shell
-prim('box', 'hoodLatch', (0, 0.83, BF + 0.05), (0.1, 0.05, 0.05), METAL, bevel=0.005).parent = shell
+prim('box', 'hoodLatch', (0, 0.83, BF + 0.13), (0.1, 0.05, 0.05), METAL, bevel=0.005).parent = shell
 # cowl / plenum panel with vent slots + wiper pivots
 prim('box', 'cowlPanel', (0, 1.0, ZR + 0.02), (1.72, 0.03, 0.2), TEX, rot=(0.18, 0, 0), bevel=0.012).parent = shell
 for i in range(-14, 15): prim('box', 'cowlSlot', (i * 0.05, 1.018, ZR + 0.04), (0.012, 0.005, 0.1), BLACK).parent = shell

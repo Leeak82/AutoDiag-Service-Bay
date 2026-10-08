@@ -709,6 +709,14 @@ export function mountStage(wrap, canvas, hooks = {}) {
       sensor.add(at(new THREE.Mesh(new THREE.TorusGeometry(0.0165, 0.0025, 8, 24), std('#2b4a8c', 0.6, 0)), 0.02, 0, 0, 0, Math.PI / 2));
       sensor.add(at(cyl(0.022, 0.022, 0.004, std('#8b9196', 0.35, 0.85), 24), -0.012, 0, 0, 0, 0, Math.PI / 2));
     }
+    if (c300) {  // 300: read as a distinct part from below: black body, collar at the block, mounting ear under the 10 mm bolt, connector socket
+      const blk = std('#0c0d0e', 0.5, 0.15);
+      sensor.add(at(cyl(0.018, 0.018, 0.05, blk, 20), -0.004, 0, 0, 0, 0, Math.PI / 2));
+      sensor.add(at(cyl(0.023, 0.023, 0.006, blk, 20), 0.02, 0, 0, 0, 0, Math.PI / 2));
+      sensor.add(at(rbox(0.008, 0.028, 0.064, 0.004, blk), 0.006, 0, 0.024));
+      sensor.add(at(cyl(0.014, 0.014, 0.008, blk, 16), 0.006, 0, 0.045, 0, 0, Math.PI / 2));
+      sensor.add(at(rbox(0.03, 0.032, 0.03, 0.006, std('#17191b', 0.55, 0.1)), -0.04, 0, 0));
+    }
     at(sensor, sx - 0.03, sy, sz); g.add(register(sensor, 'part', 'sensor', 'under')); refs.sensor = sensor; refs.sensorHome = sensor.position.clone();
     const bolt = new THREE.Group();
     bolt.add(at(cyl(0.009, 0.009, 0.008, std('#c8ccd0', 0.25, 0.95), 6), 0, 0, 0, 0, 0, Math.PI / 2));
@@ -737,7 +745,8 @@ export function mountStage(wrap, canvas, hooks = {}) {
     // Named loom stubs for pin addressability when CAD is loaded (pin_C101_* live in the GLB).
     const loomCad = std('#121314', 0.8, 0.05);
     if (cadConn) conn.add(tube([[0.02, 0, 0], [0.07, 0.02, 0.02], [0.16, 0.08, 0.05]], 0.011, loomCad, 20));
-    at(conn, sx - 0.078, sy, sz); g.add(register(conn, 'part', 'connector', 'under', cb)); refs.conn = conn; refs.connHome = conn.position.clone();
+    // 300: connector nudged outboard so the sensor body shows
+    at(conn, sx - (c300 ? 0.1 : 0.078), sy, sz); g.add(register(conn, 'part', 'connector', 'under', cb)); refs.conn = conn; refs.connHome = conn.position.clone();
     const sensorLamp = new THREE.SpotLight('#fff1dc', 3, 0.9, 0.6, 0.5, 1.5); sensorLamp.position.set(sx - 0.35, sy + 0.25, sz + 0.3); sensorLamp.target = refs.ckpAnchor; g.add(sensorLamp);
     const colors = ['#c9302c', '#2f7fd8', '#1b1b1b'];
     ['ref', 'sig', 'gnd'].forEach((pid, i) => {
@@ -1005,7 +1014,8 @@ export function mountStage(wrap, canvas, hooks = {}) {
     const under = state.ui.view === 'under';
     const set = (name, vis) => { const o = rig.getObjectByName(name); if (o) o.visible = vis; };
     set('cab', !inside); set('doorL', !inside); set('leftPanel', !under && !inside); set('wheelLF', !under); set('innerL', !under); set('shelfL', !under); set('towerL', !under);
-    set('shell300', !under);  // 300 Blender body has a closed floor; from below it would hide the whole engine
+    set('shell300', !under);
+    rig.getObjectByName('bay300')?.traverse(o => { if (o.isMesh && /redCable/.test(o.material?.name || '')) o.visible = !under; });  // jump-post cable run would cross the CKP view  // 300 Blender body has a closed floor; from below it would hide the whole engine
     const fz = state.ui.view === 'fuses';
     if (refs.hood) refs.hood.visible = !fz;
     for (const n of ['towerR', 'innerR', 'shelfR']) set(n, !fz);
@@ -1031,7 +1041,7 @@ export function mountStage(wrap, canvas, hooks = {}) {
       if (p.kind === 'part' && p.id === 'hood' && state.v?.hood) return false;
       if (p.kind === 'part' && p.id === 'cover' && state.v && state.v.cover === false) return false;
       // Hand/socket taps never land on probe-pin hit spheres (they sit over the connector body when seen from below the 300).
-      if (p.kind === 'pin' && ['hand', 'socket8', 'socket10', 'socket16', 'wrench10', 'replacement', 'oil', 'sandpaper'].includes(state.ui.tool)) return false;
+      if (p.kind === 'pin' && ['hand', 'socket8', 'socket10', 'socket16', 'wrench10', 'torque', 'replacement', 'oil', 'sandpaper'].includes(state.ui.tool)) return false;
       return p.kind === 'pin' ? state.ui.available.pins.has(p.id) : (p.id === 'key' || p.id === 'engineCover' || state.ui.available.parts.has(p.id));
     });
     let hits = raycaster.intersectObjects(live, false);

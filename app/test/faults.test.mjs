@@ -43,17 +43,19 @@ export function open300(v) {  // battery - off at the jump post, lift up, pan pi
   while (v.panRetainers > 0 && v.bellyPan) v.act('panRetainer', 'hand');
   if (v.bellyPan) v.act('bellyPan', 'hand'); if (v.heatShield) v.act('heatShield', 'hand'); if (v.harnessClip) v.act('harnessClip', 'hand');
 }
-export function ckp300(v) {  // 2011 300 3.6 factory CKP procedure (CKP_REFERENCE.md), pass 1: no torque/relearn yet
+export function ckp300(v) {  // 2011 300 3.6 factory CKP procedure (CKP_REFERENCE.md): flush seat, 12 Nm torque, relearn
   v.ignition('KEY OFF');
   open300(v);
   if (v.connectors.ckp.connected) v.act('connector', 'hand');
   v.boltDirection = 'loosen'; for (let i = 0; i < 3; i++) v.act('bolt', 'socket10');
   v.act('sensor', 'hand'); v.act('sensor', 'sandpaper'); v.act('sensor', 'oil'); v.act('sensor', 'replacement'); v.act('sensor', 'hand');
   v.boltDirection = 'tighten'; for (let i = 0; i < 3; i++) v.act('bolt', 'socket10');
+  v.torqueSetting = 12; v.act('bolt', 'torque');
   v.act('connector', 'hand'); v.act('harnessClip', 'hand'); v.act('heatShield', 'hand'); v.act('bellyPan', 'hand');
   for (let i = 0; i < 4; i++) v.act('panRetainer', 'hand');
   v.act('lift', 'hand'); v.act('jumpNeg', 'wrench10');
   if (!v.connectors.pcm.connected) v.act('pcmConnector', 'hand');
+  const obd = v.obd; v.obd = true; v.ignition('KEY ON'); v.relearn(); v.ignition('KEY OFF'); v.obd = obd;  // scan tool: Cam/Crank Variation Relearn
 }
 function repair(v) {
   v.ignition('KEY OFF');

@@ -104,6 +104,8 @@ export class Vehicle {
     this.key = 'KEY OFF'; this.openFuses = new Set(); this.ipmPulled = new Set(); this.ipmInspected = null; this.hood = false; this.cover = true; this.fuseCover = true; this.bolt = 3; this.boltDirection = 'loosen'; this.compressionPeak = 0; this.obd = false; this.batteryConnected = true; this.ppe = false; this.lockedOut = false;
     // 300 CKP (factory procedure): reached from underneath, behind belly pan + heat shield, 10 mm bolt, oiled O-ring, flush seat.
     this.ckpUnder = spec.id === 'c300'; this.panRetainers = 4; this.bellyPan = true; this.panRefit = false; this.heatShield = true; this.harnessClip = true; this.boreClean = false; this.oringOiled = false; this.ckpSeat = 'flush'; this.badSeat = 0;
+    // 300 close-out (factory): 10 mm bolt to 12 Nm (9 ft-lb) on a torque wrench, then Cam/Crank Variation Relearn on the scan tool.
+    this.ckpReplaced = false; this.ckpTorqued = false; this.torqueSetting = 20; this.badTorque = 0; this.relearned = false; this.p0315 = false;
     this.coilOut = false; this.plugOut = false; this.dtc = (job.codes || []).length > 0; this.time = 0; this.crankTime = 0; this.runTime = 0; this.clearRun = 0; this.cleared = false; this.verified = false; this.complete = false;
     this.evidence = {}; this.history = []; this.penalties = 0; this.replacements = 0; this.wrongParts = 0; this.meterFuse = true; this.sequence = []; this.proofPenalty = false;
     for(const f of job.faults){
@@ -444,7 +446,8 @@ export class Vehicle {
       if(this.dtc) this.note('dtc', (this.scenario.codes || []).map(c => `${c.code} — ${c.description}`).join('; '));
       const ran = this.runTime >= 5000 && this.key === 'RUNNING' && this.evidence.rpmRestored && this.faultsCleared();
       const erased = !(this.scenario.codes || []).length || (this.cleared && this.runTime - this.clearRun >= 5000);
-      if(!this.dtc && ran && erased && !this.proofGaps().length){
+      if(ran && erased && this.relearnMissing() && !this.p0315){this.p0315 = true; this.log('Rescan: P0315 Crankshaft Position System Variation Not Learned. Run the Cam/Crank Variation Relearn (key ON, engine OFF).');}
+      if(!this.dtc && ran && erased && !this.proofGaps().length && !this.relearnMissing() && !this.p0315){
         this.verified = true;
         this.note('verified', this.scenarioId === 'f150-ckp-01'
           ? 'Engine running, RPM verified, P0335 did not return after clearing and rescan'
@@ -456,9 +459,10 @@ export class Vehicle {
       else this.note('rpm', `Scanner reports ${this.rpm()} RPM while cranking`);
     }
     if(record && page === 'live' && this.key === 'RUNNING' && this.rpm() > 600) this.note('rpmRestored', `Engine idling; scanner reports ${this.rpm()} RPM`);
-    return {connected:true, dtc:this.dtc, rpm:this.rpm(), battery:this.battery(), fuel:this.fuel(), ready:this.verified, codes:this.dtc ? this.scenario.codes : []};
+    const codes = [...(this.dtc ? (this.scenario.codes || []) : []), ...(this.p0315 ? [{code: 'P0315', description: 'Crankshaft Position System Variation Not Learned'}] : [])];
+    return {connected:true, dtc:this.dtc || this.p0315, rpm:this.rpm(), battery:this.battery(), fuel:this.fuel(), ready:this.verified, codes};
   }
-  clearCodes(){if(!this.scan('', false).connected && this.spec?.obd !== 'none') return 'Connect scanner and switch ignition on'; if(this.spec?.obd === 'none') return 'This model has no DTC memory'; this.dtc = false; this.cleared = true; this.clearRun = this.runTime; this.verified = false; return this.log('DTC memory cleared. Run engine for 5 seconds, inspect live RPM and rescan.');}
+  clearCodes(){if(!this.scan('', false).connected && this.spec?.obd !== 'none') return 'Connect scanner and switch ignition on'; if(this.spec?.obd === 'none') return 'This model has no DTC memory'; this.dtc = false; this.p0315 = false; this.cleared = true; this.clearRun = this.runTime; this.verified = false; return this.log('DTC memory cleared. Run engine for 5 seconds, inspect live RPM and rescan.');}
   ipmOpen(){const out = new Set(this.openFuses instanceof Set ? this.openFuses : []); if(this.ipmPulled instanceof Set) for(const c of this.ipmPulled) out.add(c); return out;}
   ipmVoltage(pin){const m = /^ipm(\d+)([ab])$/.exec(pin); if(!m) return null; const c = Number(m[1]); const b = this.battery(); if(m[2] === 'a') return b; if(this.ipmPulled?.has?.(c)) return 0; return this.openFuses?.has?.(c) ? 0 : b;}
   setIpmFuse(cavity, open = true){const c = Number(cavity); if(!(this.openFuses instanceof Set)) this.openFuses = new Set(Array.isArray(this.openFuses) ? this.openFuses : []); if(open) this.openFuses.add(c); else this.openFuses.delete(c); return [...this.openFuses].sort((a,b)=>a-b);}
@@ -629,6 +633,7 @@ export class Vehicle {
       if(!this.lifted || this.bellyPan) return access() || 'Remove the belly pan first';
       if(tool !== 'hand') return 'Push the heat shield back by hand';
       if(!this.heatShield && (this.connectors.ckp.connected === false || this.bolt < 3)) return 'Bolt the sensor and connect it before repositioning the heat shield';
+      if(!this.heatShield && this.ckpReplaced && !this.ckpTorqued) return 'Torque the 10 mm bolt to 12 Nm (9 ft-lb) with the torque wrench before repositioning the heat shield';
       this.heatShield = !this.heatShield; return this.log(this.heatShield ? 'CKP heat shield repositioned' : 'CKP heat shield pushed back; sensor in view below the exhaust manifold');
     }
     if(target === 'harnessClip'){
@@ -645,12 +650,15 @@ export class Vehicle {
       if(c.connected && this.harnessClip) return 'Release the harness retainer first';
       return undefined;
     }
+    if(target === 'bolt' && tool === 'torque') return this.torqueCkp();
     if(target === 'bolt'){
       if(tool !== 'socket10') return 'The CKP retaining bolt needs a 10 mm socket';
       if(this.connectors.ckp.connected) return `Disconnect ${conn} before working on the retaining bolt`;
       if(!this.components.ckp.installed) return 'Install the sensor before fitting its bolt';
       if(this.boltDirection === 'tighten' && this.ckpSeat !== 'flush'){this.badSeat += 1; if(this.badSeat === 1) this.penalties += 10; return this.log('Sensor is NOT flush to the block. Tightening now would break its mounting tang. Rock and twist it until it seats flush.');}
       this.bolt = Math.max(0, Math.min(3, this.bolt + (this.boltDirection === 'tighten' ? 1 : -1))); this.verified = false;
+      if(this.boltDirection === 'loosen') this.ckpTorqued = false;
+      if(this.bolt === 3 && this.ckpReplaced && !this.ckpTorqued) return this.log('10 mm retaining bolt snug. Final torque: 12 Nm (9 ft-lb) with the torque wrench.');
       return this.log(this.bolt === 0 ? '10 mm retaining bolt removed' : this.bolt === 3 ? '10 mm retaining bolt snug' : `Ratchet turned · ${this.boltDirection === 'tighten' ? this.bolt : 3 - this.bolt}/3`);
     }
     if(target === 'sensor'){
@@ -668,12 +676,42 @@ export class Vehicle {
       if(!this.boreClean) return 'Clean the bore first (sandpaper wrapped on a bolt), or the new sensor will not seat';
       if(!this.oringOiled) return 'Lube the new O-ring first (engine oil or silicone paste), or it can tear going in';
       ckp.installed = true; this.ckpSeat = 'cocked'; this.boltDirection = 'tighten'; this.finishReplacement('ckp');
+      this.ckpReplaced = true; this.ckpTorqued = false; this.relearned = false;
       return this.log('Replacement sensor started in the bore; rock and twist it (hand) until it sits flush');
     }
   }
+  // Click-type torque wrench on the 300 CKP bolt. Only 12 Nm (9 ft-lb) completes the step.
+  torqueCkp(){
+    if(!this.ckpUnder) return 'Nothing here calls for the torque wrench';
+    if(!this.lifted || this.bellyPan || this.heatShield) return 'Reach the CKP bolt from underneath first (lift up, belly pan off, heat shield back)';
+    if(this.connectors.ckp.connected) return 'Disconnect the CKP connector before torquing the bolt';
+    if(!this.components.ckp.installed) return 'Install the sensor before torquing its bolt';
+    if(this.ckpSeat !== 'flush') return 'Check the sensor sits flush to the block first (hand: rock and twist), or the tang breaks';
+    if(this.bolt < 3) return 'Run the bolt down snug with the 10 mm ratchet first, then set the torque wrench';
+    const nm = Number(this.torqueSetting), ft = Math.round(nm * 0.7376);
+    if(!(nm > 0)) return 'Set the torque wrench first';
+    if(nm < 12){this.ckpTorqued = false; return this.log(`Wrench clicked at ${nm} Nm (${ft} ft-lb): under spec. The bolt can work loose and the sensor air gap drifts. Spec is 12 Nm (9 ft-lb).`);}
+    if(nm > 12){this.ckpTorqued = false; this.badTorque += 1; if(this.badTorque === 1) this.penalties += 5; return this.log(`Over spec: ${nm} Nm (${ft} ft-lb) can crack the sensor's plastic ear or pull the threads out of the aluminum block. Back off and re-torque to 12 Nm (9 ft-lb).`);}
+    this.ckpTorqued = true; this.verified = false;
+    return this.log('Torque wrench clicked at 12 Nm (9 ft-lb): CKP bolt at factory spec');
+  }
+  relearnCheck(){
+    if(!this.ckpUnder) return 'No Cam/Crank Variation Relearn for this vehicle';
+    if(!this.scan('', false).connected) return 'Connect the scan tool and switch the key ON';
+    if(this.key !== 'KEY ON') return 'Relearn runs key ON, engine OFF';
+    if(!this.components.ckp.installed || this.connectors.ckp.connected === false) return 'Install and connect the crank sensor before the relearn';
+    return null;
+  }
+  relearn(){
+    const bad = this.relearnCheck(); if(bad) return bad;
+    this.relearned = true; this.verified = false;
+    return this.log('Cam/Crank Variation Relearn complete');
+  }
+  relearnMissing(){return Boolean(this.ckpUnder && this.ckpReplaced && !this.relearned);}
   ckpReassembly(){
     if(!this.ckpUnder) return null;
     const left = [];
+    if(this.ckpReplaced && !this.ckpTorqued) left.push('torque the CKP bolt to 12 Nm (9 ft-lb)');
     if(!this.heatShield) left.push('reposition the heat shield');
     if(!this.harnessClip) left.push('clip the harness retainer');
     if(!this.bellyPan || this.panRetainers < 4) left.push('refit the belly pan and its 4 retainers');
@@ -744,6 +782,7 @@ export class Vehicle {
       if(!this.proofPenalty){this.penalties += 15; this.proofPenalty = true;}
       return `Missing proof: ${gaps.join(', ')}. Close does not count until those tests are on the notes.`;
     }
+    if(this.relearnMissing()) return 'Scan tool: run the Cam/Crank Variation Relearn (key ON, engine OFF), clear codes, then verify. A new CKP is not learned yet.';
     const codeOpen = this.spec?.obd !== 'none' && this.dtc;
     if(!this.verified || this.key !== 'RUNNING' || !this.canRun() || codeOpen){
       return this.spec?.obd === 'none'

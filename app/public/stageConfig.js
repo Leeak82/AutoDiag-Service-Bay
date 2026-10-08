@@ -129,6 +129,7 @@ export const TOOL_DOCK = {
   spark: ['Spark Tester', 'Ignition', 'Inline tester on a lifted coil with a ground clip.'],
   socket8: ['8 mm Socket', 'Fasteners', 'Sensor retaining bolt. Each tap is one ratchet turn.'],
   wrench10: ['10 mm Wrench', 'Fasteners', 'Battery terminal clamp.'],
+  torque: ['Torque Wrench', 'Fasteners', 'Click-type, 10 mm socket. 300 CKP bolt: 12 Nm (9 ft-lb).'],
   socket16: ['16 mm Plug Socket', 'Fasteners', 'Spark plug removal and install.'],
   replacement: ['Parts Tray', 'Repair', 'Fit the replacement part to an empty bore.'],
   smoke: ['Smoke Machine', 'Leak testing', 'Find intake and vacuum leaks.'],

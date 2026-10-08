@@ -67,10 +67,15 @@ for(const [tag,vp,mobile] of [['desktop',{width:1280,height:800},false],['phone'
  if(c3){await tool('sandpaper');await part('sensor');await tool('oil');await part('sensor');await must(async()=>await V('boreClean')&&await V('oringOiled'),'bore/O-ring prep missing');}
  await tool('replacement');await part('sensor');
  if(c3){await shot('u4-sensor-started');await tool(sock);await part('bolt');await must(async()=>await V('badSeat')>=1&&await V('bolt')===0,'bad seat was not flagged');await tool('hand');await part('sensor');await must(async()=>await V('ckpSeat')==='flush','sensor not flush');}
- await tool(sock);await part('bolt');await part('bolt');await part('bolt');await tool('hand');await part('connector');
+ await tool(sock);await part('bolt');await part('bolt');await part('bolt');
+ // 300 final torque: an over-spec setting must not complete the step; 12 Nm (9 ft-lb) does
+ if(c3){await tool('torque');await p.selectOption('#torqueSet','18');await part('bolt');await must(async()=>!(await V('ckpTorqued')),'over-torque completed the step');await p.selectOption('#torqueSet','12');await part('bolt');await must(()=>V('ckpTorqued'),'12 Nm torque not recorded');await shot('u6-torque');}
+ await tool('hand');await part('connector');
  if(c3){await must(async()=>await V('bolt')===3,'bolt not snug');await part('harnessClip');await part('heatShield');await part('bellyPan');for(let i=0;i<4;i++)await part('panRetainer');
   await must(()=>p.evaluate(()=>{const v=window.__v;return v.heatShield&&v.harnessClip&&v.bellyPan&&v.panRetainers===4;}),'reassembly incomplete');await shot('u5-reassembled');
   await lift();await must(async()=>!(await V('lifted')),'lift still up');await tool('wrench10');await view('bay');await part('jumpNeg');await must(()=>V('batteryConnected'),'battery not reconnected');}
+ // 300: scan tool Cam/Crank Variation Relearn, key ON engine OFF, before start + clear + rescan
+ if(c3){await tool('scanner');await click('#keyOn');await click('[data-page="functions"]');await click('#relearn');await waitText('#scannerScreen','Relearn complete');await must(()=>V('relearned'),'relearn not recorded');await shot('08-relearn');}
  await tool('scanner');await click('[data-page="live"]');await crank(1900,'RUNNING');await waitText('#engineState','RUNNING');
  await click('[data-page="live"]');await p.waitForTimeout(400);await click('#clearCodes');
  // Rescan codes until the 5 s post-clear run completes (sim time can lag wall time under software GL).

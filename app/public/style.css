@@ -316,3 +316,5 @@ body.stage3d #scene, body.stage3d #scene * { pointer-events: none !important; }
 /* Zoom/control cluster must not swallow taps on pins/parts in the gaps between its buttons (phone wiring view: C200 pcm pin). */
 .scene-controls{pointer-events:none}
 .scene-controls > *{pointer-events:auto}
+
+.scan-fn{display:block;width:100%;margin:8px 0;padding:10px;font:12px var(--mono);text-align:left}.relearn-bar{height:8px;background:#1d2b27;border-radius:4px;overflow:hidden;margin-top:6px}.relearn-bar i{display:block;height:100%;background:#9fe0a0;transition:width .15s}.relearn-done{display:block;color:#9fe0a0;font-size:18px;margin-top:6px}

@@ -78,7 +78,8 @@ for(const [tag,vp,mobile] of [['desktop',{width:1280,height:800},false],['phone'
   await lift();await must(async()=>!(await V('lifted')),'lift still up');await tool('wrench10');await view('bay');await part('jumpNeg');await must(()=>V('batteryConnected'),'battery not reconnected');}
  // 300: scan tool Cam/Crank Variation Relearn, key ON engine OFF, before start + clear + rescan
  if(c3){await tool('scanner');await click('#keyOn');await click('[data-page="functions"]');await click('#relearn');await waitText('#scannerScreen','Relearn complete');await must(()=>V('relearned'),'relearn not recorded');await shot('08-relearn');}
- await tool('scanner');await click('[data-page="live"]');await crank(1900,'RUNNING');await waitText('#engineState','RUNNING');
+ await tool('scanner');await click('[data-page="live"]');await crank(1900,'RUNNING');await p.waitForFunction(()=>window.__v.key==='RUNNING'||document.querySelector('#engineState')?.textContent.includes('RUNNING'),null,{timeout:90000});  // sim state, not only the label (the label can lag under software GL)
+ 
  await click('[data-page="live"]');await p.waitForTimeout(400);await click('#clearCodes');
  // Rescan codes until the 5 s post-clear run completes (sim time can lag wall time under software GL).
  for(let i=0;i<12&&!(await p.evaluate(()=>window.__v.verified));i++){await p.waitForTimeout(1500);await click('[data-page="codes"]');}

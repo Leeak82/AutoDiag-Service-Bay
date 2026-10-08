@@ -71,7 +71,7 @@ for(const [tag,vp,mobile] of [['desktop',{width:1280,height:800},false],['phone'
  if(c3){await shot('u4-sensor-started');await tool(sock);await part('bolt');await must(async()=>await V('badSeat')>=1&&await V('bolt')===0,'bad seat was not flagged');await tool('hand');await part('sensor');await must(async()=>await V('ckpSeat')==='flush','sensor not flush');}
  await tool(sock);await part('bolt');await part('bolt');await part('bolt');
  // 300 final torque: an over-spec setting must not complete the step; 12 Nm (9 ft-lb) does
- if(c3){await tool('torque');await setTorque('18');await part('bolt');await must(async()=>!(await V('ckpTorqued')),'over-torque completed the step');await setTorque('12');await part('bolt');await must(()=>V('ckpTorqued'),'12 Nm torque not recorded');await shot('u6-torque');}
+ if(c3){await tool('torque');await setTorque('18');await part('bolt');await must(async()=>!(await V('ckpTorqued'))&&await V('badTorque')>=1,'over-torque gave no feedback or completed the step');await setTorque('12');await part('bolt');await must(()=>V('ckpTorqued'),'12 Nm torque not recorded');await shot('u6-torque');}
  await tool('hand');await part('connector');
  if(c3){await must(async()=>await V('bolt')===3,'bolt not snug');await part('harnessClip');await part('heatShield');await part('bellyPan');for(let i=0;i<4;i++)await part('panRetainer');
   await must(()=>p.evaluate(()=>{const v=window.__v;return v.heatShield&&v.harnessClip&&v.bellyPan&&v.panRetainers===4;}),'reassembly incomplete');await shot('u5-reassembled');

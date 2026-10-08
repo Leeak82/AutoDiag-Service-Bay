@@ -1053,7 +1053,7 @@ export function mountStage(wrap, canvas, hooks = {}) {
     // Hand/wrench taps go to the part under the finger; only probing tools snap to pins.
     const probing = ['dvom', 'scope', 'scopePro', 'light', 'spark'].includes(state.ui.tool);
     // Fasteners sit tight against the sensor: a socket tap goes to the fastener under the finger if any ray hit touches it.
-    const toolPref = {socket8: ['bolt'], socket10: ['bolt', 'battery'], socket16: ['plug']}[state.ui.tool];
+    const toolPref = {socket8: ['bolt'], socket10: ['bolt', 'battery'], torque: ['bolt'], socket16: ['plug']}[state.ui.tool];
     const prefHit = toolPref && hits.find(h => toolPref.includes(h.object.userData.pick.id));
     if (prefHit) return {...prefHit.object.userData.pick};
     const partHit = hits.find(h => h.object.userData.pick.kind !== 'pin' && !(h.object.userData.pick.id === 'bolt' && !toolPref && hits.some(o => o.object.userData.pick.kind !== 'pin' && o.object.userData.pick.id !== 'bolt'))) || hits.find(h => h.object.userData.pick.kind !== 'pin');

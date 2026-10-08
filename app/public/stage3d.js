@@ -709,15 +709,16 @@ export function mountStage(wrap, canvas, hooks = {}) {
       sensor.add(at(new THREE.Mesh(new THREE.TorusGeometry(0.0165, 0.0025, 8, 24), std('#2b4a8c', 0.6, 0)), 0.02, 0, 0, 0, Math.PI / 2));
       sensor.add(at(cyl(0.022, 0.022, 0.004, std('#8b9196', 0.35, 0.85), 24), -0.012, 0, 0, 0, 0, Math.PI / 2));
     }
+    let sensorAim = sensor;
     if (c300) {  // 300: read as a distinct part from below: black body, collar at the block, mounting ear under the 10 mm bolt, connector socket
       const blk = std('#0c0d0e', 0.5, 0.15);
-      sensor.add(at(cyl(0.018, 0.018, 0.05, blk, 20), -0.004, 0, 0, 0, 0, Math.PI / 2));
+      sensorAim = at(cyl(0.018, 0.018, 0.05, blk, 20), -0.004, 0, 0, 0, 0, Math.PI / 2); sensor.add(sensorAim);  // taps aim at the body, not the ear/socket bounding box
       sensor.add(at(cyl(0.023, 0.023, 0.006, blk, 20), 0.02, 0, 0, 0, 0, Math.PI / 2));
       sensor.add(at(rbox(0.008, 0.028, 0.064, 0.004, blk), 0.006, 0, 0.024));
       sensor.add(at(cyl(0.014, 0.014, 0.008, blk, 16), 0.006, 0, 0.045, 0, 0, Math.PI / 2));
       sensor.add(at(rbox(0.03, 0.032, 0.03, 0.006, std('#17191b', 0.55, 0.1)), -0.04, 0, 0));
     }
-    at(sensor, sx - 0.03, sy, sz); g.add(register(sensor, 'part', 'sensor', 'under')); refs.sensor = sensor; refs.sensorHome = sensor.position.clone();
+    at(sensor, sx - 0.03, sy, sz); g.add(register(sensor, 'part', 'sensor', 'under', sensorAim)); refs.sensor = sensor; refs.sensorHome = sensor.position.clone();
     const bolt = new THREE.Group();
     bolt.add(at(cyl(0.009, 0.009, 0.008, std('#c8ccd0', 0.25, 0.95), 6), 0, 0, 0, 0, 0, Math.PI / 2));
     bolt.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.013, 8, 6), new THREE.MeshBasicMaterial({visible: false})), 0, 0, 0));

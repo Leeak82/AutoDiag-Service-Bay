@@ -934,7 +934,7 @@ export function mountStage(wrap, canvas, hooks = {}) {
       const near = nearUnder(v);  // pan off: lower view closes in on the sensor area; back out once the torqued sensor's shield is back (pan refit)
       if (refs.panOffSeen !== undefined && refs.panOffSeen !== near && ui.view === 'under' && state.preset === 'underbody') setPreset('underbody');
       refs.panOffSeen = near;
-      refs.pan300.position.copy(refs.panHome); if (v.bellyPan === false) { refs.pan300.position.x += 0.16; refs.pan300.position.y -= 0.02; refs.pan300.rotation.z = 0.12; }  // slid inboard behind the sensor (clear of the line of sight), still in reach else refs.pan300.rotation.z = 0;
+      refs.pan300.position.copy(refs.panHome); if (v.bellyPan === false) { refs.pan300.position.x += 0.16; refs.pan300.position.y -= 0.02; refs.pan300.rotation.z = 0.12; } else refs.pan300.rotation.z = 0;  // slid inboard behind the sensor (clear of the line of sight), still in reach
       const n = Number.isFinite(v.panRetainers) ? v.panRetainers : 4; refs.panPins.forEach((p, i) => { p.visible = i < n || !!v.panRefit; if (v.bellyPan === false) p.visible = false; });
       refs.heatShield300.position.copy(refs.heatShieldHome); refs.heatShield300.rotation.z = 0; if (v.heatShield === false) { refs.heatShield300.position.y += 0.07; refs.heatShield300.rotation.z = -0.9; }
       refs.harnessClip300.position.copy(refs.harnessClipHome); if (v.harnessClip === false) { refs.harnessClip300.position.y -= 0.025; refs.harnessClip300.position.x -= 0.02; }

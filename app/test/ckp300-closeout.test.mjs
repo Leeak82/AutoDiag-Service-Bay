@@ -43,5 +43,5 @@ test('UI: torque wrench tool (300 only) with a setting select, FUNCS page with t
   assert.match(ui,/id=\\?"torqueSet\\?"/);assert.match(ui,/data-page=\\?"functions\\?"/);
   assert.match(ui,/Cam\/Crank Variation Relearn/);assert.match(ui,/relearn-bar/);assert.match(ui,/Relearn complete/);
   const st=readFileSync(new URL('../public/stage3d.js',import.meta.url),'utf8');
-  assert.match(st,/'wrench10', 'torque'/);assert.match(st,/torque: \['bolt'\]/);assert.match(st,/redCable[\s\S]{0,40}o\.visible = !under/);
+  assert.match(st,/'wrench10', 'torque'/);assert.match(st,/torque: \['bolt'\]/);assert.match(st,/\} else refs\.pan300\.rotation\.z = 0;/,'refitted pan must lie flat again (was swallowed by a comment)');assert.match(st,/redCable[\s\S]{0,40}o\.visible = !under/);
 });

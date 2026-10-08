@@ -931,10 +931,10 @@ export function mountStage(wrap, canvas, hooks = {}) {
     if (refs.shield) refs.shield.visible = Boolean(v.cover);
     if (refs.negClamp) { refs.negClamp.position.copy(refs.negClampHome); if (v.batteryConnected === false) { refs.negClamp.position.y += 0.06; refs.negClamp.position.x += 0.05; } }
     if (refs.pan300) {  // 300 CKP access layers follow the sim state
-      const panOff = v.bellyPan === false;  // pan off: lower view closes in on the sensor area (and back out when it is refitted)
-      if (refs.panOffSeen !== undefined && refs.panOffSeen !== panOff && ui.view === 'under' && state.preset === 'underbody') setPreset('underbody');
-      refs.panOffSeen = panOff;
-      refs.pan300.position.copy(refs.panHome); if (v.bellyPan === false) { refs.pan300.position.x += 0.25; refs.pan300.position.y -= 0.02; refs.pan300.rotation.z = 0.12; }  // slid inboard behind the sensor (clear of the line of sight), still in reach else refs.pan300.rotation.z = 0;
+      const near = nearUnder(v);  // pan off: lower view closes in on the sensor area; back out once the torqued sensor's shield is back (pan refit)
+      if (refs.panOffSeen !== undefined && refs.panOffSeen !== near && ui.view === 'under' && state.preset === 'underbody') setPreset('underbody');
+      refs.panOffSeen = near;
+      refs.pan300.position.copy(refs.panHome); if (v.bellyPan === false) { refs.pan300.position.x += 0.16; refs.pan300.position.y -= 0.02; refs.pan300.rotation.z = 0.12; }  // slid inboard behind the sensor (clear of the line of sight), still in reach else refs.pan300.rotation.z = 0;
       const n = Number.isFinite(v.panRetainers) ? v.panRetainers : 4; refs.panPins.forEach((p, i) => { p.visible = i < n || !!v.panRefit; if (v.bellyPan === false) p.visible = false; });
       refs.heatShield300.position.copy(refs.heatShieldHome); refs.heatShield300.rotation.z = 0; if (v.heatShield === false) { refs.heatShield300.position.y += 0.07; refs.heatShield300.rotation.z = -0.9; }
       refs.harnessClip300.position.copy(refs.harnessClipHome); if (v.harnessClip === false) { refs.harnessClip300.position.y -= 0.025; refs.harnessClip300.position.x -= 0.02; }
@@ -996,8 +996,9 @@ export function mountStage(wrap, canvas, hooks = {}) {
     if (named) { named.getWorldPosition(p); return p; }
     p.set(...t); const vehicle = rig.getObjectByName('vehicle'); if (vehicle) p.y += vehicle.position.y; return p;
   }
+  function nearUnder(v) { return Boolean(v && v.bellyPan === false && !(v.heatShield && v.ckpTorqued)); }
   function presetPose(id) {
-    const pr0 = presetById(id === 'engine' && state.v?.spec?.id === 'c300' ? (state.v?.hood ? 'engine300' : 'front34') : id === 'underbody' && state.v?.spec?.id === 'c300' ? (state.v?.bellyPan === false ? 'underbody300near' : 'underbody300') : id);  // 300 hood closed: front 3/4, not the hood top
+    const pr0 = presetById(id === 'engine' && state.v?.spec?.id === 'c300' ? (state.v?.hood ? 'engine300' : 'front34') : id === 'underbody' && state.v?.spec?.id === 'c300' ? (nearUnder(state.v) ? 'underbody300near' : 'underbody300') : id);  // 300 hood closed: front 3/4, not the hood top
     // 300 is left-hand drive: mirror interior camera directions so they look at the driver side.
     const pr = state.v?.spec?.id === 'c300' && pr0.view === 'interior' ? {...pr0, dir: [-pr0.dir[0], pr0.dir[1], pr0.dir[2]]} : pr0;
     const target = targetPoint(pr.target);

@@ -73,7 +73,9 @@ export const CAMERA_PRESETS = [
   {id: 'fusebox', label: 'Fuse box', view: 'fuses', target: 'ipm', dir: [0.08, 1, 0.38], dist: 0.36},
   {id: 'underbody', label: 'Underbody', view: 'under', target: 'ckp', dir: [-1, 0.12, 0.42], dist: 0.42},
   // 300: car on the lift, looking up at the passenger rear of the block from below (belly pan, heat shield, CKP).
-  {id: 'underbody300', label: 'Underbody', view: 'under', target: 'ckp', dir: [-0.8, -0.45, 0.4], dist: 0.62}
+  // Straight up from outboard: the car's length runs across the screen, the pan (then the sensor) fills a phone.
+  {id: 'underbody300', label: 'Underbody', view: 'under', target: 'ckp', dir: [-0.45, -0.89, 0.02], dist: 0.95, distPortrait: 1.0},
+  {id: 'underbody300near', label: 'Underbody', view: 'under', target: 'ckp', dir: [-0.45, -0.89, 0.02], dist: 0.5, distPortrait: 0.52}
 ];
 export const VIEW_DEFAULT_PRESET = {bay: 'engine', interior: 'interior', under: 'underbody', fuses: 'fusebox'};
 export function presetById(id) {

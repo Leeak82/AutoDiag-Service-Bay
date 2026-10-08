@@ -173,7 +173,9 @@ export function mountStage(wrap, canvas, hooks = {}) {
   controls.minDistance = 0.12; controls.maxDistance = 12; controls.maxPolarAngle = Math.PI * 0.94;
   controls.zoomSpeed = 0.9; controls.rotateSpeed = 0.7; controls.panSpeed = 0.7; controls.screenSpacePanning = true;
 
-  scene.add(new THREE.HemisphereLight('#cfe0ff', '#2a2a2a', 0.55));
+  const hemi = new THREE.HemisphereLight('#cfe0ff', '#2a2a2a', 0.55); scene.add(hemi);
+  // Lower engine view only: shop work-light fill from below so the underside reads instead of going to silhouettes.
+  const underFill = new THREE.DirectionalLight('#eef2f6', 0.6); underFill.visible = false; scene.add(underFill); scene.add(underFill.target);
   const sun = new THREE.DirectionalLight('#fff3e0', 1.6); sun.position.set(4, 7, 5); sun.castShadow = true;
   sun.shadow.mapSize.set(mobile ? 1024 : 2048, mobile ? 1024 : 2048);
   Object.assign(sun.shadow.camera, {near: 1, far: 20, left: -5, right: 5, top: 5, bottom: -5});
@@ -689,9 +691,11 @@ export function mountStage(wrap, canvas, hooks = {}) {
   function buildUnder(root, b, y, z) {
     const deep = 0.76;
     const g = new THREE.Group(); g.name = 'under'; root.add(g);
-    const alu = std('#9aa1a6', 0.42, 0.85);
-    g.add(at(cyl(0.26, 0.2, 0.26, alu, 36), 0, y - 0.06, z - deep / 2 - 0.12, Math.PI / 2));
-    g.add(at(cyl(0.18, 0.12, 0.6, std('#8e959a', 0.45, 0.8), 28), 0, y - 0.1, z - deep / 2 - 0.55, Math.PI / 2));
+    const alu = std('#9aa1a6', 0.42, 0.85), c300 = state.v?.spec?.id === 'c300';
+    if (!c300) {
+      g.add(at(cyl(0.26, 0.2, 0.26, alu, 36), 0, y - 0.06, z - deep / 2 - 0.12, Math.PI / 2));
+      g.add(at(cyl(0.18, 0.12, 0.6, std('#8e959a', 0.45, 0.8), 28), 0, y - 0.1, z - deep / 2 - 0.55, Math.PI / 2));
+    }
     const sx = -0.25, sy = y - 0.12, sz = z - deep / 2 - 0.08;
     refs.ckpAnchor = new THREE.Object3D(); refs.ckpAnchor.position.set(sx - 0.05, sy, sz + 0.01); g.add(refs.ckpAnchor);
     g.add(at(cyl(0.017, 0.017, 0.012, std('#030303', 1, 0), 16), sx + 0.004, sy, sz, 0, 0, Math.PI / 2));
@@ -743,16 +747,17 @@ export function mountStage(wrap, canvas, hooks = {}) {
     });
     g.add(at(cyl(0.01, 0.01, 0.02, std('#cfcfcf', 0.3, 0.95), 6), sx + 0.02, sy - 0.07, sz + 0.07, 0, 0, Math.PI / 2));
     probePoint(g, 'ground', 'under', sx + 0.0, sy - 0.07, sz + 0.07, [-1, -0.1, 0]);
-    if (state.v?.spec?.id === 'c300') buildCkpAccess300(g, sx, sy, sz);
-    g.add(at(rbox(b.width - 0.3, 0.08, 0.12, 0.02, std('#1f2427', 0.6, 0.5)), 0, b.ride + 0.14, z - deep / 2 - 0.32));
+    if (c300) buildCkpAccess300(g, sx, sy, sz);
+    else g.add(at(rbox(b.width - 0.3, 0.08, 0.12, 0.02, std('#1f2427', 0.6, 0.5)), 0, b.ride + 0.14, z - deep / 2 - 0.32));
   }
 
   // 300 factory CKP access (passenger rear of block, below the exhaust manifold, near the bellhousing): exhaust manifold
   // above, a heat shield in front of the sensor, a harness retainer on the pigtail, and a belly pan section with 4 push-pins below.
   function buildCkpAccess300(g, sx, sy, sz) {
     const cast = std('#5e5650', 0.55, 0.6), alu = std('#c9ccce', 0.3, 0.9), blk = std('#141516', 0.7, 0.02);
-    g.add((at(tube([[sx - 0.02, sy + 0.16, sz + 0.3], [sx - 0.03, sy + 0.11, sz + 0.12], [sx - 0.02, sy + 0.1, sz - 0.05], [sx + 0.05, sy + 0.04, sz - 0.2]], 0.035, cast, 16), 0, 0, 0)));  // exhaust manifold runner (decor)
-    const hs = new THREE.Group(); hs.add(at(rbox(0.006, 0.075, 0.1, 0.003, alu), 0, 0, 0)); for (const dz of [-0.03, 0, 0.03]) hs.add(at(rbox(0.004, 0.07, 0.006, 0.001, std('#e2e4e5', 0.25, 0.95)), -0.004, 0, dz));
+    buildUnderside300(g, sx, sy, sz, cast);
+    const hs = new THREE.Group(); hs.add(at(rbox(0.006, 0.085, 0.12, 0.003, alu), 0, 0, 0)); for (const dz of [-0.04, -0.013, 0.013, 0.04]) hs.add(at(rbox(0.004, 0.078, 0.007, 0.002, std('#eceeef', 0.22, 0.95)), -0.004, 0, dz));
+    hs.add(at(cyl(0.004, 0.004, 0.012, std('#3a3d40', 0.5, 0.6), 6), 0.004, 0.036, -0.05, 0, 0, Math.PI / 2));  // shield stud
     hs.position.set(sx - 0.06, sy + 0.005, sz + 0.005); g.add(register(hs, 'part', 'heatShield', 'under')); refs.heatShield300 = hs; refs.heatShieldHome = hs.position.clone();
     const clip = rbox(0.018, 0.016, 0.026, 0.004, blk); at(clip, sx - 0.13, sy + 0.035, sz + 0.02); g.add(register(clip, 'part', 'harnessClip', 'under')); refs.harnessClip300 = clip; refs.harnessClipHome = clip.position.clone();
     const pan = new THREE.Group(); const cad = cadClone('c300Pan'); pan.add(cad || at(rbox(0.52, 0.012, 0.46, 0.008, blk), 0, 0, 0));
@@ -762,6 +767,36 @@ export function mountStage(wrap, canvas, hooks = {}) {
       const pin = new THREE.Group(); pin.add(at(cyl(0.014, 0.014, 0.006, std('#2a2c2e', 0.5, 0.05), 14), 0, 0, 0)); pin.add(at(cyl(0.005, 0.005, 0.02, blk, 8), 0, 0.012, 0));
       pin.position.set(sx + 0.05 + dx, sy - 0.136, sz + dz); g.add(register(pin, 'part', 'panRetainer', 'under')); refs.panPins.push(pin);
     }
+  }
+
+  // 300 underside around the CKP, seen from below on the lift: rear of the 3.6 block (sensor boss on the passenger face),
+  // two-piece oil pan, bellhousing, passenger exhaust manifold + downpipe (behind the sensor line of sight), frame rail and K-member.
+  function buildUnderside300(g, sx, sy, sz, cast) {
+    const blockMat = std('#6c7277', 0.68, 0.45), panAlu = std('#868b8f', 0.55, 0.55), steel = std('#3b4045', 0.55, 0.5), frame = std('#24282c', 0.6, 0.35);
+    const bf = sz - 0.025;  // block rear face / bellhousing joint, just behind the sensor
+    const block = rbox(0.48, 0.3, 0.62, 0.03, blockMat); at(block, 0, sy + 0.12, bf + 0.31); block.name = 'block300'; g.add(block);
+    for (const dz of [0.12, 0.24, 0.36, 0.48]) g.add(at(rbox(0.012, 0.22, 0.03, 0.005, blockMat), sx + 0.01, sy + 0.13, bf + dz));  // cast ribs, passenger face
+    g.add(at(cyl(0.03, 0.03, 0.014, blockMat, 20), sx + 0.003, sy, sz, 0, 0, Math.PI / 2));  // machined CKP boss
+    g.add(at(cyl(0.013, 0.013, 0.03, blockMat, 12), sx - 0.006, sy, sz + 0.045, 0, 0, Math.PI / 2));  // bolt boss, out to the sensor ear
+    const pan = rbox(0.46, 0.06, 0.52, 0.015, panAlu); at(pan, 0, sy - 0.06, bf + 0.3); pan.name = 'oilPan300'; g.add(pan);
+    for (let i = 0; i < 6; i++) g.add(at(rbox(0.4, 0.008, 0.012, 0.003, panAlu), 0, sy - 0.092, bf + 0.08 + i * 0.08));  // pan fins
+    const sump = rbox(0.3, 0.02, 0.3, 0.008, steel); at(sump, 0.04, sy - 0.088, bf + 0.34); g.add(sump);
+    g.add(at(cyl(0.012, 0.012, 0.012, std('#c9ccd0', 0.3, 0.9), 6), 0.1, sy - 0.102, bf + 0.42));  // drain plug
+    // bellhousing / transmission front behind the block
+    const bell = at(cyl(0.27, 0.19, 0.34, std('#8a8f93', 0.5, 0.65), 40), 0, sy + 0.1, bf - 0.17, Math.PI / 2); bell.name = 'bell300'; g.add(bell);
+    g.add(at(cyl(0.18, 0.15, 0.55, std('#7b8085', 0.55, 0.6), 32), 0, sy + 0.08, bf - 0.6, Math.PI / 2));
+    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; g.add(at(cyl(0.008, 0.008, 0.02, std('#d4d6d8', 0.3, 0.9), 6), Math.cos(a) * 0.255, sy + 0.1 + Math.sin(a) * 0.255, bf - 0.01, Math.PI / 2)); }
+    // passenger exhaust manifold along the head above the sensor, downpipe drops behind the bellhousing joint
+    g.add(at(cyl(0.032, 0.032, 0.42, cast, 16), sx - 0.1, sy + 0.2, bf + 0.3, Math.PI / 2));
+    for (const dz of [0.15, 0.3, 0.45]) g.add(tube([[sx - 0.1, sy + 0.2, bf + dz], [sx - 0.04, sy + 0.25, bf + dz], [sx + 0.02, sy + 0.28, bf + dz]], 0.024, cast, 8));
+    g.add(tube([[sx - 0.1, sy + 0.2, bf + 0.1], [sx - 0.13, sy + 0.12, bf - 0.03], [sx - 0.12, sy - 0.02, bf - 0.15], [sx - 0.04, sy - 0.08, bf - 0.45], [sx, sy - 0.08, bf - 1.0]], 0.03, std('#6b6560', 0.5, 0.65), 24));
+    // frame rail (passenger) and front K-member under the pan front
+    g.add(at(rbox(0.08, 0.1, 1.6, 0.015, frame), sx - 0.32, sy - 0.04, bf + 0.3));
+    g.add(at(rbox(1.1, 0.06, 0.1, 0.015, frame), 0, sy - 0.13, bf + 0.48));
+    g.add(at(rbox(0.06, 0.05, 0.3, 0.012, frame), sx - 0.16, sy - 0.11, bf + 0.33, 0, 0.5, 0));
+    // pigtail harness: connector -> retainer clip (on a stamped bracket off the block) -> up along the manifold
+    g.add(tube([[sx - 0.1, sy + 0.01, sz + 0.005], [sx - 0.13, sy + 0.035, sz + 0.02], [sx - 0.15, sy + 0.1, sz + 0.12], [sx - 0.16, sy + 0.15, sz + 0.3]], 0.008, std('#121314', 0.8, 0.05), 20));
+    g.add(at(rbox(0.12, 0.006, 0.02, 0.002, steel), sx - 0.07, sy + 0.035, sz + 0.02));
   }
 
   function buildInterior(root, b) {
@@ -887,6 +922,9 @@ export function mountStage(wrap, canvas, hooks = {}) {
     if (refs.shield) refs.shield.visible = Boolean(v.cover);
     if (refs.negClamp) { refs.negClamp.position.copy(refs.negClampHome); if (v.batteryConnected === false) { refs.negClamp.position.y += 0.06; refs.negClamp.position.x += 0.05; } }
     if (refs.pan300) {  // 300 CKP access layers follow the sim state
+      const panOff = v.bellyPan === false;  // pan off: lower view closes in on the sensor area (and back out when it is refitted)
+      if (refs.panOffSeen !== undefined && refs.panOffSeen !== panOff && ui.view === 'under' && state.preset === 'underbody') setPreset('underbody');
+      refs.panOffSeen = panOff;
       refs.pan300.position.copy(refs.panHome); if (v.bellyPan === false) { refs.pan300.position.x += 0.25; refs.pan300.position.y -= 0.02; refs.pan300.rotation.z = 0.12; }  // slid inboard behind the sensor (clear of the line of sight), still in reach else refs.pan300.rotation.z = 0;
       const n = Number.isFinite(v.panRetainers) ? v.panRetainers : 4; refs.panPins.forEach((p, i) => { p.visible = i < n || !!v.panRefit; if (v.bellyPan === false) p.visible = false; });
       refs.heatShield300.position.copy(refs.heatShieldHome); refs.heatShield300.rotation.z = 0; if (v.heatShield === false) { refs.heatShield300.position.y += 0.07; refs.heatShield300.rotation.z = -0.9; }
@@ -950,7 +988,7 @@ export function mountStage(wrap, canvas, hooks = {}) {
     p.set(...t); const vehicle = rig.getObjectByName('vehicle'); if (vehicle) p.y += vehicle.position.y; return p;
   }
   function presetPose(id) {
-    const pr0 = presetById(id === 'engine' && state.v?.spec?.id === 'c300' ? (state.v?.hood ? 'engine300' : 'front34') : id === 'underbody' && state.v?.spec?.id === 'c300' ? 'underbody300' : id);  // 300 hood closed: front 3/4, not the hood top
+    const pr0 = presetById(id === 'engine' && state.v?.spec?.id === 'c300' ? (state.v?.hood ? 'engine300' : 'front34') : id === 'underbody' && state.v?.spec?.id === 'c300' ? (state.v?.bellyPan === false ? 'underbody300near' : 'underbody300') : id);  // 300 hood closed: front 3/4, not the hood top
     // 300 is left-hand drive: mirror interior camera directions so they look at the driver side.
     const pr = state.v?.spec?.id === 'c300' && pr0.view === 'interior' ? {...pr0, dir: [-pr0.dir[0], pr0.dir[1], pr0.dir[2]]} : pr0;
     const target = targetPoint(pr.target);
@@ -967,6 +1005,7 @@ export function mountStage(wrap, canvas, hooks = {}) {
     const under = state.ui.view === 'under';
     const set = (name, vis) => { const o = rig.getObjectByName(name); if (o) o.visible = vis; };
     set('cab', !inside); set('doorL', !inside); set('leftPanel', !under && !inside); set('wheelLF', !under); set('innerL', !under); set('shelfL', !under); set('towerL', !under);
+    set('shell300', !under);  // 300 Blender body has a closed floor; from below it would hide the whole engine
     const fz = state.ui.view === 'fuses';
     if (refs.hood) refs.hood.visible = !fz;
     for (const n of ['towerR', 'innerR', 'shelfR']) set(n, !fz);
@@ -1071,7 +1110,10 @@ export function mountStage(wrap, canvas, hooks = {}) {
     if (moving && refs.fan) refs.fan.rotation.z += v.key === 'RUNNING' ? 0.7 : 0.25;
     const eng = rig.getObjectByName('engine'); if (eng) eng.position.y = moving ? Math.sin(now / (v.key === 'CRANKING' ? 16 : 26)) * 0.002 : 0;
     if (moving && now - lastCluster > 180) { paintCluster(v); lastCluster = now; }
-    work.position.copy(controls.target).add(new THREE.Vector3(0.25, 0.5, 0.35));
+    const below = state.ui.view === 'under';
+    work.position.copy(controls.target).add(below ? new THREE.Vector3(-0.3, -0.35, 0.3) : new THREE.Vector3(0.25, 0.5, 0.35));
+    underFill.visible = below; hemi.groundColor.set(below ? '#4a5157' : '#2a2a2a'); work.intensity = below ? 2.0 : 3.2;
+    if (below) { underFill.target.position.copy(controls.target); underFill.position.copy(controls.target).add(new THREE.Vector3(-0.9, -1.6, 0.5)); }
     placeProbeTips();
     renderer.render(scene, camera);
     hooks.onFrame?.();

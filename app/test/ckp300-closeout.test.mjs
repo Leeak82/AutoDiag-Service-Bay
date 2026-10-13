@@ -1,7 +1,8 @@
+import {proveCkp} from './ckp-evidence.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
 import {Vehicle} from '../public/simulation.js';
 // New sensor in, bolt snug (ratchet), connector still off: the point where the factory close-out starts.
-const snug=()=>{const v=new Vehicle(null,'c300-ckp-01');v.ignition('KEY OFF');v.act('jumpNeg','wrench10');v.act('lift','hand');for(let i=0;i<4;i++)v.act('panRetainer','hand');v.act('bellyPan','hand');v.act('heatShield','hand');v.act('harnessClip','hand');v.act('connector','hand');
+const snug=()=>{const v=new Vehicle(null,'c300-ckp-01');proveCkp(v);v.ignition('KEY OFF');v.act('jumpNeg','wrench10');v.act('lift','hand');for(let i=0;i<4;i++)v.act('panRetainer','hand');v.act('bellyPan','hand');v.act('heatShield','hand');v.act('harnessClip','hand');v.act('connector','hand');
   v.boltDirection='loosen';for(let i=0;i<3;i++)v.act('bolt','socket10');v.act('sensor','hand');v.act('sensor','sandpaper');v.act('sensor','oil');v.act('sensor','replacement');return v;};
 const seated=()=>{const v=snug();v.act('sensor','hand');v.boltDirection='tighten';for(let i=0;i<3;i++)v.act('bolt','socket10');return v;};
 test('flush-seat check comes before any tightening, including the torque wrench',()=>{

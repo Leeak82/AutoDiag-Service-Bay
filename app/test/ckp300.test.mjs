@@ -1,6 +1,7 @@
+import {proveCkp} from './ckp-evidence.mjs';
 import test from 'node:test';import assert from 'node:assert';
 import {Vehicle} from '../public/simulation.js';
-const fresh=()=>{const v=new Vehicle(null,'c300-ckp-01');v.ignition('KEY OFF');return v;};
+const fresh=()=>{const v=new Vehicle(null,'c300-ckp-01');proveCkp(v);v.ignition('KEY OFF');return v;};
 test('300 CKP is reached from underneath behind the pan, shield and harness retainer',()=>{
   const v=fresh();assert.ok(v.ckpUnder);
   assert.match(v.act('connector','hand'),/lift/i);v.act('lift','hand');
@@ -31,3 +32,17 @@ test('300 CKP access parts are modelled in 3D so the stage keeps the bay/underbo
   const v=fresh();v.hood=true;for(const w of ['bay','under'])assert.ok(stageCovers(w,v,idsInMarkup(drawScene(w,v))),w);
   v.lifted=true;for(let i=0;i<4;i++)v.act('panRetainer','hand');v.act('bellyPan','hand');v.act('heatShield','hand');assert.ok(stageCovers('under',v,idsInMarkup(drawScene('under',v))),'under open');
 });
+test('300 CKP evidence gate: repair locked until all six proofs are logged from sim readings',()=>{
+  const v=new Vehicle(null,'c300-ckp-01');v.ignition('KEY OFF');v.obd=true;v.ignition('KEY ON');v.scan('codes');v.scan('freeze');v.ignition('KEY OFF');
+  v.act('jumpNeg','wrench10');v.act('lift','hand');for(let i=0;i<4;i++)v.act('panRetainer','hand');v.act('bellyPan','hand');v.act('heatShield','hand');v.act('harnessClip','hand');v.act('connector','hand');
+  v.boltDirection='loosen';assert.match(v.act('bolt','socket10'),/Repair locked.*4\/6/);assert.equal(v.bolt,3);
+  assert.match(v.act('sensor','replacement'),/Repair locked/);
+  // partial proof still locks and names what is missing
+  const msg=v.act('bolt','socket10');assert.match(msg,/Missing 4\/6/);assert.match(msg,/5V ref/);assert.doesNotMatch(msg,/Freeze/);
+  assert.match(v.evidence.freeze,/P0335 at 0 RPM/);
+  // reconnect and finish proving on the live circuit
+  v.connectors.ckp.connected=true;v.batteryConnected=true;const g=proveCkp(v);v.batteryConnected=false;assert.ok(g.every(x=>x.done),JSON.stringify(g));
+  assert.match(v.evidence.reference,/5\.00 V/);assert.match(v.evidence.ground,/Ω/);assert.match(v.evidence.rpm,/0 RPM/);
+  assert.equal(v.gateBlock(),null);v.act('connector','hand');v.act('bolt','socket10');assert.equal(v.bolt,2);
+});
+test('evidence gate only applies to the 300 CKP job',()=>{assert.equal(new Vehicle(null,'f150-ckp-01').evidenceGate(),null);assert.equal(new Vehicle(null,'c300-coil-02').evidenceGate(),null);});

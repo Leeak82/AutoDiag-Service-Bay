@@ -193,6 +193,18 @@ export class Vehicle {
     });
   }
   stateLabel(){return this.spec?.stateLabels?.[this.key] || this.key;}
+  // 300 CKP evidence gate: repair stays locked until each item is logged from live sim readings.
+  evidenceGate(){
+    if(!this.ckpUnder || this.repair?.component !== 'ckp') return null;
+    const pl = this.spec?.pinLabels || {};
+    return [['dtc','P0335 read on scan tool'],['freeze','Freeze frame viewed'],['rpm','Live data cranking: CKP RPM'],['reference',`5V ref · ${pl.ref || 'CKP 5V REF'}`],['ground',`Ground · ${pl.gnd || 'CKP LOW REF'}`],['signal',`Signal cranking · ${pl.sig || 'CKP SIG'}`]]
+      .map(([id,label]) => ({id, label, done:Boolean(this.evidence[id]), detail:this.evidence[id] || ''}));
+  }
+  gateBlock(){
+    const g = this.evidenceGate(); if(!g) return null;
+    const miss = g.filter(x => !x.done);
+    return miss.length ? `Repair locked: prove the fault first. Missing ${miss.length}/6: ${miss.map(x => x.label).join('; ')}` : null;
+  }
   proofGaps(){
     const skip = new Set(['complaint', 'dtc', 'rpm', 'rpmRestored', 'verified', 'noEcm']);
     return (this.proof?.test || []).filter(key => !skip.has(key) && !this.evidence[key]);
@@ -389,6 +401,7 @@ export class Vehicle {
       value = this.resistance(red, black);
       if(value === null) return {text:'ISOLATE', value:null, unit, detail:this.spec?.kind === 'motorcycle' ? 'Disconnect the CDI plug to isolate the pickup wire' : 'Disconnect C101 and C200 to isolate the signal wire'};
       if(value < 1 && [red,black].includes('sig') && [red,black].includes('pcm') && record) this.note('continuity', `C101/2 → C200/21: ${value.toFixed(1)} Ω, isolated signal wire`);
+      if(record && value !== null && value < 5 && [red,black].includes('gnd') && [red,black].some(x => ['ground','bat-'].includes(x))) this.note('ground', `Sensor ground ${this.spec?.pinLabels?.gnd || 'LOW REF'} to chassis: ${value.toFixed(1)} Ω`);
       detail = mode === 'continuity' && value < 10 ? 'Continuous tone' : 'Resistance';
     }else{
       value = a === null || b === null ? null : a - b;
@@ -454,6 +467,7 @@ export class Vehicle {
           : 'Engine running, concern verified, codes did not return after the repair');
       }
     }
+    if(record && page === 'freeze' && this.dtc && this.scenario.freeze){const f = this.scenario.freeze; this.note('freeze', `Freeze frame: ${f.dtc} at ${f.rpm}, coolant ${f.coolant}`);}
     if(record && page === 'live' && this.key === 'CRANKING'){
       if(this.rpm() === 0) this.note('rpm', 'Engine turns normally; scanner reports 0 RPM');
       else this.note('rpm', `Scanner reports ${this.rpm()} RPM while cranking`);
@@ -642,6 +656,7 @@ export class Vehicle {
       this.harnessClip = !this.harnessClip; return this.log(this.harnessClip ? 'CKP harness retainer clipped' : 'CKP harness retainer released');
     }
     if(!['connector','bolt','sensor'].includes(target)) return undefined;
+    if(!this.ckpReplaced && (target === 'sensor' || (target === 'bolt' && tool !== 'torque'))){const g = this.gateBlock(); if(g) return this.log(g);}
     const a = access(); if(a) return a;
     if(target === 'connector'){
       if(tool !== 'hand') return 'Use your hand to release the connector latch';

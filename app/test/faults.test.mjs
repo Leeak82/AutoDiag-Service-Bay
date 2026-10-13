@@ -1,3 +1,4 @@
+import {proveCkp} from './ckp-evidence.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {SCENARIOS} from '../public/catalog.js';
@@ -176,6 +177,7 @@ test('every injected fault changes a real measurement from the healthy vehicle',
 test('repair procedures clear the fault and verify on every scenario', () => {
   for (const job of SCENARIOS) {
     const v = new Vehicle(null, job.id);
+    if (v.evidenceGate()) proveCkp(v);
     if (job.faults.some(f => (f.component || f.target) === 'rings')) {
       v.act('hood', 'hand');
       v.ignition('KEY OFF');

@@ -196,8 +196,8 @@ export class Vehicle {
   // 300 CKP evidence gate: repair stays locked until each item is logged from live sim readings.
   evidenceGate(){
     if(!this.ckpUnder || this.repair?.component !== 'ckp') return null;
-    const pl = this.spec?.pinLabels || {};
-    return [['dtc','P0335 read on scan tool'],['freeze','Freeze frame viewed'],['rpm','Live data cranking: CKP RPM'],['reference',`5V ref · ${pl.ref || 'CKP 5V REF'}`],['ground',`Ground · ${pl.gnd || 'CKP LOW REF'}`],['signal',`Signal cranking · ${pl.sig || 'CKP SIG'}`]]
+    const pl = this.spec?.pinLabels || {}, pin = k => (pl[k] || '').split('·')[1]?.trim() || '?';
+    return [['dtc','P0335 read on scan tool'],['freeze','Freeze frame viewed'],['rpm','Live data cranking: CKP RPM'],['reference',`5V ref · CKP pin ${pin('ref')}`],['ground',`Ground Ω · CKP pin ${pin('gnd')}`],['signal',`Signal cranking · pin ${pin('sig')}`]]
       .map(([id,label]) => ({id, label, done:Boolean(this.evidence[id]), detail:this.evidence[id] || ''}));
   }
   gateBlock(){

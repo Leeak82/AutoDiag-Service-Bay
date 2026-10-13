@@ -40,6 +40,7 @@ for(const [tag,vp,mobile] of [['desktop',{width:1280,height:800},false],['phone'
  await shot('04-scanner');
  // rpm proof: live data while cranking with the failed CKP (0 RPM)
  await click('[data-page="live"]');await crank(900);await click('#keyOff');await click('#keyOn');
+ if(/^c300-ckp/.test(process.env.JOB||'')){await click('[data-page="freeze"]');await waitText('#scannerScreen','FREEZE FRAME');await p.waitForFunction(()=>window.__v.evidence.freeze);}
  const c3=/^c300-ckp/.test(process.env.JOB||'');const V=k=>p.evaluate(k=>window.__v[k],k);
  const must=async(cond,msg)=>{if(!await cond())throw Error(tag+' 300 CKP: '+msg+' :: '+await p.evaluate(()=>window.__v.history?.slice?.(-2)?.map?.(h=>h.text||h).join(' | ')));};
  const lift=async()=>{await tool('lift');await click('#useLift');await p.waitForTimeout(600);};
@@ -52,6 +53,18 @@ for(const [tag,vp,mobile] of [['desktop',{width:1280,height:800},false],['phone'
  }
  await tool('dvom');await view('under');await lead('black','ground');await lead('red','ref');await waitText('#reading','5.0');
  await shot('05-meter');
+ if(c3){  // evidence gate: an early repair is refused, then ground (ohms) + signal (cranking) complete the six proofs
+  const gate=async open=>{await p.evaluate(o=>{const g=document.querySelector('#evidenceGate');if(g&&g.classList.contains('open')!==o)g.click();},open);};
+  const done=()=>p.evaluate(()=>window.__v.evidenceGate().filter(x=>x.done).map(x=>x.id).join(','));
+  await click('#keyOff');await tool('socket10');await part('bolt');await must(async()=>/Repair locked/.test(await p.locator('#toast').innerText())&&await V('bolt')===3,'early repair was not blocked');
+  await p.evaluate(()=>document.querySelector('#evidenceGate')?.scrollIntoView({block:'nearest'}));await gate(true);await shot('g1-repair-blocked');await gate(false);
+  await p.locator('#toolTray').evaluate(e=>{const t=e.querySelector('[data-tool="torque"]');if(t)e.scrollLeft=t.offsetLeft-e.clientWidth/2;});await p.waitForTimeout(300);await p.locator('#toolTray').screenshot({path:`${dir}/${tag}-g0-toolbar.png`});
+  await tool('dvom');await p.selectOption('#mode','ohm');await lead('black','ground');await lead('red','gnd');await waitText('#reading','0.3');await p.selectOption('#mode','dc');
+  await tool('scope');await lead('black','ground');await lead('red','sig');await click('#keyOn');await crank(900);await click('#keyOff');
+  await must(async()=>(await done()).split(',').length===6&&!(await p.evaluate(()=>window.__v.gateBlock())),'gate still locked: have '+await done());
+  await p.evaluate(()=>document.querySelector('#evidenceGate')?.scrollIntoView({block:'nearest'}));await gate(true);await shot('g2-evidence-checklist');await gate(false);
+  await click('#keyOn');await tool('dvom');await lead('black','ground');
+ }
  // finish the job so the results screen is real (QUICK=1 skips)
  if(!process.env.QUICK){
  await lead('red','gnd');await waitText('#reading','0.0');

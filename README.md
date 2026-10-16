@@ -118,7 +118,3 @@ TEST_URL=http://127.0.0.1:PORT node test/mobile-layout.mjs
 ```
 
 See `docs/WORKLOG.md` for launcher references, inspection findings and validation results.
-
-## Support
-
-[![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/anthonyleebuilds)
